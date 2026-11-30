@@ -157,6 +157,7 @@
     document.getElementById('sgFresh').onclick = function () { try { var k = 'medieval-cities-3d-save-v1', v = localStorage.getItem(k); if (v) { localStorage.setItem(k + '-backup-' + Date.now(), v); localStorage.removeItem(k); } } catch (e) {} location.href = location.pathname; };
   }
   window.__startFail = say;
+  try { if (/[?&]reset(=|&|$)/.test(location.search)) { var k0 = 'medieval-cities-3d-save-v1', v0 = localStorage.getItem(k0); if (v0) { localStorage.setItem(k0 + '-backup-' + Date.now(), v0); localStorage.removeItem(k0); } history.replaceState(null, '', location.pathname); } } catch (e) {}   // ?reset: start without the saved game (kept as a backup)
   addEventListener('error', function (e) { if (document.getElementById('load')) say((e.error && (e.error.stack || e.error.message)) || e.message || 'unknown error'); });
   addEventListener('unhandledrejection', function (e) { if (document.getElementById('load')) say((e.reason && (e.reason.stack || e.reason.message)) || String(e.reason)); });
   setTimeout(function () { if (document.getElementById('load')) say('It took more than 15 seconds to start.'); }, 15000);

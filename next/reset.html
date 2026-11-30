@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medieval Cities · reset</title>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#14110c;color:#e8dfc8;font:16px system-ui,sans-serif;text-align:center;padding:20px}a{color:#ffd27a;font-size:18px}</style></head>
+<body><b style="font-size:20px">Medieval Cities · reset</b><div id="msg">Working…</div><a href="./index.html?r=2d&amp;v=">▶ Open the game</a>
+<script>
+/* Clears this browser's saved game for Medieval Cities (keeps a backup copy) so a phone stuck on a blank page or "Growing grass" can start again. */
+(function () {
+  var moved = 0, keys = [];
+  try {
+    for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+    keys.forEach(function (k) {
+      if (k === 'medieval-cities-3d-save-v1') { localStorage.setItem(k + '-backup-' + Date.now(), localStorage.getItem(k)); localStorage.removeItem(k); moved++; }
+    });
+    // old backups are what fills a phone's storage: keep only the newest one
+    var backups = []; for (var j = 0; j < localStorage.length; j++) { var b = localStorage.key(j); if (b && b.indexOf('medieval-cities-3d-save-v1-backup-') === 0) backups.push(b); }
+    backups.sort(); backups.slice(0, -1).forEach(function (b) { localStorage.removeItem(b); });
+    document.getElementById('msg').textContent = moved ? 'Your saved game was set aside (a backup copy is kept). The game will now start fresh.' : 'There was no saved game to clear. The game will start fresh.';
+  } catch (e) { document.getElementById('msg').textContent = 'Could not reach this browser\'s storage: ' + e.message; }
+  var a = document.querySelector('a'); a.href = './index.html?v=' + Date.now();
+})();
+</script></body></html>
