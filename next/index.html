@@ -120,7 +120,7 @@
 <canvas id="c2"></canvas>
 <div id="vertag"></div>
 <div id="hud">
-  <div class="t">Medieval Cities 3D · v4.03-preview</div>
+  <div class="t">Medieval Cities 3D · v4.04-preview</div>
   <div>Hex: <span id="hov">–</span> &nbsp; Selected: <span id="sel">–</span></div>
   <div id="info" style="color:#e2d6a6"></div>
   <div class="k">WASD / arrow keys / hold the mouse's front side button or the wheel (or left-drag on the campaign map): move camera · Wheel: zoom · Left-click: select · Left-drag in battle: box-select · Ctrl+click: add/drop a unit · Shift+click: also every unit between the selected one and this one · a group right-clicking an enemy attacks it all at once · Esc: deselect</div>
@@ -143,6 +143,25 @@
 <div id="victory"><div class="v1" id="vtitle">VICTORY</div><div class="v2" id="vname"></div></div>
 <div id="net"></div>
 <div id="load">Growing grass…</div>
+<script>/* start-up guard: if the game can't start (an error, or too slow), say so on screen with a way out, instead of a blank page or "Growing grass" forever */
+(function () {
+  var shown = false;
+  function say(why) {
+    var el = document.getElementById('load'); if (!el || shown) return; shown = true;
+    el.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;color:#e8dfc8;background:#14110c;font:14px system-ui,sans-serif;z-index:99999';
+    el.innerHTML = '<b style="font-size:17px">The game could not start</b><div style="opacity:.8;max-width:520px;word-break:break-word">' + String(why).replace(/</g, '&lt;').slice(0, 300) + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button id="sgRetry" style="font:15px system-ui;padding:9px 14px">⟳ Try again</button>' +
+      '<button id="sgFresh" style="font:15px system-ui;padding:9px 14px">🆕 Start without the saved game</button></div>' +
+      '<div style="opacity:.6;font-size:12px;max-width:520px">"Start without the saved game" keeps your save as a backup in this browser (nothing is deleted). Send Claude a screenshot of this screen.</div>';
+    document.getElementById('sgRetry').onclick = function () { location.reload(); };
+    document.getElementById('sgFresh').onclick = function () { try { var k = 'medieval-cities-3d-save-v1', v = localStorage.getItem(k); if (v) { localStorage.setItem(k + '-backup-' + Date.now(), v); localStorage.removeItem(k); } } catch (e) {} location.href = location.pathname; };
+  }
+  window.__startFail = say;
+  addEventListener('error', function (e) { if (document.getElementById('load')) say((e.error && (e.error.stack || e.error.message)) || e.message || 'unknown error'); });
+  addEventListener('unhandledrejection', function (e) { if (document.getElementById('load')) say((e.reason && (e.reason.stack || e.reason.message)) || String(e.reason)); });
+  setTimeout(function () { if (document.getElementById('load')) say('It took more than 15 seconds to start.'); }, 15000);
+})();
+</script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script>
 (() => {
@@ -1013,7 +1032,7 @@
 
   const MAMMOTH_SIZE = 1.6; let drawScale = 1;      // mammoths are drawn bigger, to fill the 7 tiles they stand on
   // 2D (PC and phones): every model is drawn once into a small picture (per facing, pose, team colour and zoom) and the picture is reused
-  const SPR = new Map(); let sprId = 0;
+  const SPR = new Map(); let sprId = 0, sprPx = 0;
   function drawMesh(g, mesh, bx, by, th, t, flash = 0, dazed = 0, anim = null) {
     if (R3.on) { R3.submit(g, mesh, bx, by, th, t, flash, dazed, anim); return; }
     if (mesh.hMax === undefined) mesh.hMax = Math.max(1, ...mesh.v.map(v => v[1]));
@@ -1034,8 +1053,8 @@
         x0 -= 2; y0 -= 2; x1 += 2; y1 += 2;
         const cv0 = document.createElement('canvas'); cv0.width = Math.max(1, Math.ceil((x1 - x0) * res)); cv0.height = Math.max(1, Math.ceil((y1 - y0) * res));
         const g2 = cv0.getContext('2d'); g2.setTransform(res, 0, 0, res, -x0 * res, -y0 * res); meshFaces(g2, mesh, P, 0, 0, fl / 3);
-        sp = { cv: cv0, x0, y0, w: x1 - x0, h: y1 - y0 }; SPR.set(key, sp);
-        if (SPR.size > 2500) SPR.delete(SPR.keys().next().value);   // memory cap: forget the longest unused
+        sp = { cv: cv0, x0, y0, w: x1 - x0, h: y1 - y0, px: cv0.width * cv0.height }; SPR.set(key, sp); sprPx += sp.px;
+        while ((SPR.size > 1500 || sprPx > 6e6) && SPR.size > 1) { const k0 = SPR.keys().next().value, o = SPR.get(k0); sprPx -= o.px || 0; o.cv.width = o.cv.height = 0; SPR.delete(k0); }   // memory cap (about 24 MB): forget the longest unused, and free its canvas
       }
       g.drawImage(sp.cv, bx + sp.x0, by + sp.y0, sp.w, sp.h); return;
     }
@@ -7002,7 +7021,10 @@
   { const b = document.getElementById('blang'); b.textContent = LANG === 'tr' ? '🌐 English' : '🌐 Türkçe'; b.addEventListener('click', () => { setLang(LANG === 'tr' ? 'en' : 'tr'); b.blur(); }); }
 
   // ---------- Start ----------
-  if (loadLocal()) setTimeout(() => toast(`Continuing your saved game · Round ${game.round}`), 600); else applyState(freshState(0));
+  { let ok = false; try { ok = loadLocal(); } catch (e) { ok = false; console.error(e); }
+    if (ok) setTimeout(() => toast(`Continuing your saved game · Round ${game.round}`), 600);
+    else { try { const v = localStorage.getItem(SAVE_KEY); if (v) { localStorage.setItem(SAVE_KEY + '-backup-' + Date.now(), v); localStorage.removeItem(SAVE_KEY); setTimeout(() => toast('Your saved game could not be opened: a new game was started (the save is kept as a backup)'), 600); } } catch (e) {}
+      applyState(freshState(0)); } }
   { const jc = codeFrom(location.search); if (jc) { try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => { toast(`Joining game ${jc}…`); p2pJoin(jc); }, 900); } }
   let stuckSince = 0;
   setInterval(() => {
@@ -7018,7 +7040,11 @@
     if (IS_PHONE && Date.now() > phoneSaid + 3000 && !((game.opts || {}).phones || {})[(mode === 'online' ? mySeat : null) || 'local'] && (mode !== 'online' || p2p.role === 'host' || (p2p.conn && mySeat))) { phoneSaid = Date.now(); requestOp({ op: 'device', phone: true }); }   // tell the game a phone is playing
     refreshUI(); }, 250);
   setTimeout(() => {
-    layersReady = true; ensureLayers(); R3.init();
+    layersReady = true;
+    try { ensureLayers(); } catch (e) {               // the board couldn't be drawn from the saved game: keep it as a backup and start fresh rather than hang
+      console.error(e); try { const v = localStorage.getItem(SAVE_KEY); if (v) { localStorage.setItem(SAVE_KEY + '-backup-' + Date.now(), v); localStorage.removeItem(SAVE_KEY); } } catch (er) {}
+      if (window.__startFail) window.__startFail('The map could not be drawn: ' + (e && e.message)); return; }
+    R3.init();
     document.getElementById('brend').addEventListener('click', () => setRenderer(!R3.on));
     document.getElementById('load').remove();
     resize(true);
