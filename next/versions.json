@@ -1,7 +1,11 @@
 [
  {
   "file": "index.html",
-  "label": "Latest (v4.05)"
+  "label": "Latest (v4.06)"
+ },
+ {
+  "file": "v4.05.html",
+  "label": "v4.05"
  },
  {
   "file": "v4.04.html",
