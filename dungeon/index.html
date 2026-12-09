@@ -43,6 +43,7 @@
   #tools .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
   #tools .grid button { font-size: 12px; padding: 4px 5px; }
   #tools .row { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; } #tools .row button { flex: 1; font-size: 12px; padding: 4px 5px; }
+  #tools a.dl { flex: 1; display: block; text-align: center; font-size: 12px; color: #f0d898; padding: 4px; border: 1px dashed #806240; border-radius: 6px; text-decoration: none; } #tools a.dl:hover { background: #3c2c18; }
   #tools .head { display: flex; justify-content: space-between; align-items: center; }
   #tools.min .body { display: none; }
   #banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); text-align: center; padding: 18px 30px; display: none; }
@@ -54,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.02-preview</div>
+<div id="ver">MY Dungeon Run v0.03-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -746,10 +747,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'Click units or walls to remove them (Esc: stop).': 'Silmek için birime veya duvara tıkla (Esc: bitir).', 'That tile is taken.': 'O kare dolu.',
     'Out of reach.': 'Erişilemez.', 'No line of sight.': 'Görüş hattı yok.', 'Already acted this turn.': 'Bu sıra zaten hareket etti.',
     'Ranged units cannot attack after moving.': 'Menzilli birimler hareketten sonra saldıramaz.', 'Not enough mana.': 'Yeterli mana yok.',
-    'Language': 'Dil', 'Waiting…': 'Bekliyor…', 'Skills': 'Beceriler', 'Passive': 'Pasif', 'Use': 'Kullan', 'Pick a target (Esc: cancel).': 'Bir hedef seç (Esc: iptal).',
+    'Windows: make a desktop shortcut': 'Windows: masaüstü kısayolu yap',     'Language': 'Dil', 'Waiting…': 'Bekliyor…', 'Skills': 'Beceriler', 'Passive': 'Pasif', 'Use': 'Kullan', 'Pick a target (Esc: cancel).': 'Bir hedef seç (Esc: iptal).',
     'immune to stun': 'sersemlemeye bağışık', 'Nothing to repair there.': 'Orada onarılacak bir şey yok.',
     'Distance to Goldenhammer': "Goldenhammer'a uzaklık", 'too far: it cannot move or attack': 'çok uzak: hareket edemez, saldıramaz',
-    'Wake it': 'Uyandır', 'mana from Goldenhammer': "mana (Goldenhammer'dan)", 'woken for this turn': 'bu sıra için uyandırıldı',
+    'not in use yet: waiting for how this card works': 'henüz kullanılmıyor: bu kartın nasıl çalıştığı bekleniyor',
     'Repair': 'Onar', 'Crushing Iron': 'Ezici Demir', "Iron giant's range": 'Demir devin menzili',
     'Repair a robot unit or a building within 1 range by {n}.': '1 menzildeki bir robot birimi veya binayı {n} onarır.',
     "For the turn this skill's been used, Iron giant's damage is +{n}.": 'Bu becerinin kullanıldığı sıra boyunca Demir devin hasarı +{n}.',
@@ -849,10 +850,6 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const TYPES = {
     goldenhammer: { name: 'Goldenhammer', side: 'hero', hp: 10, atk: 1, mv: 2, rng: 1, mana: MANA_MAX, build: buildDwarf, skills: ['repair', 'crush', 'giantrange'], passive: 'ironbond', companion: 'irongiant' },
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
-    warrior: { name: 'Warrior', side: 'hero', hp: 16, atk: 4, mv: 3, rng: 1, placeholder: true, build: t => buildKnight(t) },
-    rogue:   { name: 'Rogue',   side: 'hero', hp: 10, atk: 3, mv: 4, rng: 1, placeholder: true, build: t => buildAssassin(t) },
-    ranger:  { name: 'Ranger',  side: 'hero', hp: 10, atk: 3, mv: 3, rng: 5, placeholder: true, build: t => buildRanger(t), shot: 'arrow' },
-    mage:    { name: 'Mage',    side: 'hero', hp: 8,  atk: 4, mv: 3, rng: 4, placeholder: true, build: t => buildMage(t), shot: 'bolt' },
     skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
     skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
     brute:   { name: 'Ghoul Brute', side: 'monster', hp: 14, atk: 4, mv: 2, rng: 1, build: t => bleach(buildWarrior(t, 'battleaxe')) },
@@ -891,7 +888,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const masterOf = u => u && TYPES[u.type].tether ? byId(u.owner) : null;
   function makeUnit(type, c, r) {
     const T = TYPES[type], m = center(c, r);
-    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mana: T.mana || 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0, woke: 0,
+    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mana: T.mana || 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0,
       x: m.x, y: m.y, face: T.side === 'hero' ? Math.PI / 2 : -Math.PI / 2, anim: { walk: null, atk: 0, die: 0 }, flash: 0, dead: false };
   }
   function addUnit(type, c, r) {                     // a hero with a companion brings it along on a free tile next to him
@@ -923,7 +920,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     G.side = side; if (side === 'hero') G.round++;
     G.aim = null; G.sel = null;
     for (const u of living()) if (u.side === side) {
-      u.mv = TYPES[u.type].mv; u.moved = false; u.acted = false; u.bonus = 0; u.woke = 0;
+      u.mv = TYPES[u.type].mv; u.moved = false; u.acted = false; u.bonus = 0;
       if (TYPES[u.type].mana) u.mana = Math.min(TYPES[u.type].mana, u.mana + 1);     // +1 mana each turn, up to 4
     }
     if (checkEnd()) return;
@@ -941,17 +938,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   const enemiesOf = u => living().filter(o => o.side !== u.side);
 
-  // the Iron giant only acts within 3 tiles of Goldenhammer (4 once woken with "Iron giant's range")
-  const tetherLimit = u => u.woke || 3;
+  // the Iron giant only moves and attacks within 3 tiles of Goldenhammer
+  const tetherLimit = u => 3;
   function tetherOk(u) { const m = masterOf(u); if (!TYPES[u.type].tether) return true; if (!m) return false; return hexDist([u.col, u.row], [m.col, m.row]) <= tetherLimit(u); }
-  function wakeCost(g) {                              // what Goldenhammer pays so a far giant may act this turn (null: not possible)
-    const m = masterOf(g); if (!m || g.woke || g.acted) return null;
-    const d = hexDist([g.col, g.row], [m.col, m.row]); if (d <= 3) return null;
-    if (!(TYPES[m.type].skills || []).includes('giantrange') || d !== 4) return null;
-    return SKILLS.giantrange.cost(m.lvl);
-  }
-  function wake(g) { const m = masterOf(g), c = wakeCost(g); if (c === null) return false; if (m.mana < c) { toast(tr('Not enough mana.')); return false; }
-    m.mana -= c; g.woke = 4; floatText(g.x, g.y - 110, tr('woken for this turn'), '#9fd0ff'); refreshReach(); ui(); return true; }
   const canMove = u => u && !u.dead && !u.acted && u.mv > 0 && !(ranged(u) && u.moved) && tetherOk(u);
   const canAct = u => u && !u.dead && !u.acted && !(ranged(u) && u.moved) && tetherOk(u);
   const isDone = u => !canMove(u) && !canAct(u);
@@ -1105,7 +1094,6 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   async function aiMoves(u) {
     const T = TYPES[u.type];
-    if (TYPES[u.type].tether && !tetherOk(u)) { const c = wakeCost(u), m = masterOf(u); if (c !== null && m && m.mana >= c) wake(u); }
     if (!canAct(u) && !canMove(u)) return;
     const foes = enemiesOf(u); if (!foes.length) return;
     await sleep(280);
@@ -1114,21 +1102,24 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (g && u.mana >= SKILLS.repair.cost(u.lvl) && TYPES[g.type].hp - g.hp >= SKILLS.repair.amt(u.lvl) && SKILLS.repair.ok(u, g)) { await castSkill(u, 'repair', g); return; } }
     const R = canMove(u) ? reach(u) : new Map([[key(u.col, u.row), { cost: 0, prev: null }]]), spots = [];
     for (const [k, v] of R) { if (v.noStop) continue; spots.push([unkey(k), k, v.cost]); }
-    // who can be hit: ranged only from where it stands, melee from anywhere it can walk to
-    let best = null;
-    for (const [pos, k, cost] of spots) { if (ranged(u) && cost > 0) continue;
-      for (const f of foes) { if (!canHit(u, pos, f)) continue;
-        let sc = 100 - f.hp * 3 + (f.hp <= dmgOf(u) ? 40 : 0) - cost * 0.5 + (TYPES[f.type].companion ? 15 : 0);
-        if (!best || sc > best.sc) best = { sc, k, f }; } }
-    if (best && canAct(u)) { await walk(u, pathTo(R, best.k)); await strike(u, best.f); return; }
+    // the target is simply the closest enemy (walking distance around walls, then straight distance)
+    const mine = new Map([[key(u.col, u.row), 0]]), q0 = [[u.col, u.row]];
+    while (q0.length) { const [c, r] = q0.shift(), d = mine.get(key(c, r)); for (const [nc, nr] of nbrs(c, r)) { const k = key(nc, nr); if (mine.has(k) || isWall(nc, nr)) continue; mine.set(k, d + 1); q0.push([nc, nr]); } }
+    const far = f => (mine.has(key(f.col, f.row)) ? mine.get(key(f.col, f.row)) : 999) * 100 + hexDist([u.col, u.row], [f.col, f.row]);
+    const f = foes.slice().sort((a, b) => far(a) - far(b))[0];
+    if (canAct(u)) {                                   // ranged: only from where it stands; melee: from the nearest tile it can walk to
+      let best = null;
+      for (const [pos, k, cost] of spots) { if (ranged(u) && cost > 0) continue; if (canHit(u, pos, f) && (!best || cost < best.cost)) best = { k, cost }; }
+      if (best) { await walk(u, pathTo(R, best.k)); await strike(u, f); return; }
+    }
     if (!canMove(u)) return;
-    // nobody to hit: walk closer (around walls); archers stop at a spot they can shoot from next turn, as far back as possible
-    const D = new Map(), q = []; for (const f of foes) { D.set(key(f.col, f.row), 0); q.push([f.col, f.row]); }
+    // can't hit it yet: walk towards it; archers stop at a spot they can shoot it from next turn, as far back as possible
+    const D = new Map([[key(f.col, f.row), 0]]), q = [[f.col, f.row]];
     while (q.length) { const [c, r] = q.shift(), d = D.get(key(c, r)); for (const [nc, nr] of nbrs(c, r)) { const k = key(nc, nr); if (D.has(k) || isWall(nc, nr)) continue; D.set(k, d + 1); q.push([nc, nr]); } }
     let go = null;
     for (const [pos, k, cost] of spots) {
       let sc;
-      if (ranged(u) && foes.some(f => canHit(u, pos, f))) sc = 1000 + Math.min(...foes.map(f => hexDist(pos, [f.col, f.row])));
+      if (ranged(u) && canHit(u, pos, f)) sc = 1000 + hexDist(pos, [f.col, f.row]);
       else sc = -(D.has(k) ? D.get(k) : 999) * 10 - cost * 0.1;
       if (!go || sc > go.sc) go = { sc, k };
     }
@@ -1298,13 +1289,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (T.tether) { const m = masterOf(u);
       if (!m) h += `<div class="warn">${tr('(no Iron giant)')}</div>`;
       else { const d = hexDist([u.col, u.row], [m.col, m.row]), ok = tetherOk(u);
-        h += `<div class="${ok ? 'state' : 'warn'}">${tr('Distance to Goldenhammer')}: <b>${d}</b> / ${tetherLimit(u)}${ok ? '' : ' — ' + tr('too far: it cannot move or attack')}${u.woke ? ' · ' + tr('woken for this turn') : ''}</div>`;
-        const c = wakeCost(u); if (mine && c !== null) h += `<button class="skill" data-wake="1" ${m.mana < c || G.busy ? 'disabled' : ''}>${tr('Wake it')}: ${c} ${tr('mana from Goldenhammer')}</button>`; } }
+        h += `<div class="${ok ? 'state' : 'warn'}">${tr('Distance to Goldenhammer')}: <b>${d}</b> / ${tetherLimit(u)}${ok ? '' : ' — ' + tr('too far: it cannot move or attack')}</div>`; } }
     if (mine) { h += `<div class="state">${isDone(u) ? tr('Done') : `${tr('Moves left')}: <b>${canMove(u) ? u.mv : 0}</b> · ${tr(canAct(u) ? 'Attack ready' : 'Done')}`}</div>`; }
     if (T.passive) h += `<div class="card"><b>${tr('Passive')}</b> ${esc(PASSIVES[T.passive].text())}</div>`;
     if (T.skills) { h += `<div class="cards">`;
       for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && canAct(u) && u.mana >= cost && S.kind !== 'support' && (S.target !== 'none' || S.ok(u));
-        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${pips(cost, cost)}</span>${S.kind === 'support' || !mine ? '' : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
+        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${pips(cost, cost)}</span>${S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : !mine ? '' : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
       h += `</div>`; }
     if (mine || (playerTurn() && !hoverUnit)) h += `<div class="hint">${tr(ranged(u) ? 'Ranged: move OR attack OR use a skill.' : 'Melee: move, then attack or use a skill (that ends its move).')}<br>${tr('Click a lit tile to move, click an enemy to attack. Tab: next unit.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>`;
     if (playerTurn()) h += `<button id="endTurn" ${G.busy ? 'disabled' : ''}>${tr('End turn (Space)')}</button>`;
@@ -1314,18 +1304,18 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   $('info').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.id === 'endTurn') { endSide(); return; }
     if (b.dataset.skill) { useSkillButton(b.dataset.skill); return; }
-    if (b.dataset.wake) { const u = selUnit(); if (u) wake(u); } });
+  });
   let toolsMin = innerWidth < 760;                    // phones: the test panel starts folded
   function tools() {
     const btn = (id, label, on) => `<button data-t="${id}" class="${on ? 'on' : ''}">${esc(label)}</button>`;
     const list = f => Object.keys(TYPES).filter(k => f(TYPES[k])).map(k => btn(k, tr(TYPES[k].name), G.tool === k)).join('');
     let h = `<div class="head"><b>🧪 ${tr('Test ground')}</b><button data-t="min" style="padding:2px 8px">${tr(toolsMin ? 'Show' : 'Hide')}</button></div><div class="body">`;
     h += `<h4>${tr('Add heroes')}</h4><div class="grid">${list(T => T.side === 'hero' && !T.placeholder && !T.spawnOnly)}</div>`;
-    h += `<h4>${tr('Placeholders')}</h4><div class="grid">${list(T => T.placeholder)}</div>`;
     h += `<h4>${tr('Add monsters')}</h4><div class="grid">${list(T => T.side === 'monster')}</div>`;
     h += `<h4>${tr('Edit room')}</h4><div class="grid">${btn('wall', '🧱 ' + tr('Wall'), G.tool === 'wall')}${btn('erase', '✖ ' + tr('Erase'), G.tool === 'erase')}${btn('room', tr('New room'))}${btn('empty', tr('Empty room'))}${btn('heal', tr('Heal all'))}${btn('mana', tr('Fill mana'))}${btn('restart', tr('Restart turn'))}${btn('fit', tr('Fit view'))}</div>`;
     h += `<div class="row">${btn('aiM', tr(G.aiM ? 'Monsters: AI' : 'Monsters: you'), G.aiM)}${btn('aiH', tr(G.aiH ? 'Heroes: AI' : 'Heroes: you'), G.aiH)}</div>`;
     h += `<div class="row">${btn('fast', tr('AI speed') + ': ' + tr(G.fast ? 'Fast' : 'Normal'), G.fast)}</div>`;
+    h += `<div class="row"><a class="dl" href="pc/make-shortcut.bat" download>💾 ${tr('Windows: make a desktop shortcut')}</a></div>`;
     h += `<div class="row">${btn('lang', tr('Language') + ': ' + (LANG === 'tr' ? 'Türkçe' : 'English'))}</div></div>`;
     $('tools').innerHTML = h; $('tools').classList.toggle('min', toolsMin);
   }
@@ -1389,7 +1379,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   // ---------- go ----------
   resize(); newRoom(false); fit(); tools(); ui();
   const loop = now => { render(now); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-  window.__dr = { G: () => G, clickTile, endSide, useSkillButton, wake, select, unitAt, byId, center, OX: () => OX, OY: () => OY, z: () => z, off, view: (nz, cx, cy) => { z = nz; off.x = W / 2 - (cx + OX) * z; off.y = H / 2 - (cy + OY) * z; } };
+  window.__dr = { G: () => G, clickTile, endSide, useSkillButton, select, unitAt, byId, center, OX: () => OX, OY: () => OY, z: () => z, off, view: (nz, cx, cy) => { z = nz; off.x = W / 2 - (cx + OX) * z; off.y = H / 2 - (cy + OY) * z; } };
 })();
 </script>
 </body>
