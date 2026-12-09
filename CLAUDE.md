@@ -17,9 +17,13 @@ Read this before doing anything in this repo. The owner is **TwiceSwords**; he t
 ## Second game: MY_(TURN_BASED)_Dungeon_Run (`dungeon/`)
 - `dungeon/index.html`: a separate game built on the city game's hex system and low-poly models (2D canvas painter only, no Three.js). It does not share code at runtime: the hex helpers, `drawMesh` and the model builders were copied in.
 - Plan from the owner: battle part first (test ground now), then a **town** instead of the campaign, where heroes return after clearing or failing a dungeon. Dungeons play like battles. **Every unit takes its own turn** in initiative order.
-- Hero looks will come from his Tabletop Simulator screenshots; the current heroes and monsters are placeholders.
-- Live (once on `main`): https://twiceswords.github.io/medieval-cities/dungeon/ . Its version label is `vX.XX-preview` in `#ver`. **Current dungeon version: v0.01.**
-- Test hook: `window.__dr` (G, clickTile, endTurn, center…).
+- Hero looks, stats and cards come from his Tabletop Simulator screenshots. Tooltip format `{cur} HP / Damage  R  xxxx(mana)`, `>> n` = move, `.melee (can move then attack)`. Card `Cost-xxx` = mana cost (he once mistyped it "Cedel"). Only level 1 values are used for now (no upgrades yet); store per-level arrays anyway.
+- **Rules (same as Medieval City Wars):** each side moves every unit it has in any order, then ends its turn. Melee: move, then attack OR skill (that ends its move); can also act without moving. Ranged: move OR attack OR skill. Heroes have mana max 4, start full, +1 at the start of each of their turns.
+- **Hero 1 Goldenhammer** (dwarf engineer, golden hammer + copper repair rod): 10 HP / 1 dmg, move 2, melee. Comes with **Iron giant** (separate unit, 30 / 10, move 2, melee, robot, immune to stun). Passive: giant can't move/attack beyond 3 tiles of him; dies when he dies; if it dies first it's gone forever (`giantLost`, for the town later). Skills: Repair 4 mana (robot/building within 1, +6), Crushing Iron 4 mana (giant +1 dmg this turn), Iron giant's range 3 mana (giant at distance 4 may act this turn: "Wake it" button on the giant, not an action of his).
+- The other heroes (Warrior, Rogue, Ranger, Mage) and all monsters are placeholders.
+- Live: https://twiceswords.github.io/medieval-cities/dungeon/ . Version label `vX.XX-preview` in `#ver`. **Current dungeon version: v0.02.**
+- `dungeon/pc/`: `Play MY Dungeon Run.bat` (Edge `--app` window, own profile in `%LOCALAPPDATA%\MY_Dungeon_Run`, GPU flags for that window only) and `Make desktop shortcut.bat` + `make-shortcut.ps1` (desktop + Start menu shortcut). The old city-game bat on his PC was not seen yet (no PC connected).
+- Test hook: `window.__dr` (G, clickTile, endSide, useSkillButton, wake, select, byId, view…).
 
 ## Layout
 - `next/index.html` is the whole game in one file (about 7,100 lines, about 780 KB): rules, AI, online co-op, UI, both renderers. There is no build step.

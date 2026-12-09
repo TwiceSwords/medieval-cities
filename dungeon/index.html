@@ -26,6 +26,16 @@
   button { font: inherit; font-size: 13px; color: #f0e2c2; background: linear-gradient(#5a4428, #3c2c18); border: 1px solid #806240; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
   button:hover { filter: brightness(1.18); } button:disabled { opacity: 0.45; cursor: default; filter: none; }
   button.on { background: linear-gradient(#7a6020, #4e3c12); border-color: #e3b84a; }
+  .pips { color: #7fb4ff; letter-spacing: 1px; } .pips i { font-style: normal; color: #3c4a66; }
+  #order .rnd b.hero { color: #8fb4ff; font-weight: normal; } #order .rnd b.monster { color: #ff8a80; font-weight: normal; }
+  #info .sub { font-size: 12px; } #info small { font-size: 11px; color: #a89878; font-weight: normal; }
+  #info .warn { margin-top: 6px; font-size: 13px; color: #ff9a7a; }
+  #info .card { margin-top: 6px; padding: 5px 7px; background: #efe6cf; color: #2a2118; border-radius: 4px; font-size: 12px; line-height: 1.3; box-shadow: inset 0 -1px 0 #c9bc9c; }
+  #info .card.aim { outline: 2px solid #6fe08a; }
+  #info .card .ch { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; } #info .card .ch b { flex: 1; font-size: 13px; }
+  #info .card .pips { color: #3b6fd0; } #info .card button.use { padding: 1px 8px; font-size: 12px; }
+  #info button.skill { margin-top: 6px; width: 100%; }
+  #info { max-width: 330px; max-height: calc(100vh - 90px); overflow-y: auto; }
   #endTurn { margin-top: 8px; width: 100%; font-size: 15px; padding: 7px; }
   #tools { right: 8px; top: 8px; width: 230px; max-height: calc(100vh - 16px); overflow-y: auto; }
   #tools h4 { margin: 8px 0 4px; font-size: 12px; color: #c9b48a; text-transform: uppercase; letter-spacing: 1px; }
@@ -44,7 +54,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.01-preview</div>
+<div id="ver">MY Dungeon Run v0.02-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -715,42 +725,156 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return out;
   }
 
+
   // ---------- language ----------
   const TR = {
-    'Warrior': 'Savaşçı', 'Rogue': 'Haydut', 'Ranger': 'Korucu', 'Mage': 'Büyücü',
+    'Warrior': 'Savaşçı', 'Rogue': 'Haydut', 'Ranger': 'Korucu', 'Mage': 'Büyücü', 'Goldenhammer': 'Goldenhammer', 'Iron giant': 'Demir dev',
     'Skeleton': 'İskelet', 'Skeleton Archer': 'İskelet Okçu', 'Ghoul Brute': 'Gulyabani Zorba', 'Bone Lord': 'Kemik Lordu',
-    'Round': 'Tur', 'HP': 'Can', 'Move': 'Hareket', 'Attack': 'Saldırı', 'Range': 'Menzil', 'Initiative': 'İnisiyatif',
-    'End turn (Space)': 'Turu bitir (Boşluk)', 'Moves left': 'Kalan hareket', 'Attack ready': 'Saldırı hazır', 'Attack used': 'Saldırı kullanıldı',
-    'Thinking…': 'Düşünüyor…', 'Your hero': 'Kahramanın', 'Monster': 'Canavar', 'Hero': 'Kahraman',
-    'Click a lit tile to move, click an enemy to attack.': 'Hareket için parlayan kareye, saldırı için düşmana tıkla.',
+    'Round': 'Tur', 'HP': 'Can', 'Damage': 'Hasar', 'Move': 'Hareket', 'Range': 'Menzil', 'Mana': 'Mana', 'melee': 'yakın dövüş', 'ranged': 'menzilli',
+    'End turn (Space)': 'Turu bitir (Boşluk)', 'Moves left': 'Kalan hareket', 'Attack ready': 'Saldırı hazır', 'Done': 'Bitti', 'Can still attack': 'Hâlâ saldırabilir',
+    'Thinking…': 'Düşünüyor…', 'Monster': 'Canavar', 'Hero': 'Kahraman', "Heroes' turn": 'Kahramanların sırası', "Monsters' turn": 'Canavarların sırası',
+    'Click a lit tile to move, click an enemy to attack. Tab: next unit.': 'Hareket için parlayan kareye, saldırı için düşmana tıkla. Tab: sıradaki birim.',
     'Right-drag / wheel: move & zoom the view.': 'Sağ sürükle / tekerlek: görüşü kaydır ve yakınlaştır.',
-    'Test ground': 'Deneme alanı', 'Add heroes': 'Kahraman ekle', 'Add monsters': 'Canavar ekle', 'Edit room': 'Odayı düzenle',
-    'Wall': 'Duvar', 'Erase': 'Sil', 'New room': 'Yeni oda', 'Empty room': 'Boş oda', 'Restart round': 'Turu yeniden başlat', 'Heal all': 'Hepsini iyileştir',
+    'Melee: move, then attack or use a skill (that ends its move).': 'Yakın dövüş: önce hareket, sonra saldırı veya beceri (hareket biter).',
+    'Ranged: move OR attack OR use a skill.': 'Menzilli: ya hareket ya saldırı ya da beceri.',
+    'Test ground': 'Deneme alanı', 'Add heroes': 'Kahraman ekle', 'Add monsters': 'Canavar ekle', 'Placeholders': 'Geçici kahramanlar', 'Edit room': 'Odayı düzenle',
+    'Wall': 'Duvar', 'Erase': 'Sil', 'New room': 'Yeni oda', 'Empty room': 'Boş oda', 'Restart turn': 'Sırayı yeniden başlat', 'Heal all': 'Hepsini iyileştir', 'Fill mana': 'Manayı doldur',
     'Monsters: AI': 'Canavarlar: YZ', 'Monsters: you': 'Canavarlar: sen', 'Heroes: you': 'Kahramanlar: sen', 'Heroes: AI': 'Kahramanlar: YZ',
     'AI speed': 'YZ hızı', 'Normal': 'Normal', 'Fast': 'Hızlı', 'Fit view': 'Görüşü sığdır', 'Hide': 'Gizle', 'Show': 'Göster',
     'Room cleared!': 'Oda temizlendi!', 'The heroes have fallen…': 'Kahramanlar düştü…', 'Play again': 'Tekrar oyna', 'Keep testing': 'Denemeye devam',
     'Click a tile to place it (Esc: stop).': 'Yerleştirmek için bir kareye tıkla (Esc: bitir).', 'Click tiles to add / remove walls (Esc: stop).': 'Duvar eklemek / kaldırmak için karelere tıkla (Esc: bitir).',
     'Click units or walls to remove them (Esc: stop).': 'Silmek için birime veya duvara tıkla (Esc: bitir).', 'That tile is taken.': 'O kare dolu.',
-    'Out of reach.': 'Erişilemez.', 'No line of sight.': 'Görüş hattı yok.', 'Already attacked this turn.': 'Bu tur zaten saldırdı.',
-    'misses': 'ıskaladı', 'Language': 'Dil', 'turn': 'turu', 'Waiting…': 'Bekliyor…',
+    'Out of reach.': 'Erişilemez.', 'No line of sight.': 'Görüş hattı yok.', 'Already acted this turn.': 'Bu sıra zaten hareket etti.',
+    'Ranged units cannot attack after moving.': 'Menzilli birimler hareketten sonra saldıramaz.', 'Not enough mana.': 'Yeterli mana yok.',
+    'Language': 'Dil', 'Waiting…': 'Bekliyor…', 'Skills': 'Beceriler', 'Passive': 'Pasif', 'Use': 'Kullan', 'Pick a target (Esc: cancel).': 'Bir hedef seç (Esc: iptal).',
+    'immune to stun': 'sersemlemeye bağışık', 'Nothing to repair there.': 'Orada onarılacak bir şey yok.',
+    'Distance to Goldenhammer': "Goldenhammer'a uzaklık", 'too far: it cannot move or attack': 'çok uzak: hareket edemez, saldıramaz',
+    'Wake it': 'Uyandır', 'mana from Goldenhammer': "mana (Goldenhammer'dan)", 'woken for this turn': 'bu sıra için uyandırıldı',
+    'Repair': 'Onar', 'Crushing Iron': 'Ezici Demir', "Iron giant's range": 'Demir devin menzili',
+    'Repair a robot unit or a building within 1 range by {n}.': '1 menzildeki bir robot birimi veya binayı {n} onarır.',
+    "For the turn this skill's been used, Iron giant's damage is +{n}.": 'Bu becerinin kullanıldığı sıra boyunca Demir devin hasarı +{n}.',
+    'If Iron giant is out of 3 range of Goldenhammer; in 4th range (at turn start): {c} mana is needed for it to act.': "Demir dev Goldenhammer'ın 3 menzilinin dışındaysa; 4. menzilde (sıra başında): harekete geçmesi için {c} mana gerekir.",
+    'Goldenhammer starts the game with his Iron giant. If Iron giant moves past 3 range of Goldenhammer, it will not move nor attack. If Goldenhammer dies, Iron giant dies too. If Iron giant dies first then it is gone forever.':
+      "Goldenhammer oyuna Demir deviyle başlar. Demir dev Goldenhammer'ın 3 menzilinin dışına çıkarsa ne hareket eder ne saldırır. Goldenhammer ölürse Demir dev de ölür. Önce Demir dev ölürse sonsuza dek gider.",
+    'Iron giant is gone forever.': 'Demir dev sonsuza dek gitti.', 'Iron giant falls with its master.': 'Demir dev efendisiyle birlikte düştü.',
+    '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
-  const tr = s => LANG === 'tr' && TR[s] ? TR[s] : s;
+  const tr = (s, vars) => { let o = LANG === 'tr' && TR[s] ? TR[s] : s; if (vars) for (const k in vars) o = o.split('{' + k + '}').join(vars[k]); return o; };
 
-  // ---------- unit types (placeholders until the hero looks come from the tabletop game) ----------
-  const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40];
+  // ---------- hero models ----------
+  // Goldenhammer: a stocky dwarf engineer — tall pointed iron helm with a gold knob, long white beard, gold scale chest, golden hammer and a copper repair rod
+  function buildDwarf(team) {
+    const m = { v: [], f: [] }, IRON = [72, 74, 82], DIRON = [46, 48, 56], MAIL = [118, 120, 126], GOLD = [210, 168, 60], DGOLD = [150, 110, 36],
+          LEATH = [86, 58, 36], BEARD = [214, 212, 204], DBEARD = [170, 168, 160], COP = [190, 112, 56], SKIN = [204, 150, 118];
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.7, 1.3, 2.7), DIRON, { p: [sx * 1.0, 0, 0.3] });                       // heavy boots
+      part(m, boxG(1.5, 2.2, 1.6), MAIL, { p: [sx * 1.0, 1.2, 0] });
+    }
+    part(m, boxG(4.8, 2.5, 3.6, 0.92, 0.92), MAIL, { p: [0, 2.9, 0] });                       // mail skirt
+    part(m, boxG(5.0, 0.4, 3.8), DGOLD, { p: [0, 2.9, 0] });
+    part(m, boxG(2.4, 2.2, 0.2, 1.1), team, { p: [0, 2.2, 1.78], bias: 1 });                  // team flap
+    part(m, boxG(5.0, 3.8, 3.5, 1.06, 1.0), IRON, { p: [0, 5.1, 0] });                        // barrel chest
+    part(m, boxG(3.4, 2.7, 0.3, 1.1), GOLD, { p: [0, 5.6, 1.72], bias: 1 });                  // gold scale plate
+    for (const y of [6.2, 7.0, 7.8]) part(m, boxG(3.6, 0.18, 0.2), DGOLD, { p: [0, y, 1.9], bias: 2 });
+    part(m, boxG(5.4, 0.8, 3.9), LEATH, { p: [0, 4.9, 0] });                                  // belt with a gold buckle
+    part(m, boxG(1.0, 0.8, 0.3), GOLD, { p: [0, 4.9, 1.98], bias: 3 });
+    for (const sx of [-1, 1]) { part(m, boxG(2.2, 1.6, 3.4, 0.75, 0.9), DIRON, { p: [sx * 2.75, 7.6, 0] }); part(m, boxG(2.3, 0.35, 3.5), GOLD, { p: [sx * 2.8, 7.6, 0] }); }
+    part(m, boxG(1.8, 1.9, 1.8), SKIN, { p: [0, 8.9, 0.1] });                                  // head
+    part(m, boxG(2.8, 4.8, 1.2, 0.45, 0.8), BEARD, { o: [0, -4.8, 0], p: [0, 9.9, 1.05], bias: 2 });   // long beard over the chest
+    part(m, boxG(2.1, 0.45, 0.4), DBEARD, { p: [0, 9.5, 1.02], bias: 2 });                    // moustache
+    part(m, cylG(1.28, 1.4, 10, 1.15), DIRON, { p: [0, 10.1, 0.1] });                          // helm
+    part(m, cylG(1.15, 2.5, 10, 0.3), IRON, { p: [0, 11.5, 0.1] });                            // tall pointed crown
+    part(m, boxG(0.25, 1.3, 0.2), DIRON, { p: [0, 9.2, 1.05], bias: 3 });                      // nasal guard
+    part(m, cylG(0.5, 0.9, 8, 0.15), GOLD, { p: [0, 14.0, 0.1] });                             // gold knob on top
+    // right hand (screen-left): the golden hammer
+    const rH = arm(m, [-2.8, 8.2, 0.1], [-0.05, 0, 0.32], [-0.35, 0, 0.12], DIRON, LEATH, 2.4, 2.0);
+    const hr = [0.12, 0, 0.12];                                                                // hangs at his side, head down by his boots
+    part(m, boxG(0.42, 4.6, 0.42), C.LWOOD, { o: [0, -3.8, 0], r: hr, p: rH });
+    part(m, boxG(0.5, 0.6, 0.5), GOLD, { o: [0, 0.5, 0], r: hr, p: rH });
+    part(m, boxG(2.0, 2.6, 2.0), GOLD, { o: [0, -5.6, 0], r: hr, p: rH });
+    for (const dy of [-5.1, -3.6]) part(m, boxG(2.12, 0.32, 2.12), DGOLD, { o: [0, dy, 0], r: hr, p: rH });
+    // left hand: copper repair rod with iron bands and a wrench jaw
+    const lH = arm(m, [2.8, 8.2, 0.1], [-0.35, 0, -0.25], [-1.0, 0, -0.2], DIRON, LEATH, 2.4, 2.0);
+    const wr = [1.25, 0.2, 0];
+    part(m, boxG(0.38, 6.2, 0.38), COP, { o: [0, -2.0, 0], r: wr, p: lH });
+    for (const y of [-1.2, 0.6, 2.4]) part(m, boxG(0.5, 0.3, 0.5), DIRON, { o: [0, y, 0], r: wr, p: lH });
+    part(m, boxG(1.0, 0.9, 0.5), DIRON, { o: [0, 4.1, 0], r: wr, p: lH });
+    return m;
+  }
+  // Iron giant: Goldenhammer's hulking mechanical golem — barrel chest, small visored head, long arms with claws, two crossed exhaust pipes on its back
+  function buildIronGiant(team) {
+    const m = { v: [], f: [] }, IR = [98, 100, 94], DI = [64, 66, 62], JT = [48, 44, 60], RU = [126, 60, 40], TRIM = [166, 164, 152], SMOKE = [52, 48, 44], DK = [20, 18, 22];
+    for (const sx of [-1, 1]) {
+      part(m, boxG(3.4, 1.6, 4.6), DI, { p: [sx * 2.4, 0, 0.5] });                           // feet
+      part(m, boxG(2.6, 5.0, 2.8), JT, { p: [sx * 2.4, 1.4, 0] });
+      part(m, boxG(3.2, 3.6, 3.4, 0.9, 0.9), IR, { p: [sx * 2.4, 1.8, 0.2] });              // greaves
+      part(m, boxG(0.5, 2.6, 0.2), RU, { p: [sx * 2.4 + 0.6, 2.2, 1.85], bias: 2 });          // rust streaks
+      part(m, boxG(2.4, 1.4, 2.4), DI, { p: [sx * 2.4, 6.1, 0.4] });                          // knees
+      part(m, boxG(2.8, 4.2, 3.0), JT, { p: [sx * 2.2, 6.8, 0] });
+      part(m, boxG(3.1, 3.0, 3.2), IR, { p: [sx * 2.3, 7.4, 0.1] });
+    }
+    part(m, boxG(6.4, 2.4, 4.2), JT, { p: [0, 10.2, 0] });                                    // hips
+    part(m, boxG(6.8, 0.9, 4.6), RU, { p: [0, 10.4, 0] });                                    // rusty red belt
+    part(m, boxG(8.4, 8.0, 6.4, 1.3, 1.05), IR, { r: [0.18, 0, 0], p: [0, 11.4, -0.2] });     // barrel chest, hunched forward
+    part(m, flatG([[-1.8, 0], [1.8, 0], [1.2, 2.6], [0, 3.2], [-1.2, 2.6]]), TRIM, { r: [0.18, 0, 0], p: [0, 14.0, 3.55], bias: 3 });   // chest crest
+    part(m, boxG(0.6, 3.0, 0.2), RU, { r: [0.18, 0, 0], p: [-2.6, 12.6, 3.4], bias: 3 });
+    for (const sx of [-1, 1]) {
+      part(m, cylG(3.2, 3.4, 10, 2.0), IR, { r: [0, 0, sx * 0.35], p: [sx * 5.5, 15.8, 0.4] }); // round pauldrons
+      part(m, cylG(3.35, 0.6, 10), DI, { r: [0, 0, sx * 0.35], p: [sx * 5.5, 15.6, 0.4] });
+      // long arms hanging to the knees, big clawed gauntlets
+      const S0 = [sx * 6.2, 16.0, 0.8], rU = [0.1, 0, sx * 0.14], E = tip(S0, rU, 5.6), rF = [-0.3, 0, sx * 0.04], Hd = tip(E, rF, 5.8);
+      part(m, boxG(2.4, 5.6, 2.4), JT, { o: [0, -5.6, 0], r: rU, p: S0 });
+      part(m, boxG(3.0, 2.0, 3.0), DI, { o: [0, -1.0, 0], r: rU, p: E });
+      part(m, boxG(4.0, 5.8, 4.0, 0.75, 0.75), IR, { o: [0, -5.8, 0], r: rF, p: E });
+      part(m, boxG(0.5, 2.6, 0.2), RU, { o: [0, -4.4, 2.0], r: rF, p: E, bias: 2 });
+      for (const i of [-1, 0, 1]) part(m, boxG(0.8, 2.8, 0.9, 0.4, 0.5), DI, { o: [0, -2.8, 0], r: [-0.35, 0, sx * 0.1], p: add(Hd, [i * 1.15, 0.2, 0.9]) });
+      part(m, boxG(0.8, 2.2, 0.9, 0.4, 0.5), DI, { o: [0, -2.2, 0], r: [0.2, 0, -sx * 0.5], p: add(Hd, [-sx * 1.8, 0.6, -0.4]) });   // thumb
+    }
+    part(m, boxG(2.6, 2.8, 2.6, 0.9, 0.9), IR, { p: [0, 18.4, 2.0] });                         // small sunken head
+    for (const dx of [-0.6, 0, 0.6]) part(m, boxG(0.22, 1.3, 0.2), DK, { p: [dx, 18.8, 3.32], bias: 3 });   // visor slits
+    part(m, boxG(0.5, 1.6, 3.0, 0.5, 1), TRIM, { p: [0, 21.0, 1.9] });                         // crest
+    part(m, boxG(0.35, 1.4, 0.35, 0.1, 0.1), TRIM, { p: [0, 21.8, 2.9] });                     // spike
+    for (const s of [-1, 1]) {                                                                 // crossed exhaust pipes on its back
+      const a = s * 0.8, base = [0, 18.5, -3.6];
+      part(m, cylG(0.55, 13, 8), DI, { o: [0, -6.5, 0], r: [0, 0, a], p: base });
+      part(m, cylG(1.4, 1.6, 8, 1.0), SMOKE, { o: [0, -0.8, 0], r: [0, 0, a], p: add(base, rot([0, 6.3, 0], [0, 0, a])) });
+    }
+    return m;
+  }
+
+  // ---------- unit types ----------
+  // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
+  const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
   const TYPES = {
-    warrior: { name: 'Warrior', side: 'hero', hp: 16, mv: 3, atk: 4, rng: 1, ini: 4, build: t => buildKnight(t) },
-    rogue:   { name: 'Rogue',   side: 'hero', hp: 10, mv: 5, atk: 3, rng: 1, ini: 7, build: t => buildAssassin(t) },
-    ranger:  { name: 'Ranger',  side: 'hero', hp: 10, mv: 4, atk: 3, rng: 5, ini: 6, build: t => buildRanger(t), shot: 'arrow' },
-    mage:    { name: 'Mage',    side: 'hero', hp: 8,  mv: 3, atk: 4, rng: 4, ini: 5, build: t => buildMage(t), shot: 'bolt' },
-    skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, mv: 3, atk: 2, rng: 1, ini: 3, build: t => buildSkeleton(t) },
-    skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, mv: 3, atk: 2, rng: 4, ini: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
-    brute:   { name: 'Ghoul Brute', side: 'monster', hp: 14, mv: 2, atk: 4, rng: 1, ini: 2, build: t => bleach(buildWarrior(t, 'battleaxe')) },
-    lord:    { name: 'Bone Lord', side: 'monster', hp: 24, mv: 3, atk: 5, rng: 1, ini: 5, build: t => { const m = bleach(buildKnight([160, 170, 190])); part(m, cylG(1.6, 1.6, 8, 1.9), [150, 200, 240], { p: [0, 17.2, 0] }); return m; } },
+    goldenhammer: { name: 'Goldenhammer', side: 'hero', hp: 10, atk: 1, mv: 2, rng: 1, mana: MANA_MAX, build: buildDwarf, skills: ['repair', 'crush', 'giantrange'], passive: 'ironbond', companion: 'irongiant' },
+    irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
+    warrior: { name: 'Warrior', side: 'hero', hp: 16, atk: 4, mv: 3, rng: 1, placeholder: true, build: t => buildKnight(t) },
+    rogue:   { name: 'Rogue',   side: 'hero', hp: 10, atk: 3, mv: 4, rng: 1, placeholder: true, build: t => buildAssassin(t) },
+    ranger:  { name: 'Ranger',  side: 'hero', hp: 10, atk: 3, mv: 3, rng: 5, placeholder: true, build: t => buildRanger(t), shot: 'arrow' },
+    mage:    { name: 'Mage',    side: 'hero', hp: 8,  atk: 4, mv: 3, rng: 4, placeholder: true, build: t => buildMage(t), shot: 'bolt' },
+    skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
+    skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
+    brute:   { name: 'Ghoul Brute', side: 'monster', hp: 14, atk: 4, mv: 2, rng: 1, build: t => bleach(buildWarrior(t, 'battleaxe')) },
+    lord:    { name: 'Bone Lord', side: 'monster', hp: 24, atk: 5, mv: 3, rng: 1, build: t => { const m = bleach(buildKnight([160, 170, 190])); part(m, cylG(1.6, 1.6, 8, 1.9), [150, 200, 240], { p: [0, 17.2, 0] }); return m; } },
   };
   const MESH = {};
   const meshOf = type => MESH[type] || (MESH[type] = TYPES[type].build(TYPES[type].side === 'hero' ? HERO_COL : MON_COL));
+
+  // skills: level 1 values from the cards (levels 2-5 come later with upgrades); every cost is mana
+  const SKILLS = {
+    repair: { name: 'Repair', cost: () => 4, amt: l => [6, 7, 8, 9, 10][l - 1], target: 'friend', range: 1,
+      text: l => tr('Repair a robot unit or a building within 1 range by {n}.', { n: SKILLS.repair.amt(l) }),
+      ok: (u, t) => t && TYPES[t.type].robot && t.hp < TYPES[t.type].hp && hexDist([u.col, u.row], [t.col, t.row]) <= 1 },
+    crush: { name: 'Crushing Iron', cost: () => 4, amt: l => l, target: 'none',
+      text: l => tr("For the turn this skill's been used, Iron giant's damage is +{n}.", { n: SKILLS.crush.amt(l) }),
+      ok: u => !!giantOf(u) },
+    giantrange: { name: "Iron giant's range", cost: l => [3, 2, 2, 2, 2][l - 1], kind: 'support',
+      text: l => tr('If Iron giant is out of 3 range of Goldenhammer; in 4th range (at turn start): {c} mana is needed for it to act.', { c: SKILLS.giantrange.cost(l) }) },
+  };
+  const PASSIVES = {
+    ironbond: { name: 'Goldenhammer', text: () => tr('Goldenhammer starts the game with his Iron giant. If Iron giant moves past 3 range of Goldenhammer, it will not move nor attack. If Goldenhammer dies, Iron giant dies too. If Iron giant dies first then it is gone forever.') },
+  };
 
   // ---------- game state ----------
   const ROOM_C = 17, ROOM_R = 13;
@@ -758,12 +882,24 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const living = () => G.units.filter(u => !u.dead);
   const unitAt = (c, r) => G.units.find(u => !u.dead && u.col === c && u.row === r);
   const isWall = (c, r) => !inB(c, r) || G.walls.has(key(c, r));
-  const curUnit = () => G.units.find(u => u.id === G.cur && !u.dead) || null;
-  const aiControls = u => u && (u.side === 'monster' ? G.aiM : G.aiH);
+  const byId = id => G.units.find(u => u.id === id && !u.dead) || null;
+  const selUnit = () => byId(G.sel);
+  const sideAI = side => side === 'monster' ? G.aiM : G.aiH;
+  const playerTurn = () => !G.over && !sideAI(G.side);
+  const ranged = u => TYPES[u.type].rng > 1;
+  const giantOf = u => u && TYPES[u.type].companion ? G.units.find(x => !x.dead && x.owner === u.id) || null : null;
+  const masterOf = u => u && TYPES[u.type].tether ? byId(u.owner) : null;
   function makeUnit(type, c, r) {
     const T = TYPES[type], m = center(c, r);
-    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mv: 0, acted: false, done: false, dead: false,
-      x: m.x, y: m.y, face: T.side === 'hero' ? Math.PI / 2 : -Math.PI / 2, anim: { walk: null, atk: 0, die: 0 }, flash: 0 };
+    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mana: T.mana || 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0, woke: 0,
+      x: m.x, y: m.y, face: T.side === 'hero' ? Math.PI / 2 : -Math.PI / 2, anim: { walk: null, atk: 0, die: 0 }, flash: 0, dead: false };
+  }
+  function addUnit(type, c, r) {                     // a hero with a companion brings it along on a free tile next to him
+    const u = makeUnit(type, c, r); G.units.push(u);
+    const T = TYPES[type];
+    if (T.companion) { const spot = nbrs(c, r).sort((a, b) => (b[0] - a[0]) * (u.side === 'hero' ? 1 : -1)).find(([nc, nr]) => !isWall(nc, nr) && !unitAt(nc, nr));
+      if (spot) { const g = makeUnit(T.companion, ...spot); g.owner = u.id; G.units.push(g); } }
+    return u;
   }
   function roomWalls(empty) {
     const w = new Set();
@@ -773,35 +909,29 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   function newRoom(empty) {
     setDims(ROOM_C, ROOM_R);
-    G = { units: [], walls: roomWalls(empty), round: 0, queue: [], qi: -1, cur: null, busy: false, over: null,
+    G = { units: [], walls: roomWalls(empty), round: 0, side: 'monster', sel: null, aim: null, busy: false, over: null,
       aiM: G ? G.aiM : true, aiH: G ? G.aiH : false, fast: G ? G.fast : false, tool: null };
     if (!empty) {
-      for (const [t, c, r] of [['warrior', 3, 5], ['rogue', 3, 7], ['ranger', 2, 4], ['mage', 2, 8]]) G.units.push(makeUnit(t, c, r));
-      for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6], ['lord', 15, 6]]) G.units.push(makeUnit(t, c, r));
+      addUnit('goldenhammer', 3, 6);
+      for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
-    buildFloor(); hideBanner(); startRound();
+    buildFloor(); hideBanner(); startSide('hero');
   }
 
-  // ---------- turns: every unit acts on its own, highest initiative first ----------
-  function startRound() {
-    G.round++;
-    for (const u of G.units) u.done = false;
-    G.queue = living().sort((a, b) => TYPES[b.type].ini - TYPES[a.type].ini || (a.side === 'hero' ? -1 : 1) - (b.side === 'hero' ? -1 : 1) || a.id - b.id).map(u => u.id);
-    G.qi = -1; nextTurn();
-  }
-  function nextTurn() {
-    const prev = curUnit(); if (prev) prev.done = true;
-    G.cur = null; ui();
+  // ---------- turns: a side moves every unit it has (any order), then the other side ----------
+  function startSide(side) {
+    G.side = side; if (side === 'hero') G.round++;
+    G.aim = null; G.sel = null;
+    for (const u of living()) if (u.side === side) {
+      u.mv = TYPES[u.type].mv; u.moved = false; u.acted = false; u.bonus = 0; u.woke = 0;
+      if (TYPES[u.type].mana) u.mana = Math.min(TYPES[u.type].mana, u.mana + 1);     // +1 mana each turn, up to 4
+    }
     if (checkEnd()) return;
-    if (!living().length) return;
-    do { G.qi++; } while (G.qi < G.queue.length && !G.units.find(u => u.id === G.queue[G.qi] && !u.dead));
-    if (G.qi >= G.queue.length) { startRound(); return; }
-    const u = curUnit() || G.units.find(x => x.id === G.queue[G.qi]);
-    G.cur = u.id; u.mv = TYPES[u.type].mv; u.acted = false;
+    if (sideAI(side)) { if (!G.tool) runSideAI(); }
+    else { G.sel = (nextReady() || {}).id || null; }
     refreshReach(); ui();
-    if (aiControls(u) && !G.tool) runAI(u);
   }
-  function endTurn() { if (G.busy || G.over) return; nextTurn(); }
+  function endSide() { if (G.busy || G.over) return; startSide(G.side === 'hero' ? 'monster' : 'hero'); }
   function checkEnd() {
     if (G.over) return true;
     const h = living().some(u => u.side === 'hero'), m = living().some(u => u.side === 'monster');
@@ -811,16 +941,36 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   const enemiesOf = u => living().filter(o => o.side !== u.side);
 
-  // where a unit can walk this turn: walls and enemies block, friends can be passed but not stood on
+  // the Iron giant only acts within 3 tiles of Goldenhammer (4 once woken with "Iron giant's range")
+  const tetherLimit = u => u.woke || 3;
+  function tetherOk(u) { const m = masterOf(u); if (!TYPES[u.type].tether) return true; if (!m) return false; return hexDist([u.col, u.row], [m.col, m.row]) <= tetherLimit(u); }
+  function wakeCost(g) {                              // what Goldenhammer pays so a far giant may act this turn (null: not possible)
+    const m = masterOf(g); if (!m || g.woke || g.acted) return null;
+    const d = hexDist([g.col, g.row], [m.col, m.row]); if (d <= 3) return null;
+    if (!(TYPES[m.type].skills || []).includes('giantrange') || d !== 4) return null;
+    return SKILLS.giantrange.cost(m.lvl);
+  }
+  function wake(g) { const m = masterOf(g), c = wakeCost(g); if (c === null) return false; if (m.mana < c) { toast(tr('Not enough mana.')); return false; }
+    m.mana -= c; g.woke = 4; floatText(g.x, g.y - 110, tr('woken for this turn'), '#9fd0ff'); refreshReach(); ui(); return true; }
+  const canMove = u => u && !u.dead && !u.acted && u.mv > 0 && !(ranged(u) && u.moved) && tetherOk(u);
+  const canAct = u => u && !u.dead && !u.acted && !(ranged(u) && u.moved) && tetherOk(u);
+  const isDone = u => !canMove(u) && !canAct(u);
+  function nextReady(after) {
+    const own = living().filter(u => u.side === G.side && !isDone(u)); if (!own.length) return null;
+    const i = own.findIndex(u => u.id === after); return own[(i + 1) % own.length];
+  }
+
+  // where a unit can walk now: walls and enemies block, friends can be passed but not stood on
   function reach(u, budget = u.mv) {
     const out = new Map(), start = key(u.col, u.row); out.set(start, { cost: 0, prev: null });
+    const m = masterOf(u), lim = TYPES[u.type].tether && m ? tetherLimit(u) : Infinity;
     const q = [[u.col, u.row]];
     while (q.length) { const [c, r] = q.shift(), cur = out.get(key(c, r));
       if (cur.cost >= budget) continue;
       for (const [nc, nr] of nbrs(c, r)) { const k = key(nc, nr); if (out.has(k) || isWall(nc, nr)) continue;
+        if (m && hexDist([nc, nr], [m.col, m.row]) > lim) continue;
         const o = unitAt(nc, nr); if (o && o.side !== u.side) continue;
-        out.set(k, { cost: cur.cost + 1, prev: key(c, r), pass: !!o }); q.push([nc, nr]); } }
-    for (const [k, v] of [...out]) if (v.pass) v.noStop = true;
+        out.set(k, { cost: cur.cost + 1, prev: key(c, r), noStop: !!o }); q.push([nc, nr]); } }
     return out;
   }
   const pathTo = (R, k) => { const p = []; while (k) { p.unshift(unkey(k)); k = R.get(k).prev; } return p.slice(1); };
@@ -830,8 +980,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return false;
   }
   const canHit = (u, pos, t) => { const T = TYPES[u.type], d = hexDist(pos, [t.col, t.row]); return d <= T.rng && (T.rng === 1 || los(pos, [t.col, t.row])); };
+  const dmgOf = u => TYPES[u.type].atk + (u.bonus || 0);
   let REACH = null;
-  function refreshReach() { const u = curUnit(); REACH = u && !aiControls(u) && !G.busy && !G.over ? reach(u) : null; }
+  function refreshReach() { const u = selUnit(); REACH = u && playerTurn() && u.side === G.side && !G.busy && canMove(u) && !G.aim ? reach(u) : null; }
 
   // ---------- animation helpers ----------
   const sleep = ms => new Promise(r => setTimeout(r, G.fast ? ms * 0.4 : ms));
@@ -839,9 +990,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const step = () => { const p = Math.min(1, (performance.now() - t0) / ms); f(p); if (p < 1) requestAnimationFrame(step); else res(); }; step(); });
   const faceTo = (u, x, y) => { const dx = x - u.x, dy = (y - u.y) / SQ; if (dx || dy) u.face = Math.atan2(dx, dy); };
   const FLOATS = [], SHOTS = [];
-  function floatText(x, y, text, col) { FLOATS.push({ x, y, text, col, t0: performance.now() }); }
+  function floatText(x, y, text, col, size) { FLOATS.push({ x, y, text, col, size, t0: performance.now() }); }
+  const headY = u => u.y - meshOf(u.type).hMax * K * CE - 20;
 
   async function walk(u, path) {
+    if (path.length) { u.moved = true; u.mv -= path.length; }
     for (const [c, r] of path) {
       const a = { x: u.x, y: u.y }, b = center(c, r); faceTo(u, b.x, b.y);
       const w0 = u.anim.walk || 0;
@@ -850,84 +1003,136 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     }
     u.anim.walk = null; const m = center(u.col, u.row); u.x = m.x; u.y = m.y;
   }
+  function spend(u) { u.acted = true; if (!ranged(u)) u.mv = 0; }      // an attack or a skill ends the unit's move
   async function strike(u, t) {
-    const T = TYPES[u.type]; faceTo(u, t.x, t.y); u.acted = true;
+    const T = TYPES[u.type], dmg = dmgOf(u); faceTo(u, t.x, t.y); spend(u);
     if (T.rng > 1) {
       await tween(260, p => { u.anim.atk = p; });
       u.anim.atk = 0;
-      const sx = u.x, sy = u.y - 60, ex = t.x, ey = t.y - 50, d = Math.hypot(ex - sx, (ey - sy) / SQ);
+      const sx = u.x, sy = u.y - 50, ex = t.x, ey = t.y - 40, d = Math.hypot(ex - sx, (ey - sy) / SQ);
       const s = { kind: T.shot, x: sx, y: sy, ang: Math.atan2(ey - sy, ex - sx) }; SHOTS.push(s);
       await tween(Math.max(160, d * 0.55), p => { s.x = sx + (ex - sx) * p; s.y = sy + (ey - sy) * p - Math.sin(Math.PI * p) * (T.shot === 'arrow' ? d * 0.08 : 0); });
       SHOTS.splice(SHOTS.indexOf(s), 1);
-      await hurt(t, T.atk);
+      await hurt(t, dmg);
     } else {
       let hit = false;
-      await tween(340, p => { u.anim.atk = p; if (p >= 0.5 && !hit) { hit = true; hurt(t, T.atk); } });
+      await tween(340, p => { u.anim.atk = p; if (p >= 0.5 && !hit) { hit = true; hurt(t, dmg); } });
       u.anim.atk = 0; await sleep(120);
     }
     while (DYING.size) await sleep(50);
   }
   const DYING = new Set();
   async function hurt(t, dmg) {
-    t.hp = Math.max(0, t.hp - dmg); t.flash = 1; floatText(t.x, t.y - 95, '-' + dmg, '#ff7058');
-    if (t.hp <= 0 && !t.dead) { DYING.add(t);
-      await tween(650, p => { t.anim.die = p; });
-      t.dead = true; DYING.delete(t); }
+    t.hp = Math.max(0, t.hp - dmg); t.flash = 1; floatText(t.x, headY(t), '-' + dmg, '#ff7058');
+    if (t.hp <= 0 && !t.dead) await kill(t);
     ui();
+  }
+  async function kill(t) {
+    if (t.dead || DYING.has(t)) return; DYING.add(t);
+    const g = giantOf(t), m = masterOf(t), all = [tween(650, p => { t.anim.die = p; })];
+    if (g) { toast(tr('Iron giant falls with its master.')); DYING.add(g); all.push(tween(900, p => { g.anim.die = p; }).then(() => { g.dead = true; DYING.delete(g); })); }
+    if (m) { m.giantLost = true; toast(tr('Iron giant is gone forever.')); }   // remembered for the town: no giant next time
+    await Promise.all(all); t.dead = true; DYING.delete(t);
+  }
+  async function castSkill(u, id, t) {
+    const S = SKILLS[id], L = u.lvl, cost = S.cost(L);
+    if (u.mana < cost) { toast(tr('Not enough mana.')); return; }
+    u.mana -= cost; spend(u); G.aim = null;
+    if (t) faceTo(u, t.x, t.y);
+    await tween(380, p => { u.anim.atk = p; }); u.anim.atk = 0;
+    floatText(u.x, headY(u) - 18, tr(S.name), '#9fd0ff', 22);
+    if (id === 'repair') { const n = Math.min(SKILLS.repair.amt(L), TYPES[t.type].hp - t.hp); t.hp += n; floatText(t.x, headY(t), '+' + n, '#7fe07a'); }
+    if (id === 'crush') { const g = giantOf(u); g.bonus += SKILLS.crush.amt(L); floatText(g.x, headY(g), tr('Crushing Iron: +{n} damage this turn', { n: SKILLS.crush.amt(L) }), '#ffb060', 20); }
+    await sleep(200); ui();
   }
 
   // ---------- player orders ----------
-  async function act(fn) { G.busy = true; REACH = null; ui(); try { await fn(); } finally { G.busy = false; }
-    const u = curUnit(); if (checkEnd()) { ui(); return; }
-    if (!u) { nextTurn(); return; }
+  async function act(fn) {
+    G.busy = true; REACH = null; ui();
+    try { await fn(); } catch (e) { console.error(e); } finally { G.busy = false; }
+    if (checkEnd()) { ui(); return; }
+    const u = selUnit(); if (!u || isDone(u)) { const n = nextReady(u && u.id); G.sel = n ? n.id : null; }
     refreshReach(); ui();
-    if (u.mv <= 0 && u.acted) setTimeout(() => { if (!G.busy && curUnit() === u) endTurn(); }, 250);
   }
+  function select(u) { G.sel = u ? u.id : null; G.aim = null; refreshReach(); ui(); }
   function clickTile(c, r, hitUnit) {
     if (G.tool) { useTool(c, r, hitUnit); return; }
-    const u = curUnit(); if (!u || G.busy || G.over || aiControls(u)) return;
-    const o = hitUnit || unitAt(c, r);
+    if (G.busy || !playerTurn()) return;
+    const u = selUnit(), o = hitUnit || unitAt(c, r);
+    if (G.aim && u) {                                  // a skill waiting for its target
+      const S = SKILLS[G.aim];
+      if (o && S.ok(u, o)) { act(() => castSkill(u, G.aim, o)); return; }
+      G.aim = null; toast(tr('Nothing to repair there.')); refreshReach(); ui(); return;
+    }
+    if (o && o.side === G.side) { select(o); return; }
+    if (!u) return;
     if (o && o.side !== u.side) {
-      if (u.acted) { toast(tr('Already attacked this turn.')); return; }
+      if (!canAct(u)) { toast(tr(ranged(u) && u.moved && !u.acted ? 'Ranged units cannot attack after moving.' : 'Already acted this turn.')); return; }
       if (canHit(u, [u.col, u.row], o)) { act(() => strike(u, o)); return; }
-      // step into position first (the closest tile this unit can still reach that lets it hit)
-      const R = reach(u); let best = null;
-      for (const [k, v] of R) { if (v.noStop || (unitAt(...unkey(k)) && k !== key(u.col, u.row))) continue;
-        if (canHit(u, unkey(k), o) && (!best || v.cost < best.v.cost)) best = { k, v }; }
-      if (!best) { toast(tr(TYPES[u.type].rng > 1 && hexDist([u.col, u.row], [o.col, o.row]) <= TYPES[u.type].rng ? 'No line of sight.' : 'Out of reach.')); return; }
-      act(async () => { const p = pathTo(R, best.k); u.mv -= p.length; await walk(u, p); await strike(u, o); });
+      if (ranged(u)) { toast(tr(hexDist([u.col, u.row], [o.col, o.row]) <= TYPES[u.type].rng ? 'No line of sight.' : 'Out of reach.')); return; }
+      // melee: step next to it first (closest reachable tile), then hit
+      const R = canMove(u) ? reach(u) : new Map(); let best = null;
+      for (const [k, v] of R) { if (v.noStop || v.cost === 0) continue; if (canHit(u, unkey(k), o) && (!best || v.cost < best.v.cost)) best = { k, v }; }
+      if (!best) { toast(tr('Out of reach.')); return; }
+      act(async () => { await walk(u, pathTo(R, best.k)); await strike(u, o); });
       return;
     }
     const k = key(c, r), v = REACH && REACH.get(k);
-    if (v && v.cost > 0 && !v.noStop && !o) { const p = pathTo(REACH, k); act(async () => { u.mv -= p.length; await walk(u, p); }); }
+    if (v && v.cost > 0 && !v.noStop && !o) { const p = pathTo(REACH, k); act(() => walk(u, p)); }
+  }
+  function useSkillButton(id) {
+    const u = selUnit(); if (!u || G.busy || !playerTurn() || !canAct(u)) return;
+    const S = SKILLS[id]; if (u.mana < S.cost(u.lvl)) { toast(tr('Not enough mana.')); return; }
+    if (S.target === 'none') { if (S.ok(u)) act(() => castSkill(u, id, null)); return; }
+    G.aim = G.aim === id ? null : id; if (G.aim) toast(tr('Pick a target (Esc: cancel).')); refreshReach(); ui();
   }
 
-  // ---------- monster (and test hero) AI: hit the weakest it can reach, archers keep their distance ----------
-  async function runAI(u) {
-    G.busy = true; ui();
-    try { await aiMoves(u); } catch (e) { console.error('AI error', e && e.stack || e); } finally { G.busy = false; }
-    await sleep(200);
-    if (!G.over && curUnit() === u) nextTurn(); else if (!checkEnd()) { if (!curUnit()) nextTurn(); }
+  // ---------- AI: plays every unit of its side, one after another ----------
+  async function runSideAI() {
+    const side = G.side; G.busy = true; ui();
+    try {
+      await sleep(300);
+      const order = living().filter(u => u.side === side).sort((a, b) => (TYPES[a.type].companion ? -1 : 0) - (TYPES[b.type].companion ? -1 : 0) || a.id - b.id);
+      for (const u of order) {
+        if (u.dead || G.over || G.tool) continue;
+        G.sel = u.id; ui();
+        await aiMoves(u);
+        if (checkEnd()) break;
+      }
+    } catch (e) { console.error('AI error', e && e.stack || e); } finally { G.busy = false; G.sel = null; }
+    await sleep(250);
+    if (!G.over && G.side === side && !G.tool) startSide(side === 'hero' ? 'monster' : 'hero'); else ui();
   }
   async function aiMoves(u) {
-    {
-      await sleep(350);
-      const T = TYPES[u.type], foes = enemiesOf(u); if (!foes.length) return;
-      const R = reach(u), spots = [];
-      for (const [k, v] of R) { if (v.noStop) continue; if (k !== key(u.col, u.row) && unitAt(...unkey(k))) continue; spots.push([unkey(k), k, v.cost]); }
-      let best = null;
-      for (const [pos, k, cost] of spots) for (const f of foes) { if (!canHit(u, pos, f)) continue;
-        const near = Math.min(...foes.map(e => hexDist(pos, [e.col, e.row])));
-        let sc = 100 - f.hp * 3 + (f.hp <= T.atk ? 40 : 0) - cost * 0.5 + (T.rng > 1 ? near * 4 : 0);
-        if (!best || sc > best.sc) best = { sc, k, f }; }
-      if (best) { const p = pathTo(R, best.k); u.mv -= p.length; await walk(u, p); await strike(u, best.f); return; }
-      // nobody in reach: close in along the true walking distance (around walls)
-      const D = new Map(), q = []; for (const f of foes) { D.set(key(f.col, f.row), 0); q.push([f.col, f.row]); }
-      while (q.length) { const [c, r] = q.shift(), d = D.get(key(c, r)); for (const [nc, nr] of nbrs(c, r)) { const k = key(nc, nr); if (D.has(k) || isWall(nc, nr)) continue; D.set(k, d + 1); q.push([nc, nr]); } }
-      let go = null;
-      for (const [pos, k, cost] of spots) { const d = D.has(k) ? D.get(k) : 999; const sc = -d * 10 - cost * 0.1; if (!go || sc > go.sc) go = { sc, k }; }
-      if (go && go.k !== key(u.col, u.row)) { const p = pathTo(R, go.k); u.mv -= p.length; await walk(u, p); }
+    const T = TYPES[u.type];
+    if (TYPES[u.type].tether && !tetherOk(u)) { const c = wakeCost(u), m = masterOf(u); if (c !== null && m && m.mana >= c) wake(u); }
+    if (!canAct(u) && !canMove(u)) return;
+    const foes = enemiesOf(u); if (!foes.length) return;
+    await sleep(280);
+    // Goldenhammer: repair a battered giant next to him first
+    if (T.skills && T.skills.includes('repair')) { const g = giantOf(u);
+      if (g && u.mana >= SKILLS.repair.cost(u.lvl) && TYPES[g.type].hp - g.hp >= SKILLS.repair.amt(u.lvl) && SKILLS.repair.ok(u, g)) { await castSkill(u, 'repair', g); return; } }
+    const R = canMove(u) ? reach(u) : new Map([[key(u.col, u.row), { cost: 0, prev: null }]]), spots = [];
+    for (const [k, v] of R) { if (v.noStop) continue; spots.push([unkey(k), k, v.cost]); }
+    // who can be hit: ranged only from where it stands, melee from anywhere it can walk to
+    let best = null;
+    for (const [pos, k, cost] of spots) { if (ranged(u) && cost > 0) continue;
+      for (const f of foes) { if (!canHit(u, pos, f)) continue;
+        let sc = 100 - f.hp * 3 + (f.hp <= dmgOf(u) ? 40 : 0) - cost * 0.5 + (TYPES[f.type].companion ? 15 : 0);
+        if (!best || sc > best.sc) best = { sc, k, f }; } }
+    if (best && canAct(u)) { await walk(u, pathTo(R, best.k)); await strike(u, best.f); return; }
+    if (!canMove(u)) return;
+    // nobody to hit: walk closer (around walls); archers stop at a spot they can shoot from next turn, as far back as possible
+    const D = new Map(), q = []; for (const f of foes) { D.set(key(f.col, f.row), 0); q.push([f.col, f.row]); }
+    while (q.length) { const [c, r] = q.shift(), d = D.get(key(c, r)); for (const [nc, nr] of nbrs(c, r)) { const k = key(nc, nr); if (D.has(k) || isWall(nc, nr)) continue; D.set(k, d + 1); q.push([nc, nr]); } }
+    let go = null;
+    for (const [pos, k, cost] of spots) {
+      let sc;
+      if (ranged(u) && foes.some(f => canHit(u, pos, f))) sc = 1000 + Math.min(...foes.map(f => hexDist(pos, [f.col, f.row])));
+      else sc = -(D.has(k) ? D.get(k) : 999) * 10 - cost * 0.1;
+      if (!go || sc > go.sc) go = { sc, k };
     }
+    if (go && go.k !== key(u.col, u.row)) await walk(u, pathTo(R, go.k));
   }
 
   // ---------- test ground tools ----------
@@ -937,17 +1142,16 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (G.walls.has(k)) G.walls.delete(k); else if (!unitAt(c, r)) G.walls.add(k); else { toast(tr('That tile is taken.')); return; }
       buildFloor(); refreshReach(); return; }
     if (tl === 'erase') { const o = hitUnit || unitAt(c, r);
-      if (o) { const wasCur = o.id === G.cur; G.units = G.units.filter(x => x !== o); G.queue = G.queue.filter(id => id !== o.id); if (G.qi >= 0) G.qi = Math.min(G.qi, G.queue.length);
-        if (wasCur) { G.cur = null; G.qi--; nextTurn(); } else { checkEnd(); refreshReach(); ui(); } return; }
+      if (o) { const g = giantOf(o); G.units = G.units.filter(x => x !== o && x !== g); if (G.sel === o.id) G.sel = null; checkEnd(); refreshReach(); ui(); return; }
       if (G.walls.has(key(c, r)) && c > 0 && r > 0 && c < COLS - 1 && r < ROWS - 1) { G.walls.delete(key(c, r)); buildFloor(); refreshReach(); } return; }
     if (TYPES[tl]) { if (isWall(c, r) || unitAt(c, r)) { toast(tr('That tile is taken.')); return; }
-      const u = makeUnit(tl, c, r); G.units.push(u); G.queue.push(u.id); u.done = false;
+      const u = addUnit(tl, c, r);
+      for (const x of [u, giantOf(u)]) if (x && x.side === G.side) { x.mv = TYPES[x.type].mv; }
       if (G.over) { G.over = null; hideBanner(); }
-      if (!curUnit()) { G.qi = Math.max(-1, G.qi - 1); nextTurn(); }
       refreshReach(); ui(); }
   }
   function setTool(tl) { G.tool = G.tool === tl ? null : tl; if (G.tool) toast(tr(G.tool === 'wall' ? 'Click tiles to add / remove walls (Esc: stop).' : G.tool === 'erase' ? 'Click units or walls to remove them (Esc: stop).' : 'Click a tile to place it (Esc: stop).'));
-    tools(); const u = curUnit(); if (!G.tool && u && aiControls(u) && !G.busy) runAI(u); }
+    tools(); if (!G.tool && sideAI(G.side) && !G.busy && !G.over) runSideAI(); }
 
   // ---------- floor: worn flagstones, one per hex ----------
   let floorCv;
@@ -997,8 +1201,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   let z = 1, dpr = Math.min(2, window.devicePixelRatio || 1); const off = { x: 0, y: 0 };
   let W = innerWidth, H = innerHeight;
   function resize() { W = innerWidth; H = innerHeight; dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = W * dpr | 0; cv.height = H * dpr | 0; }
-  function fit() { const side = W > 900 && !toolsMin ? 250 : 0, aw = W - side;
-    z = Math.min(aw / BW, (H - 70) / (BH + WALL_H)) * 0.97; off.x = (aw - BW * z) / 2; off.y = (H - BH * z) / 2 + WALL_H * z * 0.5 + 18; }
+  function fit() { const side = W > 900 && !toolsMin ? 250 : 0, left = W >= 1500 ? 330 : 0, aw = W - side - left;   // room for the test panel (right) and the hero panel (left)
+    z = Math.min(aw / BW, (H - 70) / (BH + WALL_H)) * 0.97; off.x = left + (aw - BW * z) / 2; off.y = (H - BH * z) / 2 + WALL_H * z * 0.5 + 18; }
   const toBoard = (sx, sy) => ({ x: (sx - off.x) / z - OX, y: (sy - off.y) / z - OY });
   function hexAtScreen(sx, sy) {
     const b = toBoard(sx, sy); let best = null, bd = Infinity;
@@ -1019,13 +1223,17 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0908'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.setTransform(dpr * z, 0, 0, dpr * z, off.x * dpr, off.y * dpr);
     ctx.drawImage(floorCv, 0, 0);
-    const u = curUnit();
-    // where the active hero can go and whom it can hit
-    if (REACH && u) {
-      for (const [k, v] of REACH) { if (v.cost === 0 || v.noStop) continue; const [c, r] = unkey(k); hexFill(ctx, c, r, 'rgba(230,190,90,0.13)', 'rgba(240,200,110,0.35)', 1.5); }
-      if (!u.acted) for (const e of enemiesOf(u)) { const near = canHit(u, [u.col, u.row], e);
+    const u = selUnit(), mine = u && playerTurn() && u.side === G.side && !G.busy;
+    if (mine && TYPES[u.type].tether && masterOf(u)) { const m = masterOf(u), L = tetherLimit(u);   // the giant's leash: tiles it may stand on
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (!isWall(c, r) && hexDist([c, r], [m.col, m.row]) <= L) hexFill(ctx, c, r, 'rgba(110,170,255,0.07)', null); }
+    if (mine && G.aim) { for (const o of living()) if (SKILLS[G.aim].ok(u, o)) hexFill(ctx, o.col, o.row, 'rgba(90,220,120,0.25)', 'rgba(120,255,150,0.95)', 3); }
+    // where the selected unit can go and whom it can hit
+    if (mine && !G.aim) {
+      if (REACH) {
+      for (const [k, v] of REACH) { if (v.cost === 0 || v.noStop) continue; const [c, r] = unkey(k); hexFill(ctx, c, r, 'rgba(230,190,90,0.13)', 'rgba(240,200,110,0.35)', 1.5); } }
+      if (canAct(u)) for (const e of enemiesOf(u)) { const near = canHit(u, [u.col, u.row], e);
         hexFill(ctx, e.col, e.row, near ? 'rgba(220,50,40,0.25)' : null, near ? 'rgba(255,90,70,0.9)' : 'rgba(255,90,70,0.3)', near ? 3 : 1.5); }
-      if (hover && !G.tool) { const k = key(hover[0], hover[1]), v = REACH.get(k);
+      if (hover && !G.tool && REACH) { const k = key(hover[0], hover[1]), v = REACH.get(k);
         if (v && v.cost > 0 && !v.noStop && !unitAt(...hover)) {
           const p = [[u.col, u.row], ...pathTo(REACH, k)]; ctx.beginPath();
           p.forEach(([c, r], i) => { const m = center(c, r); i ? ctx.lineTo(m.x + OX, m.y + OY) : ctx.moveTo(m.x + OX, m.y + OY); });
@@ -1041,7 +1249,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     for (const it of items) { if (it.wall) { drawWall(ctx, ...it.wall); continue; } drawUnit(it.u, t, it.u === u); }
     for (const s of SHOTS) drawShot(s);
     for (let i = FLOATS.length - 1; i >= 0; i--) { const f = FLOATS[i], a = (performance.now() - f.t0) / 1100; if (a >= 1) { FLOATS.splice(i, 1); continue; }
-      ctx.font = 'bold 30px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = `rgba(0,0,0,${1 - a})`; ctx.fillStyle = f.col; ctx.globalAlpha = 1 - a * a;
+      ctx.font = `bold ${f.size || 30}px Georgia`; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = `rgba(0,0,0,${1 - a})`; ctx.fillStyle = f.col; ctx.globalAlpha = 1 - a * a;
       ctx.strokeText(f.text, f.x + OX, f.y + OY - a * 40); ctx.fillText(f.text, f.x + OX, f.y + OY - a * 40); ctx.globalAlpha = 1; }
   }
   function drawUnit(x, t, active) {
@@ -1068,44 +1276,56 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     ctx.fillStyle = '#c0c4cc'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(8, -4); ctx.lineTo(8, 4); ctx.fill(); ctx.restore();
   }
 
+
   // ---------- UI ----------
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const pips = (n, max) => '<span class="pips">' + '◆'.repeat(Math.max(0, n)) + '<i>' + '◇'.repeat(Math.max(0, max - n)) + '</i></span>';
   function ui() { order(); info(); }
   function order() {
-    const ids = [...G.queue.slice(Math.max(0, G.qi)), ...G.queue.slice(0, Math.max(0, G.qi))];
-    let h = `<span class="rnd">${tr('Round')} ${G.round}</span>`;
-    for (const id of G.queue) { const x = G.units.find(u => u.id === id); if (!x || x.dead) continue; const T = TYPES[x.type];
-      h += `<div class="chip ${x.side}${x.id === G.cur ? ' cur' : ''}${x.done ? ' done' : ''}" data-id="${x.id}">${esc(tr(T.name))}<div class="hpb"><i style="width:${100 * x.hp / T.hp}%"></i></div></div>`; }
-    for (const x of G.units) if (!x.dead && !G.queue.includes(x.id)) { const T = TYPES[x.type];
-      h += `<div class="chip ${x.side} done">${esc(tr(T.name))}<div class="hpb"><i style="width:${100 * x.hp / T.hp}%"></i></div></div>`; }
-    $('order').innerHTML = h; void ids;
+    let h = `<span class="rnd">${tr('Round')} ${G.round} · <b class="${G.side}">${tr(G.side === 'hero' ? "Heroes' turn" : "Monsters' turn")}</b></span>`;
+    for (const x of living().filter(u => u.side === G.side)) { const T = TYPES[x.type];
+      h += `<div class="chip ${x.side}${x.id === G.sel ? ' cur' : ''}${isDone(x) ? ' done' : ''}" data-id="${x.id}">${esc(tr(T.name))}<div class="hpb"><i style="width:${100 * x.hp / T.hp}%"></i></div></div>`; }
+    $('order').innerHTML = h;
   }
   function info() {
-    const u = hoverUnit || curUnit(), cu = curUnit();
-    if (!u) { $('info').innerHTML = `<div class="state">${tr('Waiting…')}</div>`; return; }
-    const T = TYPES[u.type], mine = u === cu, ai = aiControls(u);
-    let h = `<h3>${esc(tr(T.name))}</h3><div style="font-size:12px;color:${u.side === 'hero' ? '#8fb4ff' : '#ff8a80'}">${tr(u.side === 'hero' ? 'Hero' : 'Monster')}${mine ? ' · ' + tr('turn') : ''}</div>
-      <div class="st"><span>${tr('HP')}</span><b>${u.hp} / ${T.hp}</b><span>${tr('Move')}</span><b>${T.mv}</b><span>${tr('Attack')}</span><b>${T.atk}</b>
-      <span>${tr('Range')}</span><b>${T.rng}</b><span>${tr('Initiative')}</span><b>${T.ini}</b></div>`;
-    if (cu && cu !== u) h += `<div class="hint">→ ${esc(tr(TYPES[cu.type].name))} ${tr('turn')}</div>`;
-    if (cu && (mine || !hoverUnit)) {
-      if (aiControls(cu)) h += `<div class="state">${tr('Thinking…')}</div>`;
-      else { h += `<div class="state">${tr('Moves left')}: <b>${cu.mv}</b> · ${tr(cu.acted ? 'Attack used' : 'Attack ready')}</div>
-        <div class="hint">${tr('Click a lit tile to move, click an enemy to attack.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>
-        <button id="endTurn" ${G.busy || G.over ? 'disabled' : ''}>${tr('End turn (Space)')}</button>`; }
-    }
-    $('info').innerHTML = h; const b = $('endTurn'); if (b) b.onclick = endTurn;
+    const sel = selUnit(), u = hoverUnit || sel;
+    if (!u) { $('info').innerHTML = `<div class="state">${tr(playerTurn() ? 'Tab: next unit' : 'Waiting…')}</div>${playerTurn() ? `<button id="endTurn" ${G.busy ? 'disabled' : ''}>${tr('End turn (Space)')}</button>` : ''}`; const b = $('endTurn'); if (b) b.onclick = endSide; return; }
+    const T = TYPES[u.type], mine = u === sel && u.side === G.side && playerTurn();
+    let h = `<h3>${esc(tr(T.name))}${T.placeholder ? ' <small>(placeholder)</small>' : ''}</h3><div class="sub" style="color:${u.side === 'hero' ? '#8fb4ff' : '#ff8a80'}">${tr(u.side === 'hero' ? 'Hero' : 'Monster')} · ${tr(T.rng > 1 ? 'ranged' : 'melee')}${T.stunImmune ? ' · ' + tr('immune to stun') : ''}</div>
+      <div class="st"><span>${tr('HP')}</span><b>${u.hp} / ${T.hp}</b><span>${tr('Damage')}</span><b>${dmgOf(u)}${u.bonus ? ` <small>(+${u.bonus})</small>` : ''}</b><span>${tr('Move')}</span><b>${T.mv}</b>
+      <span>${tr('Range')}</span><b>${T.rng}</b>${T.mana ? `<span>${tr('Mana')}</span><b>${pips(u.mana, T.mana)}</b>` : ''}</div>`;
+    if (T.tether) { const m = masterOf(u);
+      if (!m) h += `<div class="warn">${tr('(no Iron giant)')}</div>`;
+      else { const d = hexDist([u.col, u.row], [m.col, m.row]), ok = tetherOk(u);
+        h += `<div class="${ok ? 'state' : 'warn'}">${tr('Distance to Goldenhammer')}: <b>${d}</b> / ${tetherLimit(u)}${ok ? '' : ' — ' + tr('too far: it cannot move or attack')}${u.woke ? ' · ' + tr('woken for this turn') : ''}</div>`;
+        const c = wakeCost(u); if (mine && c !== null) h += `<button class="skill" data-wake="1" ${m.mana < c || G.busy ? 'disabled' : ''}>${tr('Wake it')}: ${c} ${tr('mana from Goldenhammer')}</button>`; } }
+    if (mine) { h += `<div class="state">${isDone(u) ? tr('Done') : `${tr('Moves left')}: <b>${canMove(u) ? u.mv : 0}</b> · ${tr(canAct(u) ? 'Attack ready' : 'Done')}`}</div>`; }
+    if (T.passive) h += `<div class="card"><b>${tr('Passive')}</b> ${esc(PASSIVES[T.passive].text())}</div>`;
+    if (T.skills) { h += `<div class="cards">`;
+      for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && canAct(u) && u.mana >= cost && S.kind !== 'support' && (S.target !== 'none' || S.ok(u));
+        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${pips(cost, cost)}</span>${S.kind === 'support' || !mine ? '' : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
+      h += `</div>`; }
+    if (mine || (playerTurn() && !hoverUnit)) h += `<div class="hint">${tr(ranged(u) ? 'Ranged: move OR attack OR use a skill.' : 'Melee: move, then attack or use a skill (that ends its move).')}<br>${tr('Click a lit tile to move, click an enemy to attack. Tab: next unit.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>`;
+    if (playerTurn()) h += `<button id="endTurn" ${G.busy ? 'disabled' : ''}>${tr('End turn (Space)')}</button>`;
+    else if (!G.over) h += `<div class="state">${tr('Thinking…')}</div>`;
+    $('info').innerHTML = h;
   }
+  $('info').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.id === 'endTurn') { endSide(); return; }
+    if (b.dataset.skill) { useSkillButton(b.dataset.skill); return; }
+    if (b.dataset.wake) { const u = selUnit(); if (u) wake(u); } });
   let toolsMin = innerWidth < 760;                    // phones: the test panel starts folded
   function tools() {
     const btn = (id, label, on) => `<button data-t="${id}" class="${on ? 'on' : ''}">${esc(label)}</button>`;
+    const list = f => Object.keys(TYPES).filter(k => f(TYPES[k])).map(k => btn(k, tr(TYPES[k].name), G.tool === k)).join('');
     let h = `<div class="head"><b>🧪 ${tr('Test ground')}</b><button data-t="min" style="padding:2px 8px">${tr(toolsMin ? 'Show' : 'Hide')}</button></div><div class="body">`;
-    h += `<h4>${tr('Add heroes')}</h4><div class="grid">` + Object.keys(TYPES).filter(k => TYPES[k].side === 'hero').map(k => btn(k, tr(TYPES[k].name), G.tool === k)).join('') + '</div>';
-    h += `<h4>${tr('Add monsters')}</h4><div class="grid">` + Object.keys(TYPES).filter(k => TYPES[k].side === 'monster').map(k => btn(k, tr(TYPES[k].name), G.tool === k)).join('') + '</div>';
-    h += `<h4>${tr('Edit room')}</h4><div class="grid">${btn('wall', '🧱 ' + tr('Wall'), G.tool === 'wall')}${btn('erase', '✖ ' + tr('Erase'), G.tool === 'erase')}${btn('room', tr('New room'))}${btn('empty', tr('Empty room'))}${btn('heal', tr('Heal all'))}${btn('restart', tr('Restart round'))}</div>`;
+    h += `<h4>${tr('Add heroes')}</h4><div class="grid">${list(T => T.side === 'hero' && !T.placeholder && !T.spawnOnly)}</div>`;
+    h += `<h4>${tr('Placeholders')}</h4><div class="grid">${list(T => T.placeholder)}</div>`;
+    h += `<h4>${tr('Add monsters')}</h4><div class="grid">${list(T => T.side === 'monster')}</div>`;
+    h += `<h4>${tr('Edit room')}</h4><div class="grid">${btn('wall', '🧱 ' + tr('Wall'), G.tool === 'wall')}${btn('erase', '✖ ' + tr('Erase'), G.tool === 'erase')}${btn('room', tr('New room'))}${btn('empty', tr('Empty room'))}${btn('heal', tr('Heal all'))}${btn('mana', tr('Fill mana'))}${btn('restart', tr('Restart turn'))}${btn('fit', tr('Fit view'))}</div>`;
     h += `<div class="row">${btn('aiM', tr(G.aiM ? 'Monsters: AI' : 'Monsters: you'), G.aiM)}${btn('aiH', tr(G.aiH ? 'Heroes: AI' : 'Heroes: you'), G.aiH)}</div>`;
-    h += `<div class="row">${btn('fast', tr('AI speed') + ': ' + tr(G.fast ? 'Fast' : 'Normal'), G.fast)}${btn('fit', tr('Fit view'))}</div>`;
+    h += `<div class="row">${btn('fast', tr('AI speed') + ': ' + tr(G.fast ? 'Fast' : 'Normal'), G.fast)}</div>`;
     h += `<div class="row">${btn('lang', tr('Language') + ': ' + (LANG === 'tr' ? 'Türkçe' : 'English'))}</div></div>`;
     $('tools').innerHTML = h; $('tools').classList.toggle('min', toolsMin);
   }
@@ -1114,14 +1334,17 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (TYPES[t] || t === 'wall' || t === 'erase') { setTool(t); return; }
     if (t === 'room' || t === 'empty') { if (G.busy) return; newRoom(t === 'empty'); tools(); return; }
     if (t === 'heal') { for (const u of living()) u.hp = TYPES[u.type].hp; ui(); return; }
-    if (t === 'restart') { if (G.busy) return; G.round--; startRound(); return; }
-    if (t === 'aiM' || t === 'aiH') { G[t] = !G[t]; tools(); refreshReach(); ui(); const u = curUnit(); if (u && aiControls(u) && !G.busy && !G.tool) runAI(u); return; }
+    if (t === 'mana') { for (const u of living()) u.mana = TYPES[u.type].mana || 0; ui(); return; }
+    if (t === 'restart') { if (G.busy) return; if (G.side === 'hero') G.round--; startSide(G.side); return; }
+    if (t === 'aiM' || t === 'aiH') { G[t] = !G[t]; tools(); refreshReach(); ui(); if (sideAI(G.side) && !G.busy && !G.tool && !G.over) runSideAI(); return; }
     if (t === 'fast') { G.fast = !G.fast; tools(); return; }
     if (t === 'fit') { fit(); return; }
     if (t === 'lang') { LANG = LANG === 'tr' ? 'en' : 'tr'; try { localStorage.setItem('dr-lang', LANG); } catch (e) {} tools(); ui(); }
   });
-  $('order').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c || !c.dataset.id) return; const u = G.units.find(x => x.id === +c.dataset.id); if (!u) return;
-    const m = center(u.col, u.row); off.x = W / 2 - (m.x + OX) * z; off.y = H / 2 - (m.y + OY) * z; });
+  $('order').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c || !c.dataset.id) return; const u = byId(+c.dataset.id); if (!u) return;
+    if (playerTurn() && u.side === G.side && !G.busy) select(u);
+    const m = center(u.col, u.row), sx = (m.x + OX) * z + off.x, sy = (m.y + OY) * z + off.y;
+    if (sx < 60 || sx > W - 60 || sy < 80 || sy > H - 60) { off.x = W / 2 - (m.x + OX) * z; off.y = H / 2 - (m.y + OY) * z; } });
   function showBanner(title) { const b = $('banner'); b.innerHTML = `<h2>${esc(title)}</h2><button id="again">${tr('Play again')}</button> <button id="keep">${tr('Keep testing')}</button>`; b.style.display = 'block';
     $('again').onclick = () => { newRoom(false); tools(); }; $('keep').onclick = hideBanner; }
   function hideBanner() { $('banner').style.display = 'none'; }
@@ -1154,17 +1377,19 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   cv.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(-e.deltaY * 0.0015), nz = Math.max(0.15, Math.min(3, z * f));
     off.x = e.clientX - (e.clientX - off.x) * nz / z; off.y = e.clientY - (e.clientY - off.y) * nz / z; z = nz; }, { passive: false });
   addEventListener('keydown', e => {
-    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); const u = curUnit(); if (u && !aiControls(u)) endTurn(); }
-    if (e.code === 'Escape' && G.tool) setTool(G.tool);
+    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (playerTurn()) endSide(); }
+    if (e.code === 'Tab') { e.preventDefault(); if (playerTurn() && !G.busy) { const n = nextReady(G.sel); if (n) select(n); } }
+    if (e.code === 'Escape') { if (G.tool) setTool(G.tool); else if (G.aim) { G.aim = null; refreshReach(); ui(); } }
     const P = 60; if (e.code === 'ArrowLeft' || e.code === 'KeyA') off.x += P; if (e.code === 'ArrowRight' || e.code === 'KeyD') off.x -= P;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') off.y += P; if (e.code === 'ArrowDown' || e.code === 'KeyS') off.y -= P;
   });
   addEventListener('resize', () => { resize(); });
 
+
   // ---------- go ----------
   resize(); newRoom(false); fit(); tools(); ui();
   const loop = now => { render(now); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-  window.__dr = { G: () => G, clickTile, endTurn, unitAt, center, OX: () => OX, OY: () => OY, z: () => z, off };
+  window.__dr = { G: () => G, clickTile, endSide, useSkillButton, wake, select, unitAt, byId, center, OX: () => OX, OY: () => OY, z: () => z, off, view: (nz, cx, cy) => { z = nz; off.x = W / 2 - (cx + OX) * z; off.y = H / 2 - (cy + OY) * z; } };
 })();
 </script>
 </body>
