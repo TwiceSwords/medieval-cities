@@ -1,63 +1,91 @@
-# Medieval Cities: notes for Claude Code
+# MY_City_Wars (Medieval Cities): notes for Claude Code
 
-The owner is TwiceSwords. Ask before touching files outside this repo. Never touch Windows updates on the owner's PC.
-Always list the changes or decisions you made on your own initiative, beyond what was asked.
+Read this before doing anything in this repo. The owner is **TwiceSwords**; he talks to you casually and sometimes in Turkish-flavoured English.
+
+## How the owner wants you to work
+- **Always list the changes or decisions you made on your own initiative**, beyond what was asked. Keep the rest of the report short.
+- **Ask before touching files on his PC** outside this repo, every time.
+- **Never touch Windows updates** on his PC, for any reason.
+- **The browser version is THE game.** All work goes into `next/index.html` unless he explicitly says "Godot".
+  - The Godot port is at `C:\MY_Games_Godot\Medieval_Cities`. It is frozen at about v3.93 features.
+  - When sending files to his PC: wait a few seconds after writing, then read every file back and check it matches byte for byte before saying it's done. Never blame Godot or tell him to enable "Auto Reload Scripts".
+- **Don't touch the root `index.html`** (old 2D live game, v1.72, kept as a backup).
+- **Before any AI logic work**, read the AI section below. If Claude's memory tool is available, also read `/areas/medieval-cities-hard-ai.md` and update it whenever an AI wish is built or changed.
+- **Every change is published as a new version** (routine below). When done, tell him: "rerun the .bat, Ctrl+Shift+R, check vX.XX at top-left".
+  - He plays on PC through `Play Medieval Cities 3D (web).bat`, which opens the live link in Edge `--app` mode.
 
 ## Layout
-- `index.html`: the **live game (v1.5)**, 2D canvas renderer. Leave it alone unless asked; it is the safe backup.
-- `next/`: the **3D preview (v2.0-preview)**, the same game plus a Three.js renderer. All new work goes here.
-  - `next/index.html`: the whole game in one file (rules, AI, online play, UI, renderer).
-  - `next/lib/`: Three.js r180 (`three.module.js` + `three.core.js`), `GLTFLoader.js`, `SkeletonUtils.js`, `BufferGeometryUtils.js`.
-    These are loaded locally through an import map; there is no build step.
-  - `next/models/`: put AI-generated `.glb` unit models here (Meshy, Tripo, Rodin, Hunyuan3D…).
-- `next/` saves to its own localStorage key (`medieval-cities-3d-save-v1`), so it never overwrites live-game saves.
-- Pages deploys straight from `main` (no workflow); `next/` is served at https://twiceswords.github.io/medieval-cities/next/
+- `next/index.html` is the whole game in one file (about 7,100 lines, about 780 KB): rules, AI, online co-op, UI, both renderers. There is no build step.
+  - Search `// ---------- <section>` headers to find areas: lobby, battles from the campaign, AUTO RESOLVE, ops, mass orders, battle AI, campaign AI, Saving, Combat, Hero cards, Online, battle UI, Input, Touch, Start.
+- `next/lib/`: Three.js r180 + GLTFLoader / SkeletonUtils / BufferGeometryUtils, loaded through an import map.
+- `next/models/`: optional `.glb` unit models (`MODEL_FILES`, `MODEL_YAW`). See models/README.md.
+- `next/vX.XX.html`: frozen old versions. `next/versions.json` is the in-game version picker list.
+- `next/reset.html`: clears a stuck saved game (keeps a backup). `?reset` on index.html does the same.
+- Live: https://twiceswords.github.io/medieval-cities/next/ — GitHub Pages deploys straight from `main` (about 1 minute).
+- Branch `turkish-wip`: an old Turkish work branch. Turkish is now live in `I18N.tr`, so that branch is mostly superseded.
 
-## How the 3D renderer works (search `3D RENDERER` in next/index.html)
-- **Three stacked layers:**
-  - bottom canvas `#c`: the painted 2D ground, grid, fog, zones, range tints; it receives all mouse events;
-  - WebGL `#gl`: units, cities and wall pieces as real 3D meshes with shadows;
-  - top canvas `#c2`: labels, health bars, floating numbers, projectiles and the night tint.
-- **The camera matches the old 2D view:** an orthographic camera tilted by `asin(SQ)`, with bounds computed from `z`, `off`, `OX`, `OY` each frame.
-  - So `center()`, `hexPath()`, `pick()` and every 2D overlay still line up exactly with the 3D objects.
-  - World mapping: `X = boardX`, `Z = boardY / SQ`, `Y = liftPx / CE`; 1 world unit = 1 board pixel; meshes are scaled by `K`.
-- **Drawing:** `drawMesh()` is still the single drawing call. When `R3.on` is set it forwards to `R3.submit()` instead of painting.
-  - `drawUnits()` sets `R3.tag = {key, u, gy}` before each call, so objects are pooled per unit, city or piece.
-  - `groundY(u)` gives the unlifted ground position, used for depth.
-- **Procedural models:** the old low-poly meshes are converted to BufferGeometry (`r3Geometry`) and re-posed every frame by `meshPose()`.
-  - `meshPose()` holds the same walk, attack, death, stun and breathing code the 2D renderer uses.
-- **Ground:** an invisible hex-top mesh (`r3Ground`, ShadowMaterial) catches shadows and hides units standing behind hills.
-- **Renderer toggle:** the `🧊 Renderer` button switches 3D and 2D and is remembered. `?r=2d` forces 2D. If WebGL fails, the game falls back to 2D automatically.
+## Publish routine (every change)
+1. Edit `next/index.html`. Use small Python scripts with exact-match `assert s.count(old)==1` replacements; the lines are very long.
+   - **Beware:** a `//` comment inserted mid-line swallows the rest of the line.
+2. Check: serve `next/` (`python3 -m http.server 8790`) and load it in Playwright (chromium, `--use-gl=swiftshader`) with no `pageerror`.
+   - For syntax errors, extract the big `<script>` and run `esbuild`.
+3. Freeze the previous version:
+   `git show HEAD:next/index.html | sed "s/const SAVE_KEY = 'medieval-cities-3d-save-v1';/const SAVE_KEY = 'medieval-cities-3d-save-v1@<OLD>';/" > next/v<OLD>.html`
+4. Bump: `sed -i 's/v<OLD>-preview/v<NEW>-preview/g' next/index.html`.
+   - In `versions.json`, set `[0].label = "Latest (v<NEW>)"` and insert `{"file":"v<OLD>.html","label":"v<OLD>"}` at index 1.
+5. Commit with the attribution lines, push, wait about 80 s, then `gh run list -L 1` must say success.
+   - GitHub Pages sometimes returns 500/502: re-run it, or push an empty commit later.
+- **Current version: v4.06.**
 
-## Adding AI-generated models
-1. Save the model as `next/models/<type>.glb`. Types are the `UNIT_TYPES` keys: swordsman, spearman, archer, horseman, knight, mage, skeleton, mammoth…
-2. Add it to `MODEL_FILES` near the top of the 3D renderer block, e.g. `swordsman: 'models/swordsman.glb'`.
-3. Models are auto-scaled to the old model's height and placed on the ground.
-   - Use `MODEL_YAW[type]` if a model faces the wrong way.
-4. **Animations:** clips named like `idle`, `walk` or `run`, `attack` and `death` or `die` play automatically (case-insensitive).
-   - Without clips, the code bobs, leans and topples the model.
-5. **Team colour:** any material whose name contains `team` gets the faction colour. A team ring is always drawn at the feet.
-- Tested with three.js's sample `Soldier.glb` (Idle/Walk/Run clips): it scaled, cast shadows and animated correctly.
-  That sample is not shipped.
+## Testing tricks
+- Make a throwaway copy `next/_t.html` that exposes internals, then delete it before committing. Insert it before `  const troopMvTo = (to, a, me) =>`:
+  `window.__t = { U: () => units, g: () => game, viewer, troop, engage, ... }`
+- **Start a battle:**
+  - put an enemy army next to yours, then `__t.engage(myArmy, enemy)`;
+  - click "Stay out" / "Fight it out" in `.mbox`;
+  - the phase becomes `place`, then press "Ready".
+- **Fast-forward AI tests:** a virtual-clock shim (`?ff=1`) was used for long all-AI campaigns. Rebuild it if needed.
+- **Phones:** Playwright device presets (Pixel 7, iPhone 13). Phones are forced to the 2D renderer with lighter drawing.
 
-## Testing
-- Serve the folder (`python3 -m http.server`) and open `index.html`.
-- Headless tests used Playwright plus a `test.html` copy that exposes `window.__T = { ev: s => eval(s), … }`.
-- **Software rendering:** with SwiftShader WebGL the game runs at about 6 fps and animations take longer in real time. Real GPUs are fine.
+## Game overview (for orientation)
+- **Turn-based hex game.** A campaign map has factions (Blue, Red, Green, Gold, Purple, Orange, Teal; 7 seats, White removed) plus the undead from the north, beyond the Wall.
+- **Campaign:** cities, gold, buildings, roads and gold mines. Armies of up to 20 units (`MAX_TROOPS`).
+- **Battles:** clashes open a hex battle board (placement phase, then the fight). They can also be auto resolved.
+  - In battle, units can be mass-selected with a box, Ctrl+click, Shift+click (rectangle between two units) or double-click (by type).
+- **Heroes and skill cards** (levels 1–5).
+- **Modes:** Starting hero (free cards at full level), teams/co-op, Living vs Dead, god/test mode.
+- **Settings:** battle fog, campaign fog, Crowded/Compact undead horde, player-vs-AI forced auto resolve, and others.
+- **Online co-op:** host-authoritative ops through PeerJS/WebRTC (5-letter code). The owner chose to keep it this way (no offline/direct-code version).
+- **Languages:** English + Turkish (`I18N.tr` dictionary near the top; `tr('text')`). Add Turkish for every new on-screen text.
+- **Saves:** localStorage key `medieval-cities-3d-save-v1`, plus file save/load. A start-up guard shows an error screen with retry / start fresh instead of a blank page.
 
-## Ideas not done yet
-- A rotatable or tiltable camera: now possible in 3D, but pick() and the 2D overlays would have to move onto raycasts and the 3D ground.
-- True 3D terrain (trees, rocks, water mesh) to replace the painted ground.
-- GLB models for cities and wall pieces (same pooling; keys `city:*`, `piece:*`).
+## Recent changes (v3.93 → v4.06)
+- 3.93: stronger move-range drawing (made half as strong in 4.01).
+- 3.94: Paladin Retribution stun now costs the attacker its next turn (`braceStun`).
+- 3.95: starting-hero free cards at level 5.
+- 3.96: disband units; give 1, some or all units to an adjacent own army (5 gold each, `TRANSFER_COST`; `troopModal`).
+- 3.97: battle placement uses mass selection; formation right-click/drag; drop on your own unit swaps them.
+- 3.98: AI with no city left (3-turn countdown, `f.lostAt`) goes desperate: every army storms a city or founds one.
+- 3.99: Crowded undead setting back (`game.opts.crowdedUndead`): 6/2 skeletons ×5; the horde moves and strikes en masse at 3× speed.
+- 4.00: White removed (7 seats).
+- 4.02: Shift+click selection.
+- 4.03: ballista range 6, HP 6.
+- 4.04: start-up guard, broken-save backup, phone sprite-cache memory budget.
+- 4.05/4.06: lobby setting `game.opts.forceAr`. When one player alone fights a non-undead AI, only the ⚡ Auto resolve button is offered (no Fight it out / Ready / Auto-fight). `forcedAr(b)`.
 
-## Big job in progress: AI & undead difficulty (started 2026-11-15)
-Each stage is pushed on its own. Default settings (AI Normal, Undead Easy) must keep the old behaviour.
-Changes go into BOTH `index.html` and `next/index.html` (same patch, small Python scripts with exact-match asserts).
-Helpers: `aiDiff(fid)` → 'easy' | 'normal' | 'hard' (per faction, `faction.diff`, set in the lobby); `undeadDiff()` → `game.opts.undeadDiff`.
-- [x] 1. Lobby: difficulty buttons per AI seat + undead difficulty. Undead: medium 1.5× wave skeletons, hard 2×, extreme 2× + every dead living unit rises twice (`recordDeaths`).
-- [ ] 2. Easy AI: battles = headbutt (random nearest target, no tactics); campaign = never uses roads.
-- [ ] 3. Intel: per-faction memory `game.intel[fid]` of enemy armies (unit types seen, round) and cities (buildings seen); updated on sight, after battles (headbutts) and when a city is attacked.
-- [ ] 4. Counter recruiting (normal: light, hard: full) from intel: ranged vs horse archers/horses, lancers vs no bracing units, horse archers vs slow foot, trebuchets vs walls or with stunners; spears vs cavalry.
-- [ ] 5. Scouts: medium/hard keep a 1-unit scout army for city spots, mines, enemies; hard scouts headbutt enemy armies/cities to reveal troops & buildings.
-- [ ] 6. Hard battle AI: dodge trebuchet marks / arrow rain when the damage matters; focus archers at the back with cavalry; guard vulnerable units; ballistas placed like a chess rook (cover open lanes); stun → boulder combo.
-- [ ] 7. Hard campaign AI: hold choke points, defensive buildings only in frontier cities, expand away from danger (let the undead hit others), retreat/sacrifice when it's the smaller loss.
+## AI summary (Easy / Medium / Hard per faction)
+- **Medium+:**
+  - enemy-type memory and counter recruiting; scouts; mine holders; guards on important cities;
+  - roads; trebuchet-escort sieges; the lost-attack memory and the foot-vs-horse-archer rule;
+  - fear of the undead beyond the Wall; avoiding the closing dark in undead battles;
+  - trebuchet aim prediction; opportunity strikes on weaker adjacent armies.
+- **Hard adds:**
+  - in battle: dodging marks, focus fire, riders hunting shooters, rook-style ballistas, kiting;
+  - in the campaign: retreating from 1.6× stronger armies, rallying armies, probing scouts, city intel.
+- **All AIs:** the cornered rule, the late-game "nothing left to grab" rules, and desperate mode on the no-city countdown.
+- **Not built yet:**
+  - choke-point holding;
+  - the stun-then-trebuchet combo;
+  - long-run "sacrifice/calculate" logic;
+  - probing cities by attacking them;
+  - making Hard measurably beat Medium.
