@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>MY Dungeon Run</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0908; color: #e8dcc4; font: 14px/1.35 Georgia, 'Times New Roman', serif; user-select: none; -webkit-user-select: none; }
+  canvas#cv { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+  .panel { position: fixed; background: rgba(22,17,13,0.9); border: 1px solid #5a4630; border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,0.6); padding: 8px 10px; }
+  #ver { position: fixed; left: 8px; top: 6px; font-size: 12px; color: #b8a27e; pointer-events: none; text-shadow: 0 1px 2px #000; }
+  #order { top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px 6px; max-width: calc(100vw - 340px); overflow-x: auto; align-items: center; }
+  #order .rnd { font-size: 12px; color: #c9b48a; padding: 0 6px 0 2px; white-space: nowrap; }
+  .chip { display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 3px 5px; border-radius: 6px; border: 1px solid #3c2f22; background: #1c1611; font-size: 11px; white-space: nowrap; cursor: pointer; }
+  .chip.hero { border-top: 3px solid #4e7fd0; } .chip.monster { border-top: 3px solid #b8343c; }
+  .chip.cur { background: #4a3a1c; border-color: #e3b84a; box-shadow: 0 0 8px rgba(227,184,74,0.6); }
+  .chip.done { opacity: 0.45; }
+  .chip .hpb { width: 100%; height: 3px; background: #2a1d16; margin-top: 2px; } .chip .hpb i { display: block; height: 100%; background: #6fbf4f; }
+  #info { left: 8px; bottom: 8px; min-width: 230px; max-width: 300px; }
+  #info h3 { margin: 0 0 4px; font-size: 16px; color: #f0d898; }
+  #info .st { display: grid; grid-template-columns: auto auto; gap: 1px 12px; font-size: 13px; }
+  #info .st b { color: #f3e6c8; font-weight: normal; }
+  #info .state { margin-top: 6px; font-size: 13px; color: #d8c49c; }
+  #info .hint { margin-top: 4px; font-size: 11px; color: #9c8a6c; }
+  button { font: inherit; font-size: 13px; color: #f0e2c2; background: linear-gradient(#5a4428, #3c2c18); border: 1px solid #806240; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { filter: brightness(1.18); } button:disabled { opacity: 0.45; cursor: default; filter: none; }
+  button.on { background: linear-gradient(#7a6020, #4e3c12); border-color: #e3b84a; }
+  #endTurn { margin-top: 8px; width: 100%; font-size: 15px; padding: 7px; }
+  #tools { right: 8px; top: 8px; width: 230px; max-height: calc(100vh - 16px); overflow-y: auto; }
+  #tools h4 { margin: 8px 0 4px; font-size: 12px; color: #c9b48a; text-transform: uppercase; letter-spacing: 1px; }
+  #tools h4:first-child { margin-top: 0; }
+  #tools .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  #tools .grid button { font-size: 12px; padding: 4px 5px; }
+  #tools .row { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; } #tools .row button { flex: 1; font-size: 12px; padding: 4px 5px; }
+  #tools .head { display: flex; justify-content: space-between; align-items: center; }
+  #tools.min .body { display: none; }
+  #banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); text-align: center; padding: 18px 30px; display: none; }
+  #banner h2 { margin: 0 0 10px; font-size: 30px; color: #f0d898; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 6px 14px; display: none; pointer-events: none; }
+  #err { position: fixed; inset: 0; background: #160e0a; color: #f0c0a0; padding: 30px; display: none; white-space: pre-wrap; font: 13px monospace; z-index: 99; }
+  @media (max-width: 760px) { #tools { width: 180px; } #order { max-width: calc(100vw - 200px); left: 8px; transform: none; top: 26px; } #info { min-width: 0; max-width: 220px; font-size: 12px; } }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ver">MY Dungeon Run v0.01-preview</div>
+<div id="order" class="panel"></div>
+<div id="info" class="panel"></div>
+<div id="tools" class="panel"></div>
+<div id="banner" class="panel"></div>
+<div id="toast" class="panel"></div>
+<div id="err"></div>
+<script>
+window.addEventListener('error', e => { const d = document.getElementById('err'); d.style.display = 'block'; d.textContent += 'Error: ' + (e.message || e) + '\n' + (e.filename || '') + ':' + (e.lineno || '') + '\n\n'; });
+(() => {
+'use strict';
+  // ---------- Board settings ----------
+  let COLS = 22, ROWS = 22;     // board size in hexes (pointy-top: rows run straight left-right)
+  const S = 50;                   // hex radius (center to corner), px — smaller than the city game so a figure fills its tile
+  const U = 30;                   // unit-sized UI (rings, bars) stays the same size
+  const SQ = 0.68;                // vertical squash for the angled (isometric-style) view
+  const SKIRT = 14;               // thickness of the earth edge under the board
+  const SQ3 = Math.sqrt(3);
+
+  let seed = 20261113;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+
+  // flat-top hexes, "odd-q" offset columns
+  const center = (c, r) => ({ x: SQ3 * S * (c + 0.5 * (r & 1)), y: 1.5 * S * r * SQ });
+  const corners = (cx, cy) => {
+    const p = [];
+    for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i + Math.PI / 6; p.push([cx + S * Math.cos(a), cy + S * Math.sin(a) * SQ]); }
+    return p;
+  };
+  const toCube = (c, r) => { const q = c - (r - (r & 1)) / 2; return [q, r, -q - r]; };
+  const hexDist = (a, b) => { const A = toCube(a[0], a[1]), B = toCube(b[0], b[1]);
+    return (Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]) + Math.abs(A[2] - B[2])) / 2; };
+
+  // ---------- Board canvas size ----------
+  const PAD = 24;
+  let minX, maxX, minY, maxY, BW, BH, OX, OY;
+  function setDims(c, r) {                          // battle map 22x22, campaign map taller
+    COLS = c; ROWS = r;
+    minX = -SQ3 / 2 * S; maxX = SQ3 * S * (COLS - 0.5) + SQ3 / 2 * S;
+    minY = -S * SQ; maxY = 1.5 * S * (ROWS - 1) * SQ + S * SQ + SKIRT;
+    BW = Math.ceil(maxX - minX + PAD * 2); BH = Math.ceil(maxY - minY + PAD * 2);
+    OX = -minX + PAD; OY = -minY + PAD;
+  }
+  setDims(22, 22);
+  // ---------- Value noise ----------
+  function makeNoise(gs) {
+    const w = Math.ceil(BW / gs) + 3, h = Math.ceil(BH / SQ / gs) + 3, g = new Float32Array(w * h);
+    for (let i = 0; i < g.length; i++) g[i] = rnd();
+    return (x, y) => {
+      x /= gs; y /= gs; const xi = x | 0, yi = y | 0, xf = x - xi, yf = y - yi;
+      const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+      const a = g[yi * w + xi], b = g[yi * w + xi + 1], c = g[(yi + 1) * w + xi], d = g[(yi + 1) * w + xi + 1];
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    };
+  }
+  const elevPx = () => 0;
+  const hexPath = (c, r, ctx) => {
+    const m = center(c, r), p = corners(m.x + OX, m.y + OY);
+    ctx.moveTo(p[0][0], p[0][1]); for (let i = 1; i < 6; i++) ctx.lineTo(p[i][0], p[i][1]); ctx.closePath();
+  };
+  // ---------- Mini 3D renderer (flat-shaded low-poly, no libraries) ----------
+  // Model space: y up, +z = forward (toward viewer at facing 0), figure's right hand = -x.
+  const CE = Math.sqrt(1 - SQ * SQ);           // cos of camera elevation (heights are drawn shorter by this)
+  const K = 4.6;                               // model units -> board pixels
+  const LIGHT = (() => { const l = [-0.55, 0.75, 0.45], n = Math.hypot(...l); return l.map(x => x / n); })();
+
+  function rot(p, [rx, ry, rz]) {
+    let [x, y, w] = p, c, s;
+    if (rx) { c = Math.cos(rx); s = Math.sin(rx); [y, w] = [y * c - w * s, y * s + w * c]; }
+    if (rz) { c = Math.cos(rz); s = Math.sin(rz); [x, y] = [x * c - y * s, x * s + y * c]; }
+    if (ry) { c = Math.cos(ry); s = Math.sin(ry); [x, w] = [x * c + w * s, -x * s + w * c]; }
+    return [x, y, w];
+  }
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+
+  function boxG(w, h, d, tx = 1, tz = 1) {
+    const v = [[-w/2,0,-d/2],[w/2,0,-d/2],[w/2,0,d/2],[-w/2,0,d/2],
+               [-w*tx/2,h,-d*tz/2],[w*tx/2,h,-d*tz/2],[w*tx/2,h,d*tz/2],[-w*tx/2,h,d*tz/2]];
+    return { v, f: [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]] };
+  }
+  function cylG(r, h, n, rTop = r) {
+    const v = [], f = [], bot = [], top = [];
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; v.push([Math.cos(a) * r, 0, Math.sin(a) * r]); }
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; v.push([Math.cos(a) * rTop, h, Math.sin(a) * rTop]); }
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; f.push([i, j, n + j, n + i]); bot.push(i); top.push(n + i); }
+    f.push(bot, top); return { v, f };
+  }
+  function part(mesh, g, col, { o = [0,0,0], r = [0,0,0], p = [0,0,0], bias = 0 } = {}) {
+    const base = mesh.v.length, tv = g.v.map(q => add(rot(add(q, o), r), p));
+    const cen = tv.reduce((a, q) => add(a, q), [0,0,0]).map(x => x / tv.length);
+    mesh.v.push(...tv, cen);
+    for (const f of g.f) mesh.f.push({ i: f.map(k => k + base), col, c: base + tv.length, b: bias });   // bias: draw on top of what it sits on
+  }
+  const tip = (p, r, len) => add(p, rot([0, -len, 0], r));
+
+  function buildSwordsman(team) {
+    const m = { v: [], f: [] };
+    const STEEL = [150,155,162], MAIL = [112,116,122], LEATHER = [86,60,38], DARK = [48,34,22],
+          CLOTH = [72,60,46], SKIN = [196,156,124], WOOD = [96,66,40];
+    // legs & boots
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.4, 2.1, 2.3), DARK, { p: [sx * 0.95, 0, 0.25] });
+      part(m, boxG(1.25, 6.2, 1.35), CLOTH, { p: [sx * 0.95, 1.9, 0] });
+    }
+    // mail skirt, torso, belt, tabard
+    part(m, boxG(4.0, 3.2, 2.6, 0.95, 0.95), MAIL, { p: [0, 6.3, 0] });
+    part(m, boxG(3.9, 5.0, 2.4, 1.12, 1.0), MAIL, { p: [0, 9.2, 0] });
+    part(m, boxG(4.25, 0.7, 2.75), LEATHER, { p: [0, 9.1, 0] });
+    part(m, boxG(2.8, 6.6, 0.18, 1.05), team, { p: [0, 6.9, 1.27] });
+    part(m, boxG(2.8, 6.6, 0.18, 1.05), team, { p: [0, 6.9, -1.27] });
+    // neck, head, helmet with nasal guard
+    part(m, boxG(1.0, 0.8, 1.0), SKIN, { p: [0, 14.1, 0] });
+    part(m, boxG(1.6, 2.0, 1.75), SKIN, { p: [0, 14.6, 0.05] });
+    part(m, cylG(1.08, 1.25, 10, 1.0), STEEL, { p: [0, 15.55, 0.05] });
+    part(m, cylG(1.0, 0.9, 10, 0.12), STEEL, { p: [0, 16.8, 0.05] });
+    part(m, boxG(0.28, 1.3, 0.2), STEEL, { p: [0, 14.8, 0.98] });
+    // shoulder guards
+    for (const sx of [-1, 1]) part(m, boxG(1.5, 1.3, 2.6, 0.85, 0.9), LEATHER, { p: [sx * 2.25, 13.0, 0] });
+
+    // right arm (screen-left at facing 0) raising the sword
+    const rS = [-2.35, 13.4, 0.1], rU = [-0.35, 0, 0.12], rE = tip(rS, rU, 3.6), rF = [-1.35, 0, 0.05], rH = tip(rE, rF, 3.0);
+    part(m, boxG(1.15, 3.6, 1.2), MAIL, { o: [0, -3.6, 0], r: rU, p: rS });
+    part(m, boxG(1.05, 3.0, 1.05), LEATHER, { o: [0, -3.0, 0], r: rF, p: rE });
+    part(m, boxG(1.1, 1.0, 1.1), DARK, { o: [0, -0.5, 0], r: rF, p: rH });
+    const sw = [0.45, 0, 0];
+    part(m, boxG(0.32, 1.6, 0.32), DARK, { o: [0, -0.8, 0], r: sw, p: rH });
+    part(m, boxG(0.6, 0.45, 0.6), STEEL, { o: [0, -1.25, 0], r: sw, p: rH });
+    part(m, boxG(2.0, 0.32, 0.45), STEEL, { o: [0, 0.8, 0], r: sw, p: rH });
+    part(m, boxG(0.42, 7.2, 0.13, 0.25), [190,195,202], { o: [0, 1.1, 0], r: sw, p: rH });
+
+    // left arm (screen-right) bracing the shield
+    const lS = [2.35, 13.4, 0.1], lU = [-0.3, 0, -0.1], lE = tip(lS, lU, 3.5), lF = [-1.5, 0, 0], lH = tip(lE, lF, 2.3);
+    part(m, boxG(1.15, 3.5, 1.2), MAIL, { o: [0, -3.5, 0], r: lU, p: lS });
+    part(m, boxG(1.05, 2.3, 1.05), LEATHER, { o: [0, -2.3, 0], r: lF, p: lE });
+    // round shield: wooden rim, painted face, steel boss
+    const sh = [Math.PI / 2, 0.32, 0], sp = [lH[0] - 0.4, lH[1] + 0.9, lH[2] + 0.35];
+    part(m, cylG(3.05, 0.4, 16), WOOD, { r: sh, p: sp });
+    part(m, cylG(2.65, 0.1, 16), team, { r: sh, p: add(sp, rot([0, 0.4, 0], sh)) });
+    part(m, cylG(0.75, 0.55, 10, 0.3), STEEL, { r: sh, p: add(sp, rot([0, 0.45, 0], sh)) });
+    return m;
+  }
+
+  // extruded flat shape (e.g. a kite shield): outline in x/y, thickness along z
+  function prismG(pts, d) {
+    const n = pts.length, v = [...pts.map(([x, y]) => [x, y, 0]), ...pts.map(([x, y]) => [x, y, d])], f = [];
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; f.push([i, j, n + j, n + i]); }
+    f.push([...Array(n).keys()], [...Array(n).keys()].map(i => n + i));
+    return { v, f };
+  }
+
+  // one-sided flat decal facing +z (emblems): invisible from behind
+  function flatG(pts) {
+    let a = 0; for (let i = 0; i < pts.length; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length]; a += x1 * y2 - x2 * y1; }
+    const p = a < 0 ? [...pts].reverse() : pts;
+    return { v: p.map(([x, y]) => [x, y, 0]), f: [[...p.keys()]] };
+  }
+  const rectG = (w, h) => flatG([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]]);
+
+  // Hero: heavy plate armour, great helm with plume, long cloak, kite shield, longsword
+  function buildKnight(team) {
+    const m = { v: [], f: [] };
+    const STEEL = [176,182,192], DSTEEL = [112,118,128], GOLD = [196,160,72], LEATHER = [70,48,30], DARK = [34,28,24],
+          CLOAK = team.map(c => c * 0.55), TRIM = team.map(c => Math.min(255, c * 1.15 + 20));
+    // cloak behind (wider at the hem), plus collar
+    part(m, boxG(5.6, 11.8, 0.28, 0.78, 1), CLOAK, { r: [0.07, 0, 0], p: [0, 2.3, -1.75] });
+    part(m, boxG(4.6, 0.9, 0.9), CLOAK, { p: [0, 13.8, -1.35] });
+    // legs: sabatons, greaves, knee cops, cuisses
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.5, 1.1, 2.5), DSTEEL, { p: [sx * 1.0, 0, 0.3] });
+      part(m, boxG(1.38, 4.0, 1.5, 0.95, 0.95), STEEL, { p: [sx * 1.0, 1.0, 0] });
+      part(m, boxG(1.1, 0.9, 0.6), DSTEEL, { p: [sx * 1.0, 4.6, 0.6] });
+      part(m, boxG(1.5, 2.6, 1.65, 1.08, 1), STEEL, { p: [sx * 1.0, 4.9, 0] });
+    }
+    // plate skirt, breastplate, surcoat, belt
+    part(m, boxG(4.3, 2.6, 2.9, 0.92, 0.92), STEEL, { p: [0, 6.8, 0] });
+    part(m, boxG(4.3, 5.2, 2.75, 1.14, 1.0), STEEL, { p: [0, 9.1, 0] });
+    part(m, boxG(3.0, 7.4, 0.16, 1.0), team, { p: [0, 5.6, 1.42], bias: 1 });
+    part(m, rectG(3.2, 0.35), TRIM, { p: [0, 12.6, 1.6], bias: 2 });
+    part(m, rectG(0.5, 3.4), GOLD, { p: [0, 7.4, 1.6], bias: 2 });              // emblem: gold cross
+    part(m, rectG(1.9, 0.45), GOLD, { p: [0, 9.9, 1.6], bias: 2 });
+    part(m, boxG(4.45, 0.75, 3.0), LEATHER, { p: [0, 8.9, 0] });
+    part(m, rectG(0.8, 0.8), GOLD, { p: [0, 8.88, 1.62], bias: 3 });
+    // gorget & great helm with eye slit and plume
+    part(m, cylG(1.15, 0.8, 12, 1.0), DSTEEL, { p: [0, 14.0, 0] });
+    part(m, cylG(1.2, 2.5, 12, 1.12), STEEL, { p: [0, 14.7, 0.05] });
+    part(m, cylG(1.12, 0.3, 12, 0.75), STEEL, { p: [0, 17.2, 0.05] });
+    part(m, boxG(1.75, 0.24, 0.3), DARK, { p: [0, 16.1, 1.0] });
+    part(m, boxG(0.22, 1.5, 0.3), DSTEEL, { p: [0, 14.8, 1.12] });
+    part(m, boxG(0.32, 1.1, 2.4, 0.7, 0.6), TRIM, { r: [-0.15, 0, 0], p: [0, 17.35, -0.2] });
+    // big pauldrons with a lower lame
+    for (const sx of [-1, 1]) {
+      part(m, boxG(2.1, 1.6, 3.0, 0.72, 0.85), STEEL, { p: [sx * 2.55, 12.8, 0] });
+      part(m, boxG(1.9, 0.6, 2.7), DSTEEL, { p: [sx * 2.6, 12.25, 0] });
+    }
+    // right arm (screen-left at facing 0) with longsword
+    const rS = [-2.55, 13.2, 0.1], rU = [-0.35, 0, 0.12], rE = tip(rS, rU, 3.5), rF = [-1.35, 0, 0.05], rH = tip(rE, rF, 2.9);
+    part(m, boxG(1.3, 3.5, 1.35), STEEL, { o: [0, -3.5, 0], r: rU, p: rS });
+    part(m, boxG(1.4, 0.9, 1.4), DSTEEL, { o: [0, -0.45, 0], r: rU, p: rE });
+    part(m, boxG(1.2, 2.9, 1.2, 1.1, 1.1), STEEL, { o: [0, -2.9, 0], r: rF, p: rE });
+    part(m, boxG(1.3, 1.1, 1.3), DSTEEL, { o: [0, -0.55, 0], r: rF, p: rH });
+    const sw = [0.4, 0, 0];
+    part(m, boxG(0.34, 1.9, 0.34), LEATHER, { o: [0, -0.95, 0], r: sw, p: rH });
+    part(m, boxG(0.7, 0.55, 0.7), GOLD, { o: [0, -1.5, 0], r: sw, p: rH });
+    part(m, boxG(2.4, 0.36, 0.5), GOLD, { o: [0, 0.95, 0], r: sw, p: rH });
+    part(m, boxG(0.5, 8.6, 0.14, 0.22), [205,210,218], { o: [0, 1.3, 0], r: sw, p: rH });
+    // left arm braced behind a kite shield
+    const lS = [2.55, 13.2, 0.1], lU = [-0.3, 0, -0.1], lE = tip(lS, lU, 3.4), lF = [-1.5, 0, 0], lH = tip(lE, lF, 2.2);
+    part(m, boxG(1.3, 3.4, 1.35), STEEL, { o: [0, -3.4, 0], r: lU, p: lS });
+    part(m, boxG(1.2, 2.2, 1.2), STEEL, { o: [0, -2.2, 0], r: lF, p: lE });
+    const kite = [[-1.65, 3.5], [1.65, 3.5], [2.15, 2.6], [2.0, 0.2], [0, -4.6], [-2.0, 0.2], [-2.15, 2.6]];
+    const sr = [0, 0.3, 0], sp = [lH[0] - 0.3, lH[1] + 0.6, lH[2] + 0.3];
+    part(m, prismG(kite.map(([x, y]) => [x * 1.07, y * 1.05]), 0.35), DSTEEL, { r: sr, p: sp });
+    part(m, prismG(kite, 0.12), team, { r: sr, p: add(sp, rot([0, 0, 0.35], sr)), bias: 1 });
+    part(m, flatG([[-0.28, 2.9], [0.28, 2.9], [0.28, -3.4], [-0.28, -3.4]]), GOLD, { r: sr, p: add(sp, rot([0, 0, 0.5], sr)), bias: 3 });
+    part(m, flatG([[-1.6, 1.6], [1.6, 1.6], [1.6, 1.05], [-1.6, 1.05]]), GOLD, { r: sr, p: add(sp, rot([0, 0, 0.5], sr)), bias: 3 });
+    return m;
+  }
+
+  // ---------- More unit models (shared body parts) ----------
+  const C = { STEEL: [150,155,162], DSTEEL: [108,113,122], MAIL: [112,116,122], LEATHER: [86,60,38], DARK: [48,34,22],
+    CLOTH: [72,60,46], SKIN: [196,156,124], WOOD: [104,72,44], LWOOD: [140,104,64], GOLD: [196,160,72], ROPE: [170,150,110],
+    HORSE: [104,72,46], HORSE2: [70,52,38], MANE: [40,30,24], HOOF: [36,30,26], STRING: [210,200,170] };
+  function baseBody(m, team, { armor = C.MAIL, legs = C.CLOTH, tabard = true, shoulders = C.LEATHER } = {}) {
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.4, 2.1, 2.3), C.DARK, { p: [sx * 0.95, 0, 0.25] });
+      part(m, boxG(1.25, 6.2, 1.35), legs, { p: [sx * 0.95, 1.9, 0] });
+    }
+    part(m, boxG(4.0, 3.2, 2.6, 0.95, 0.95), armor, { p: [0, 6.3, 0] });
+    part(m, boxG(3.9, 5.0, 2.4, 1.12, 1.0), armor, { p: [0, 9.2, 0] });
+    part(m, boxG(4.25, 0.7, 2.75), C.LEATHER, { p: [0, 9.1, 0] });
+    if (tabard) { part(m, boxG(2.8, 6.6, 0.18, 1.05), team, { p: [0, 6.9, 1.27], bias: 1 }); part(m, boxG(2.8, 6.6, 0.18, 1.05), team, { p: [0, 6.9, -1.27] }); }
+    part(m, boxG(1.0, 0.8, 1.0), C.SKIN, { p: [0, 14.1, 0] });
+    part(m, boxG(1.6, 2.0, 1.75), C.SKIN, { p: [0, 14.6, 0.05] });
+    if (shoulders) for (const sx of [-1, 1]) part(m, boxG(1.5, 1.3, 2.6, 0.85, 0.9), shoulders, { p: [sx * 2.25, 13.0, 0] });
+  }
+  const helmNasal = m => { part(m, cylG(1.08, 1.25, 10, 1.0), C.STEEL, { p: [0, 15.55, 0.05] }); part(m, cylG(1.0, 0.9, 10, 0.12), C.STEEL, { p: [0, 16.8, 0.05] }); part(m, boxG(0.28, 1.3, 0.2), C.STEEL, { p: [0, 14.8, 0.98] }); };
+  const helmKettle = m => { part(m, cylG(2.1, 0.25, 12, 2.0), C.STEEL, { p: [0, 15.9, 0.05] }); part(m, cylG(1.1, 1.3, 10, 0.5), C.STEEL, { p: [0, 16.1, 0.05] }); };
+  const hood = (m, col) => { part(m, boxG(2.0, 2.4, 2.1, 0.75, 0.8), col, { p: [0, 14.5, -0.15] }); part(m, boxG(0.8, 1.0, 0.8, 0.2, 0.2), col, { r: [-0.5, 0, 0], p: [0, 16.7, -0.7] }); part(m, boxG(2.6, 1.2, 2.4), col, { p: [0, 13.2, 0] }); };
+  const bandana = (m, col) => { part(m, boxG(1.75, 0.6, 1.9), col, { p: [0, 15.9, 0.05] }); part(m, boxG(0.3, 1.4, 0.2), col, { r: [0.3, 0, 0], p: [0, 14.8, -1.0] }); };
+  // arm from a shoulder: returns hand position
+  function arm(m, S0, rU, rF, cU = C.MAIL, cF = C.LEATHER, lU = 3.6, lF = 3.0) {
+    const E = tip(S0, rU, lU), H = tip(E, rF, lF);
+    part(m, boxG(1.15, lU, 1.2), cU, { o: [0, -lU, 0], r: rU, p: S0 });
+    part(m, boxG(1.05, lF, 1.05), cF, { o: [0, -lF, 0], r: rF, p: E });
+    part(m, boxG(1.05, 0.95, 1.05), C.DARK, { o: [0, -0.5, 0], r: rF, p: H });
+    return H;
+  }
+  function roundShield(m, team, H, size = 1) {
+    const sh = [Math.PI / 2, 0.32, 0], sp = [H[0] - 0.4, H[1] + 0.9, H[2] + 0.35];
+    part(m, cylG(3.05 * size, 0.4, 16), C.WOOD, { r: sh, p: sp });
+    part(m, cylG(2.65 * size, 0.1, 16), team, { r: sh, p: add(sp, rot([0, 0.4, 0], sh)), bias: 1 });
+    part(m, cylG(0.75 * size, 0.55, 10, 0.3), C.STEEL, { r: sh, p: add(sp, rot([0, 0.45, 0], sh)), bias: 2 });
+  }
+
+  function buildSpearman(team) {
+    const m = { v: [], f: [] };
+    baseBody(m, team); helmNasal(m);
+    const rH = arm(m, [-2.35, 13.4, 0.1], [-0.2, 0, 0.15], [-1.25, 0, 0.1]);
+    const sp = [1.05, 0, 0];                                         // spear held forward and up
+    part(m, boxG(0.3, 17, 0.3), C.LWOOD, { o: [0, -6.5, 0], r: sp, p: rH });
+    part(m, boxG(0.6, 1.8, 0.14, 0.1), C.STEEL, { o: [0, 10.5, 0], r: sp, p: rH });
+    const lH = arm(m, [2.35, 13.4, 0.1], [-0.3, 0, -0.1], [-1.5, 0, 0], C.MAIL, C.LEATHER, 3.5, 2.3);
+    roundShield(m, team, lH, 0.85);
+    return m;
+  }
+  function buildHalberdier(team) {
+    const m = { v: [], f: [] };
+    baseBody(m, team, { armor: C.MAIL }); helmKettle(m);
+    const rH = arm(m, [-2.35, 13.4, 0.1], [-0.55, 0, 0.25], [-1.0, 0, 0.3]);
+    arm(m, [2.35, 13.4, 0.1], [-0.65, 0, -0.35], [-1.15, 0, -0.55]);
+    const hb = [0.38, 0, 0];                                        // halberd: long pole, axe blade, spike
+    part(m, boxG(0.32, 17, 0.32), C.LWOOD, { o: [0, -7.5, 0], r: hb, p: rH });
+    part(m, prismG([[0, 0], [2.1, 0.5], [2.1, 2.7], [0, 2.2]], 0.16), C.STEEL, { o: [0.15, 7.0, -0.08], r: hb, p: rH });
+    part(m, prismG([[0, 0.6], [-1.1, 1.3], [0, 1.6]], 0.16), C.STEEL, { o: [-0.15, 7.0, -0.08], r: hb, p: rH });
+    part(m, boxG(0.3, 2.2, 0.3, 0.1, 0.1), C.STEEL, { o: [0, 9.5, 0], r: hb, p: rH });
+    return m;
+  }
+  function buildSwordmaster(team) {
+    const m = { v: [], f: [] }, SASH = team.map(c => Math.min(255, c * 1.2 + 15));
+    baseBody(m, team, { armor: [92, 74, 56], legs: [52, 44, 38], tabard: false, shoulders: null });
+    part(m, boxG(4.3, 0.9, 2.8), SASH, { p: [0, 9.0, 0] });
+    part(m, boxG(1.1, 3.6, 0.2), SASH, { r: [0, 0, 0.2], p: [1.2, 5.6, 1.3], bias: 1 });
+    part(m, boxG(4.4, 0.7, 2.7), SASH, { r: [0, 0, 0.75], p: [-0.3, 10.2, 0.1] });
+    bandana(m, SASH);
+    const rH = arm(m, [-2.25, 13.2, 0.1], [-0.6, 0, -0.05], [-1.1, 0, -0.45], [180, 146, 118], C.LEATHER);
+    arm(m, [2.25, 13.2, 0.1], [-0.6, 0, 0.05], [-1.1, 0, 0.55], [180, 146, 118], C.LEATHER);
+    const gs = [0.55, 0, -0.35];                                    // a big two-handed greatsword held high: long grip, wide guard, broad thick blade
+    part(m, boxG(0.46, 3.8, 0.46), C.DARK, { o: [0, -1.9, 0], r: gs, p: rH });
+    part(m, boxG(0.8, 0.7, 0.8), C.GOLD, { o: [0, -4.1, 0], r: gs, p: rH });
+    part(m, boxG(3.9, 0.55, 0.8), C.GOLD, { o: [0, 1.25, 0], r: gs, p: rH });
+    part(m, boxG(1.5, 13.5, 1.0, 0.5), [214, 219, 226], { o: [0, 1.5, 0], r: gs, p: rH });
+    part(m, boxG(0.34, 11.5, 1.08, 0.5), [150, 156, 166], { o: [0, 1.6, 0], r: gs, p: rH, bias: 1 });   // the fuller down the middle
+    return m;
+  }
+  function buildArcher(team) {
+    const m = { v: [], f: [] }, HOOD = team.map(c => c * 0.75 + 15);
+    baseBody(m, team, { armor: [96, 78, 56], tabard: true, shoulders: null }); hood(m, HOOD);
+    part(m, boxG(1.3, 5.2, 1.3), C.LEATHER, { r: [0.2, 0, 0.35], p: [-0.8, 8.8, -1.6] });       // quiver
+    for (const dx of [-0.25, 0.2]) part(m, boxG(0.12, 1.4, 0.12), C.STRING, { r: [0.2, 0, 0.35], p: [-0.8 + dx - 1.7, 13.6, -2.4] });
+    const lH = arm(m, [2.3, 13.3, 0.1], [-1.35, 0, -0.1], [-1.45, 0, 0.05], [96, 78, 56], C.LEATHER);
+    arm(m, [-2.3, 13.3, 0.1], [-1.2, 0, 0.5], [-0.3, 0, 1.4], [96, 78, 56], C.LEATHER, 3.4, 2.6);
+    for (const [o, r] of [[[0, 0, 0], [0, 0, 0]], [[0, 2.6, 0], [-0.35, 0, 0]], [[0, -2.6, 0], [0.35, 0, 0]]])   // bow
+      part(m, boxG(0.28, 3.0, 0.28), C.WOOD, { o: [0, -1.5 + o[1], 0], r, p: add(lH, [0, 0, 0.4]) });
+    part(m, boxG(0.08, 7.6, 0.08), C.STRING, { o: [0, -3.8, 0], p: add(lH, [0, 0, -0.5]) });
+    return m;
+  }
+  function buildCrossbowman(team) {
+    const m = { v: [], f: [] };
+    baseBody(m, team, { armor: C.MAIL }); helmKettle(m);
+    const rH = arm(m, [-2.35, 13.4, 0.1], [-0.9, 0, 0.25], [-1.5, 0, 0.25]);
+    arm(m, [2.35, 13.4, 0.1], [-0.9, 0, -0.25], [-1.5, 0, -0.25]);
+    const cb = [Math.PI / 2, 0, 0], at = add(rH, [1.15, 0.3, -0.8]);   // crossbow held level, pointing forward
+    part(m, boxG(0.6, 6.0, 0.6), C.WOOD, { r: cb, p: at });
+    part(m, boxG(5.4, 0.4, 0.5, 1, 1), C.DSTEEL, { p: add(at, [0, 0.15, 5.2]) });
+    part(m, boxG(0.1, 0.1, 4.0), C.STRING, { r: [0, 0.6, 0], p: add(at, [-1.2, 0.4, 3.6]) });
+    part(m, boxG(0.1, 0.1, 4.0), C.STRING, { r: [0, -0.6, 0], p: add(at, [1.2, 0.4, 3.6]) });
+    return m;
+  }
+
+  // horse: returns where the rider sits
+  function horse(m, team, { coat = C.HORSE, barding = false } = {}) {
+    for (const [x, z] of [[-1.0, 2.6], [1.0, 2.6], [-1.0, -2.6], [1.0, -2.6]]) {
+      part(m, boxG(0.8, 5.0, 0.9), coat, { p: [x, 0.6, z] });
+      part(m, boxG(0.9, 0.6, 1.0), C.HOOF, { p: [x, 0, z] });
+    }
+    part(m, boxG(2.8, 3.2, 7.8, 0.95, 1), coat, { p: [0, 5.2, 0] });
+    part(m, boxG(1.6, 4.4, 1.9, 0.8, 0.9), coat, { r: [0.6, 0, 0], p: [0, 7.2, 3.3] });
+    part(m, boxG(1.3, 1.4, 3.0, 0.85, 0.9), coat, { r: [0.3, 0, 0], p: [0, 10.4, 5.0] });
+    part(m, boxG(0.35, 3.8, 1.0), C.MANE, { r: [0.6, 0, 0], p: [0, 8.2, 2.7] });
+    part(m, boxG(0.6, 3.6, 0.6, 0.6, 0.6), C.MANE, { r: [-0.45, 0, 0], p: [0, 4.6, -4.1] });
+    part(m, boxG(0.4, 0.8, 0.4), coat, { p: [-0.4, 11.6, 4.4] }); part(m, boxG(0.4, 0.8, 0.4), coat, { p: [0.4, 11.6, 4.4] });
+    if (barding) { part(m, boxG(3.1, 2.4, 6.4), team, { p: [0, 4.3, 0] }); part(m, boxG(1.7, 2.6, 1.9), team, { r: [0.6, 0, 0], p: [0, 6.6, 3.2] }); }
+    else part(m, boxG(3.0, 0.5, 2.6), team, { p: [0, 8.35, -0.2] });              // saddle cloth
+    part(m, boxG(2.0, 0.6, 2.2), C.LEATHER, { p: [0, 8.45, -0.2] });
+    return [0, 8.9, -0.3];
+  }
+  function rider(m, team, seat, { armor = C.MAIL, helm = helmNasal } = {}) {
+    const dy = seat[1] - 6.6;
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.2, 3.8, 1.3), C.CLOTH, { r: [0, 0, sx * 0.18], p: [sx * 1.5, seat[1] - 2.6, seat[2] + 0.4] });
+      part(m, boxG(1.3, 1.4, 2.0), C.DARK, { p: [sx * 1.85, seat[1] - 3.4, seat[2] + 0.8] });
+    }
+    part(m, boxG(3.8, 5.0, 2.3, 1.12, 1.0), armor, { p: [0, seat[1], seat[2]] });
+    part(m, boxG(2.7, 4.2, 0.18), team, { p: [0, seat[1] - 0.3, seat[2] + 1.22], bias: 1 });
+    part(m, boxG(4.1, 0.7, 2.6), C.LEATHER, { p: [0, seat[1], seat[2]] });
+    part(m, boxG(1.0, 0.8, 1.0), C.SKIN, { p: [0, seat[1] + 4.9, seat[2]] });
+    part(m, boxG(1.6, 2.0, 1.75), C.SKIN, { p: [0, seat[1] + 5.4, seat[2] + 0.05] });
+    const hm = { v: [], f: [] }; helm(hm);                          // helmet raised to the rider's head
+    for (const f of hm.f) { f.i = f.i.map(i => i + m.v.length); f.c += m.v.length; }
+    m.v.push(...hm.v.map(v => [v[0], v[1] + dy + 2.6 - 2.6 + (seat[1] + 5.4 - 14.6) - dy, v[2] + seat[2]])); m.f.push(...hm.f);
+    for (const sx of [-1, 1]) part(m, boxG(1.4, 1.2, 2.4, 0.85, 0.9), C.LEATHER, { p: [sx * 2.15, seat[1] + 3.8, seat[2]] });
+    return { rS: [-2.25, seat[1] + 4.2, seat[2] + 0.1], lS: [2.25, seat[1] + 4.2, seat[2] + 0.1] };
+  }
+  function buildHorseman(team) {
+    const m = { v: [], f: [] }, seat = horse(m, team), { rS, lS } = rider(m, team, seat);
+    const rH = arm(m, rS, [-2.3, 0, 0.2], [-2.6, 0, 0.1]);
+    part(m, boxG(0.32, 1.5, 0.32), C.DARK, { o: [0, -0.75, 0], r: [-0.2, 0, 0], p: rH });
+    part(m, boxG(2.0, 0.3, 0.45), C.STEEL, { o: [0, 0.75, 0], r: [-0.2, 0, 0], p: rH });
+    part(m, boxG(0.42, 7.0, 0.13, 0.25), [190, 195, 202], { o: [0, 1.0, 0], r: [-0.2, 0, 0], p: rH });
+    const lH = arm(m, lS, [-0.6, 0, -0.1], [-1.5, 0, 0], C.MAIL, C.LEATHER, 3.4, 2.2);
+    roundShield(m, team, lH, 0.8);
+    return m;
+  }
+  function buildLancer(team) {
+    const m = { v: [], f: [] }, seat = horse(m, team, { barding: true }), { rS, lS } = rider(m, team, seat, { armor: [150, 155, 162] });
+    const rH = arm(m, rS, [-0.5, 0, 0.1], [-1.45, 0, 0.1], [150, 155, 162], [150, 155, 162]);
+    const ln = [1.5, 0, 0];                                          // couched lance
+    part(m, boxG(0.42, 19, 0.42, 0.45, 0.45), C.LWOOD, { o: [0, -5, 0], r: ln, p: rH });
+    part(m, cylG(0.75, 1.4, 8, 0.3), C.DSTEEL, { o: [0, -4.2, 0], r: ln, p: rH });
+    part(m, prismG([[0, 0], [0, -1.6], [3.0, -0.8]], 0.08), team, { o: [0.2, 11.8, 0], r: [ln[0], 0, -Math.PI / 2], p: rH });
+    const lH = arm(m, lS, [-0.3, 0, -0.1], [-1.5, 0, 0], [150, 155, 162], [150, 155, 162], 3.4, 2.2);
+    const kite = [[-1.4, 2.9], [1.4, 2.9], [1.8, 2.1], [1.6, 0.2], [0, -3.6], [-1.6, 0.2], [-1.8, 2.1]];
+    part(m, prismG(kite, 0.3), team, { r: [0, 0.35, 0], p: [lH[0] - 0.2, lH[1] + 0.6, lH[2] + 0.3] });
+    return m;
+  }
+  function buildHorseArcher(team) {
+    const m = { v: [], f: [] }, seat = horse(m, team, { coat: C.HORSE2 });
+    const { rS, lS } = rider(m, team, seat, { armor: [96, 78, 56], helm: mm => hood(mm, team.map(c => c * 0.75 + 15)) });
+    const lH = arm(m, lS, [-1.35, 0, -0.1], [-1.45, 0, 0.05], [96, 78, 56], C.LEATHER);
+    arm(m, rS, [-1.2, 0, 0.5], [-0.3, 0, 1.4], [96, 78, 56], C.LEATHER, 3.4, 2.6);
+    for (const [dy, r] of [[0, 0], [2.4, -0.35], [-2.4, 0.35]]) part(m, boxG(0.26, 2.8, 0.26), C.WOOD, { o: [0, -1.4 + dy, 0], r: [r, 0, 0], p: add(lH, [0, 0, 0.4]) });
+    part(m, boxG(0.08, 7.0, 0.08), C.STRING, { o: [0, -3.5, 0], p: add(lH, [0, 0, -0.45]) });
+    return m;
+  }
+  function buildTrebuchet(team) {
+    const m = { v: [], f: [] };
+    for (const sx of [-1, 1]) {
+      part(m, boxG(0.9, 0.9, 10), C.WOOD, { p: [sx * 2.4, 0.2, 0] });
+      part(m, boxG(0.7, 10.5, 0.7), C.LWOOD, { r: [0.32, 0, 0], p: [sx * 2.4, 0.6, -3.0] });
+      part(m, boxG(0.7, 10.5, 0.7), C.LWOOD, { r: [-0.32, 0, 0], p: [sx * 2.4, 0.6, 3.0] });
+    }
+    for (const z of [-4.4, 0, 4.4]) part(m, boxG(5.6, 0.7, 0.8), C.WOOD, { p: [0, 0.3, z] });
+    part(m, cylG(0.4, 5.6, 8), C.DSTEEL, { r: [0, 0, Math.PI / 2], p: [2.8, 10.4, 0] });
+    const piv = [0, 10.4, 0], ar = [-1.05, 0, 0];                      // throwing arm, cocked back
+    part(m, boxG(0.6, 15, 0.6, 0.55, 0.55), C.LWOOD, { o: [0, -4, 0], r: ar, p: piv });
+    const cw = tip(piv, ar, -3.6);
+    part(m, boxG(2.8, 2.6, 2.4), [90, 86, 78], { p: [cw[0], cw[1] - 2.8, cw[2]] });
+    part(m, boxG(0.1, 3.0, 0.1), C.ROPE, { p: [cw[0], cw[1] - 0.4, cw[2]] });
+    const end = tip(piv, ar, 11);
+    part(m, boxG(0.08, 4.0, 0.08), C.ROPE, { p: [end[0], end[1] - 4, end[2]] });
+    part(m, cylG(0.7, 1.2, 8, 0.5), [120, 116, 108], { p: [end[0], end[1] - 5.2, end[2]] });
+    part(m, boxG(0.18, 3.0, 0.18), C.WOOD, { p: [2.4, 10.6, -3.4] });
+    part(m, prismG([[0, 0], [2.4, -0.7], [0, -1.4]], 0.1), team, { p: [2.45, 13.6, -3.45] });
+    return m;
+  }
+  function buildBallista(team) {
+    const m = { v: [], f: [] };
+    for (const [x, z] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) part(m, boxG(0.6, 4.2, 0.6), C.WOOD, { r: [z > 0 ? 0.2 : -0.2, 0, x > 0 ? -0.2 : 0.2], p: [x, 0, z] });
+    part(m, boxG(3.6, 0.8, 3.6), C.WOOD, { p: [0, 4.0, 0] });
+    part(m, boxG(1.3, 1.0, 8.4), C.LWOOD, { p: [0, 4.9, 0.6] });
+    for (const sx of [-1, 1]) part(m, boxG(4.4, 0.6, 0.6, 0.6, 0.6), C.WOOD, { r: [0, sx * 0.32, 0], p: [sx * 2.4, 5.0, 4.0] });
+    part(m, boxG(1.4, 1.4, 1.2), C.DSTEEL, { p: [0, 4.8, 4.4] });
+    part(m, boxG(0.08, 0.08, 4.4), C.STRING, { r: [0, 0.75, 0], p: [-2.4, 5.5, 2.6] });
+    part(m, boxG(0.08, 0.08, 4.4), C.STRING, { r: [0, -0.75, 0], p: [2.4, 5.5, 2.6] });
+    part(m, boxG(0.34, 0.34, 8.0), C.LWOOD, { p: [0, 6.0, 0.8] });
+    part(m, boxG(0.7, 0.5, 1.2, 0.2, 0.2), C.STEEL, { r: [Math.PI / 2, 0, 0], p: [0, 6.17, 4.8] });
+    part(m, boxG(0.18, 3.0, 0.18), C.WOOD, { p: [1.6, 4.8, -2.6] });
+    part(m, prismG([[0, 0], [2.4, -0.7], [0, -1.4]], 0.1), team, { p: [1.65, 7.8, -2.65] });
+    return m;
+  }
+
+  // Warrior hero: layered leather armour (lamellar plates, pauldrons, bracers, leather cap) + the weapon of his passive
+  function buildWarrior(team, weapon = 'greatsword') {
+    const m = { v: [], f: [] }, LTH = [104, 72, 42], DLTH = [66, 44, 26], STUD = [176, 170, 150], BLADE = [205, 210, 218];
+    baseBody(m, team, { armor: LTH, legs: [70, 58, 46], tabard: false, shoulders: null });
+    for (let i = 0; i < 4; i++) part(m, boxG(4.15 - i * 0.05, 0.9, 2.65), i % 2 ? LTH : DLTH, { p: [0, 7.2 + i * 1.15, 0] });   // lamellar bands
+    for (const [x, y] of [[-1.2, 8.0], [0, 8.0], [1.2, 8.0], [-1.2, 10.3], [0, 10.3], [1.2, 10.3]]) part(m, boxG(0.32, 0.32, 0.12), STUD, { p: [x, y, 1.33], bias: 3 });
+    part(m, boxG(2.9, 3.4, 0.2, 1.05), team, { p: [0, 4.0, 1.25], bias: 1 });                     // team war-skirt flap
+    part(m, boxG(4.5, 0.75, 2.9), DLTH, { p: [0, 6.7, 0] });                                       // heavy belt
+    part(m, boxG(0.9, 0.75, 0.25), C.GOLD, { p: [0, 6.7, 1.45], bias: 3 });
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.9, 1.5, 2.9, 0.8, 0.9), DLTH, { p: [sx * 2.3, 12.6, 0] });                 // big leather pauldrons
+      part(m, boxG(1.7, 0.4, 2.7), LTH, { p: [sx * 2.35, 12.3, 0] });
+      part(m, boxG(1.35, 1.5, 1.4), DLTH, { p: [sx * 0.95, 2.6, 0.1] });                         // greaves
+    }
+    part(m, boxG(2.4, 0.9, 2.2), DLTH, { p: [0, 13.4, 0] });                                       // gorget
+    part(m, cylG(1.1, 1.1, 10, 0.95), DLTH, { p: [0, 15.5, 0.05] });                               // leather cap
+    part(m, cylG(1.2, 0.3, 10), LTH, { p: [0, 15.4, 0.05] });
+    part(m, boxG(1.6, 0.35, 0.25), [60, 40, 30], { p: [0, 14.1, 0.92], bias: 2 });                  // beard strap
+    const two = ['greatsword', 'battleaxe', 'halberd'].includes(weapon);
+    const rH = two ? arm(m, [-2.35, 13.0, 0.1], [-0.6, 0, -0.05], [-1.1, 0, -0.45], LTH, DLTH) : arm(m, [-2.35, 13.0, 0.1], [-0.7, 0, 0.1], [-1.3, 0, 0.0], LTH, DLTH);
+    const lH = two ? arm(m, [2.35, 13.0, 0.1], [-0.6, 0, 0.05], [-1.1, 0, 0.55], LTH, DLTH) : arm(m, [2.35, 13.0, 0.1], [-0.7, 0, -0.1], [-1.3, 0, 0.0], LTH, DLTH);
+    if (weapon === 'greatsword') {
+      const gs = [0.55, 0, -0.35];
+      part(m, boxG(0.36, 2.9, 0.36), C.DARK, { o: [0, -1.4, 0], r: gs, p: rH });
+      part(m, boxG(3.0, 0.36, 0.5), C.GOLD, { o: [0, 1.45, 0], r: gs, p: rH });
+      part(m, boxG(0.75, 11.5, 0.16, 0.35), BLADE, { o: [0, 1.8, 0], r: gs, p: rH });
+    } else if (weapon === 'battleaxe') {
+      const ba = [0.55, 0, -0.35];
+      part(m, boxG(0.34, 12.5, 0.34), C.LWOOD, { o: [0, -2.5, 0], r: ba, p: rH });
+      part(m, prismG([[0, 0], [3.0, -1.2], [3.3, 1.5], [3.0, 4.2], [0, 3.0], [-3.0, 4.2], [-3.3, 1.5], [-3.0, -1.2]], 0.2), BLADE, { o: [0, 6.2, -0.1], r: ba, p: rH });   // double-bitted head
+    } else if (weapon === 'halberd') {
+      const hb = [0.38, 0, 0];
+      part(m, boxG(0.32, 18, 0.32), C.LWOOD, { o: [0, -7.5, 0], r: hb, p: rH });
+      part(m, prismG([[0, 0], [2.3, 0.5], [2.3, 2.9], [0, 2.4]], 0.16), BLADE, { o: [0.15, 7.8, -0.08], r: hb, p: rH });
+      part(m, prismG([[0, 0.6], [-1.2, 1.3], [0, 1.7]], 0.16), BLADE, { o: [-0.15, 7.8, -0.08], r: hb, p: rH });
+      part(m, boxG(0.3, 2.4, 0.3, 0.1, 0.1), BLADE, { o: [0, 10.4, 0], r: hb, p: rH });
+    } else if (weapon === 'dualaxes') {
+      for (const [H, s] of [[rH, 1], [lH, -1]]) { const r = [0.9, 0, s * 0.15];
+        part(m, boxG(0.3, 4.8, 0.3), C.LWOOD, { o: [0, -0.8, 0], r, p: H });
+        part(m, prismG([[0, 0], [1.9, -0.6], [2.1, 1.0], [1.9, 2.4], [0, 1.6]], 0.18), BLADE, { o: [0, 2.6, -0.09], r, p: H }); }
+    } else {                                                              // dual swords
+      for (const [H, s] of [[rH, 1], [lH, -1]]) { const r = [0.85, 0, s * 0.12];
+        part(m, boxG(0.3, 1.4, 0.3), C.DARK, { o: [0, -0.7, 0], r, p: H });
+        part(m, boxG(1.7, 0.28, 0.4), C.GOLD, { o: [0, 0.7, 0], r, p: H });
+        part(m, boxG(0.5, 6.6, 0.12, 0.35), BLADE, { o: [0, 0.85, 0], r, p: H }); }
+    }
+    return m;
+  }
+  // Assassin hero: dark leathers, deep hood with a face mask, team sash and scarf, a dagger in each hand
+  function buildAssassin(team) {
+    const m = { v: [], f: [] }, BLK = [40, 38, 42], DBLK = [26, 24, 28], LTH = [70, 54, 40], SASH = team.map(c => c * 0.8 + 20), HOOD = [34, 32, 38],
+          BLADE = [205, 210, 218];
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.05, 3.1, 1.7), DBLK, { p: [sx * 0.72, 0, 0.15] });                           // soft boots
+      part(m, boxG(0.95, 4.0, 1.05), BLK, { p: [sx * 0.72, 3.0, 0] });
+      part(m, boxG(1.1, 0.4, 1.15), LTH, { p: [sx * 0.72, 4.6, 0] });                             // leg wraps
+    }
+    part(m, boxG(2.8, 2.4, 1.9, 0.95, 0.95), BLK, { p: [0, 6.5, 0] });
+    part(m, boxG(2.8, 4.6, 1.8, 1.12, 1), LTH, { p: [0, 8.8, 0] });                              // leather vest
+    part(m, boxG(3.0, 0.75, 2.0), SASH, { p: [0, 8.5, 0] });                                      // team sash
+    part(m, boxG(0.7, 2.4, 0.2), SASH, { r: [0.1, 0, 0.15], p: [0.9, 6.4, 1.0], bias: 2 });        // sash tail
+    part(m, boxG(0.45, 5.8, 0.14), DBLK, { r: [0, 0, -0.7], p: [-0.3, 8.6, 0.95], bias: 2 });      // knife belt
+    for (const dy of [0.9, 2.1]) part(m, boxG(0.5, 0.8, 0.3), [150, 150, 160], { r: [0, 0, -0.7], p: [-0.4 + dy * 0.5, 9.0 + dy * 0.75, 1.02], bias: 3 });
+    part(m, boxG(3.6, 6.4, 0.25, 0.75, 1), DBLK, { r: [0.12, 0, 0], p: [0, 6.6, -1.1] });         // short cape
+    part(m, boxG(0.85, 0.8, 0.85), C.SKIN, { p: [0, 13.4, 0] });
+    part(m, boxG(1.4, 1.85, 1.55), C.SKIN, { p: [0, 14.0, 0.05] });
+    part(m, boxG(1.5, 1.0, 1.0), SASH, { p: [0, 13.75, 0.4] });                                   // face mask
+    part(m, boxG(2.0, 2.4, 2.1, 0.7, 0.8), HOOD, { p: [0, 13.9, -0.25] });                        // hood
+    part(m, boxG(0.8, 1.1, 0.8, 0.1, 0.2), HOOD, { r: [-0.8, 0, 0], p: [0, 16.0, -0.9] });
+    part(m, boxG(3.9, 1.4, 2.5, 0.65, 0.85), HOOD, { p: [0, 12.0, -0.1] });                       // shoulder mantle
+    const rH = arm(m, [1.85, 12.6, 0.1], [-0.6, 0, -0.25], [-1.25, 0, 0.1], LTH, BLK);
+    const lH = arm(m, [-1.85, 12.6, 0.1], [-0.3, 0, 0.35], [-1.55, 0, 0.2], LTH, BLK);
+    for (const H of [rH, lH]) {                                                                    // reverse-grip daggers
+      part(m, boxG(0.5, 0.35, 0.9), C.GOLD, { p: add(H, [0, -0.6, 0.35]) });
+      part(m, boxG(0.32, 0.25, 2.9, 1, 0.1), BLADE, { p: add(H, [0, -0.6, 2.25]) });
+    }
+    return m;
+  }
+  // Mage hero: long team robe, wide-brim pointed hat, white beard, staff with a glowing orb
+  function buildMage(team) {
+    const m = { v: [], f: [] }, ROBE = team.map(c => c * 0.62 + 14), DROBE = team.map(c => c * 0.38 + 8), HAT = team.map(c => c * 0.45 + 12),
+          BEARD = [228, 226, 218], WOOD = [92, 62, 36], ORB = [150, 230, 255];
+    part(m, boxG(4.4, 8.6, 3.6, 0.62, 0.62), ROBE, { p: [0, 0, 0] });                            // flared robe
+    part(m, boxG(4.6, 0.45, 3.8), C.GOLD, { p: [0, 0.15, 0] });                                   // gold hem
+    part(m, boxG(0.5, 8.2, 0.12), C.GOLD, { p: [0, 0.4, 1.62], bias: 2 });                         // front trim
+    part(m, boxG(3.0, 4.6, 2.2, 1.1, 1), ROBE, { p: [0, 8.4, 0] });                                // chest
+    part(m, boxG(3.2, 0.55, 2.4), [96, 60, 32], { p: [0, 8.6, 0] });                               // belt
+    part(m, boxG(0.7, 0.7, 0.3), C.GOLD, { p: [0, 8.55, 1.2], bias: 3 });
+    part(m, boxG(4.4, 7.6, 0.3, 0.7, 1), DROBE, { r: [0.08, 0, 0], p: [0, 4.6, -1.35] });        // back cape
+    part(m, boxG(0.85, 0.8, 0.85), C.SKIN, { p: [0, 13.0, 0] });
+    part(m, boxG(1.45, 1.9, 1.6), C.SKIN, { p: [0, 13.6, 0.05] });
+    part(m, boxG(1.6, 3.0, 0.9, 0.55, 0.8), BEARD, { o: [0, -3.0, 0], p: [0, 14.7, 0.8] });        // long white beard
+    part(m, boxG(1.55, 0.35, 0.3), BEARD, { p: [0, 14.55, 0.85] });                                 // moustache
+    part(m, cylG(2.5, 0.25, 10), HAT, { p: [0, 15.55, -0.15] });                                   // brim
+    part(m, cylG(1.3, 3.6, 8, 0.5), HAT, { p: [0, 15.75, -0.2] });                               // hat cone
+    part(m, cylG(0.5, 1.7, 6, 0.08), HAT, { r: [-0.5, 0, 0], p: [0, 19.2, -0.3] });             // bent tip
+    const sH = arm(m, [1.95, 12.6, 0.1], [-0.9, 0, -0.15], [-1.35, 0, 0.1], ROBE, DROBE);
+    arm(m, [-1.95, 12.6, 0.1], [-0.4, 0, 0.35], [-0.9, 0, 0.5], ROBE, DROBE);
+    part(m, boxG(0.42, 16.4, 0.42), WOOD, { p: add(sH, [0, -8.6, 0.3]) });                         // staff
+    part(m, boxG(1.1, 1.0, 1.1, 1.5, 1.5), C.GOLD, { p: add(sH, [0, 7.6, 0.3]) });                  // claw
+    part(m, cylG(0.85, 1.7, 8, 0.85), ORB, { p: add(sH, [0, 8.3, 0.3]) });                          // orb
+    return m;
+  }
+  // Ranger hero: hooded long cloak, leather jerkin, braid, quiver and a big longbow
+  function buildRanger(team) {
+    const m = { v: [], f: [] }, OLIVE = [92, 104, 60], DOLIVE = [60, 68, 40], DLEATH = [58, 42, 28],
+          CLOAK = team.map(c => c * 0.55 + 10), CLIN = team.map(c => c * 0.3 + 6), HOOD = team.map(c => c * 0.68 + 12);
+    // long flowing cloak: back panel to the ground plus side panels that wrap around her
+    part(m, boxG(5.6, 12.2, 0.3, 0.72, 1.12), CLOAK, { r: [0.1, 0, 0], p: [0, 0.6, -1.55] });
+    for (const sx of [-1, 1]) part(m, boxG(0.3, 11.0, 2.4, 1, 0.85), CLIN, { r: [0.05, 0, sx * 0.08], p: [sx * 2.75, 1.2, -0.6] });
+    part(m, boxG(5.8, 0.5, 0.36), C.GOLD, { r: [0.1, 0, 0], p: [0, 0.75, -1.62] });               // gold hem
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.15, 3.4, 1.9), DLEATH, { p: [sx * 0.75, 0, 0.2] });                         // tall boots
+      part(m, boxG(1.0, 3.8, 1.1), [70, 64, 50], { p: [sx * 0.75, 3.2, 0] });
+    }
+    part(m, boxG(3.0, 2.6, 2.1, 0.95, 0.9), OLIVE, { p: [0, 6.4, 0] });                           // skirt
+    part(m, boxG(2.9, 4.6, 1.9, 1.12, 1), OLIVE, { p: [0, 9.0, 0] });                            // fitted jerkin
+    part(m, boxG(3.1, 0.55, 2.1), DLEATH, { p: [0, 8.9, 0] });
+    part(m, rectG(0.6, 0.55), C.GOLD, { p: [0, 8.9, 1.07], bias: 3 });
+    part(m, boxG(0.45, 6.2, 0.16), DLEATH, { r: [0, 0, 0.72], p: [0.4, 8.7, 1.0], bias: 2 });     // quiver strap
+    part(m, boxG(0.85, 0.8, 0.85), C.SKIN, { p: [0, 13.6, 0] });
+    part(m, boxG(1.4, 1.85, 1.55), C.SKIN, { p: [0, 14.25, 0.05] });
+    part(m, boxG(2.1, 2.4, 2.25, 0.78, 0.85), HOOD, { p: [0, 14.1, -0.3] });                      // deep hood
+    part(m, boxG(2.2, 0.32, 2.35), C.GOLD, { p: [0, 14.15, -0.28] });                             // hood trim
+    part(m, boxG(0.9, 1.3, 0.9, 0.15, 0.2), HOOD, { r: [-0.75, 0, 0], p: [0, 16.3, -1.1] });       // hood point
+    part(m, boxG(4.6, 1.6, 2.9, 0.62, 0.85), HOOD, { p: [0, 12.2, -0.15] });                      // mantle
+    part(m, boxG(1.3, 5.6, 1.3), DLEATH, { r: [0.15, 0, 0.42], p: [-0.5, 8.4, -1.85] });          // quiver
+    for (const dx of [-0.35, 0.05, 0.45]) part(m, boxG(0.32, 0.9, 0.32), team.map(c => Math.min(255, c + 60)), { r: [0.15, 0, 0.42], p: [-2.75 + dx, 13.2, -2.6] });
+    const lH = arm(m, [1.95, 12.9, 0.1], [-1.35, 0, -0.1], [-1.45, 0, 0.05], OLIVE, DOLIVE);
+    arm(m, [-1.95, 12.9, 0.1], [-1.2, 0, 0.5], [-0.3, 0, 1.4], OLIVE, DOLIVE, 3.3, 2.5);
+    const bp = add(lH, [0, 0, 0.45]);                                                             // tall longbow, gold tips
+    for (const [dy, r] of [[0, 0], [3.6, -0.3], [-3.6, 0.3]]) part(m, boxG(0.32, 3.9, 0.32), [70, 42, 24], { o: [0, -1.95 + dy, 0], r: [r, 0, 0], p: bp });
+    for (const sy of [-1, 1]) part(m, boxG(0.42, 0.7, 0.42), C.GOLD, { p: add(bp, [0, sy * 7.0 - 0.35, sy * -1.1]) });
+    part(m, boxG(0.45, 1.0, 0.45), C.GOLD, { o: [0, -0.5, 0], p: bp });
+    part(m, boxG(0.08, 13.6, 0.08), C.STRING, { o: [0, -6.8, 0], p: add(lH, [0, 0, -0.75]) });
+    return m;
+  }
+
+  function meshPose(mesh, t, dazed = 0, anim = null) {           // the animated model points (not yet turned)
+    const breathe = 0.012 * Math.sin(t * 2.1);
+    const sway = dazed ? Math.sin(t * 3.2) * 0.16 : 0;          // stunned units slump and sway
+    if (mesh.hMax === undefined) mesh.hMax = Math.max(1, ...mesh.v.map(v => v[1]));
+    const H = mesh.hMax, legTop = H * (anim && anim.quad ? 0.42 : 0.4), armLo = H * 0.5, armHi = H * 0.8;
+    const wk = anim && anim.walk !== null && anim.walk !== undefined ? Math.sin(anim.walk) : 0, at = anim && anim.atk ? Math.sin(Math.PI * anim.atk) : 0;
+    const die = anim && anim.die ? anim.die : 0, fa = die * 1.4, fc = Math.cos(fa), fs = Math.sin(fa);
+    const P = mesh.v.map(([x, y, w]) => {
+      if (wk && y < legTop) { const side = anim.quad ? Math.sign(x || 1) * Math.sign(w || 1) : Math.sign(x || 1); w += wk * side * (legTop - y) / legTop * H * 0.09; if (y < legTop * 0.3) y += Math.max(0, wk * side) * 0.6; }   // legs swing
+      if (wk && !anim.quad && y > armLo && y < armHi && Math.abs(x) > H * 0.1) w -= wk * Math.sign(x) * (armHi - y) / (armHi - armLo) * H * 0.06;   // arms swing the other way
+      if (at && y > legTop) { w += at * (y - legTop) * 0.16; if (Math.abs(x) > H * 0.1 && y > armLo) y += at * H * 0.04; }   // lunge: lean in, raise the weapon arm
+      if (die) { const y2 = y * fc - w * fs, w2 = y * fs + w * fc; y = Math.max(0, y2); w = w2; }   // death: topple backwards
+      if (y > 8) y = 8 + (y - 8) * (1 + breathe);
+      if (dazed) { y *= 0.86; x += y * (0.22 + sway); }
+      return [x, y, w];
+    });
+    return P;
+  }
+
+  const MAMMOTH_SIZE = 1.6; let drawScale = 1;      // mammoths are drawn bigger, to fill the 7 tiles they stand on
+  // 2D (PC and phones): every model is drawn once into a small picture (per facing, pose, team colour and zoom) and the picture is reused
+  const SPR = new Map(); let sprId = 0, sprPx = 0;
+  function drawMesh(g, mesh, bx, by, th, t, flash = 0, dazed = 0, anim = null) {
+    if (mesh.hMax === undefined) mesh.hMax = Math.max(1, ...mesh.v.map(v => v[1]));
+    {
+      if (!mesh.sid) mesh.sid = ++sprId;
+      const TAU = Math.PI * 2, ab = Math.round((((th % TAU) + TAU) % TAU) / TAU * 16) % 16, thq = ab / 16 * TAU;   // 16 facings
+      const wk = anim && anim.walk !== null && anim.walk !== undefined ? Math.round((((anim.walk % TAU) + TAU) % TAU) / TAU * 6) % 6 : -1;   // 6 walking steps
+      const at = anim && anim.atk ? Math.round(anim.atk * 4) : 0, die = anim && anim.die ? Math.round(anim.die * 5) : 0, dz = dazed ? 1 + (Math.round((Math.sin(t * 3.2) + 1) * 1.5)) : 0, fl = Math.round(Math.min(1, flash) * 3);
+      const zs = z * dpr, res = zs <= 0.4 ? 0.4 : zs <= 0.6 ? 0.6 : zs <= 0.85 ? 0.85 : zs <= 1.2 ? 1.2 : zs <= 1.7 ? 1.7 : zs <= 2.4 ? 2.4 : zs <= 3.4 ? 3.4 : zs <= 4.8 ? 4.8 : 6.8;   // a few zoom levels, sharp enough at each
+      const key = mesh.sid + '|' + ab + '|' + wk + '|' + at + '|' + die + '|' + dz + '|' + fl + '|' + drawScale + '|' + res + '|' + K;
+      let sp = SPR.get(key);
+      if (sp) { SPR.delete(key); SPR.set(key, sp); }   // most recently used last
+      else {
+        const pa = anim ? { ...anim, walk: wk < 0 ? null : wk / 6 * TAU, atk: at / 4, die: die / 5 } : null, tt = dz ? Math.asin(Math.max(-1, Math.min(1, (dz - 1) / 1.5 - 1))) / 3.2 : 0;
+        const c = Math.cos(thq), s = Math.sin(thq), ds = drawScale, P = meshPose(mesh, tt, dazed ? 1 : 0, pa).map(([x, y, w]) => [(x * c + w * s) * ds, y * ds, (-x * s + w * c) * ds]);
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const [x, y, w] of P) { const sx = x * K, sy = (w * SQ - y * CE) * K; if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy; }
+        x0 -= 2; y0 -= 2; x1 += 2; y1 += 2;
+        const cv0 = document.createElement('canvas'); cv0.width = Math.max(1, Math.ceil((x1 - x0) * res)); cv0.height = Math.max(1, Math.ceil((y1 - y0) * res));
+        const g2 = cv0.getContext('2d'); g2.setTransform(res, 0, 0, res, -x0 * res, -y0 * res); meshFaces(g2, mesh, P, 0, 0, fl / 3);
+        sp = { cv: cv0, x0, y0, w: x1 - x0, h: y1 - y0, px: cv0.width * cv0.height }; SPR.set(key, sp); sprPx += sp.px;
+        while ((SPR.size > 1500 || sprPx > 6e6) && SPR.size > 1) { const k0 = SPR.keys().next().value, o = SPR.get(k0); sprPx -= o.px || 0; o.cv.width = o.cv.height = 0; SPR.delete(k0); }   // memory cap (about 24 MB): forget the longest unused, and free its canvas
+      }
+      g.drawImage(sp.cv, bx + sp.x0, by + sp.y0, sp.w, sp.h); return;
+    }
+    const c = Math.cos(th), s = Math.sin(th), ds = drawScale, P = meshPose(mesh, t, dazed, anim).map(([x, y, w]) => [(x * c + w * s) * ds, y * ds, (-x * s + w * c) * ds]);
+    meshFaces(g, mesh, P, bx, by, flash);
+  }
+  function meshFaces(g, mesh, P, bx, by, flash) {     // shade, sort and paint the faces of a posed model
+    const faces = [];
+    for (const f of mesh.f) {
+      const a = P[f.i[0]], b = P[f.i[1]], d = P[f.i[2]];
+      let n = [(b[1]-a[1])*(d[2]-a[2]) - (b[2]-a[2])*(d[1]-a[1]),
+               (b[2]-a[2])*(d[0]-a[0]) - (b[0]-a[0])*(d[2]-a[2]),
+               (b[0]-a[0])*(d[1]-a[1]) - (b[1]-a[1])*(d[0]-a[0])];
+      const L = Math.hypot(...n) || 1; n = n.map(x => x / L);
+      // orient outward using the part centre
+      let fc = [0,0,0]; for (const k of f.i) fc = add(fc, P[k]); fc = fc.map(x => x / f.i.length);
+      const pc = P[f.c];
+      if ((fc[0]-pc[0])*n[0] + (fc[1]-pc[1])*n[1] + (fc[2]-pc[2])*n[2] < 0) n = n.map(x => -x);
+      if (n[1] * SQ + n[2] * CE <= 0.01) continue;            // facing away from camera
+      const lit = 0.42 + 0.7 * Math.max(0, n[0]*LIGHT[0] + n[1]*LIGHT[1] + n[2]*LIGHT[2]);
+      faces.push({ f, depth: fc[2] * CE + fc[1] * SQ + f.b, lit });
+    }
+    faces.sort((p, q) => p.depth - q.depth);
+    g.lineJoin = 'round'; g.lineWidth = 0.5;
+    for (const { f, lit } of faces) {
+      g.beginPath();
+      f.i.forEach((k, j) => { const [x, y, w] = P[k]; const sx = bx + x * K, sy = by + (w * SQ - y * CE) * K; j ? g.lineTo(sx, sy) : g.moveTo(sx, sy); });
+      g.closePath();
+      const fl = flash * 0.65, cr = f.col[0] * lit * (1 - fl) + 255 * fl, cg = f.col[1] * lit * (1 - fl) + 70 * fl, cb = f.col[2] * lit * (1 - fl) + 55 * fl;
+      const col = `rgb(${Math.min(255, cr) | 0},${Math.min(255, cg) | 0},${Math.min(255, cb) | 0})`;
+      g.fillStyle = col; g.strokeStyle = col; g.fill(); g.stroke();
+    }
+  }
+
+  function bleach(mesh) {
+    return { v: mesh.v, f: mesh.f.map(f => { const c = f.col, g = (c[0] + c[1] + c[2]) / 3, skin = c === C.SKIN;
+      return { ...f, col: skin ? [196, 192, 176] : [g * 0.55 + 70, g * 0.55 + 74, g * 0.55 + 82] }; }) };
+  }
+  function buildSkeleton(team, v) {                   // v 'spot': raised by a dark magic spot · dark purple bones (they crumble once the real host is gone)
+    const dk = v === 'spot', m = { v: [], f: [] }, BONE = dk ? [118, 76, 156] : [200, 196, 180], DB = dk ? [84, 52, 114] : [150, 146, 132], RAG = dk ? [44, 28, 60] : [70, 72, 78];
+    for (const sx of [-1, 1]) { part(m, boxG(0.5, 6.4, 0.5), BONE, { p: [sx * 0.8, 0, 0] }); part(m, boxG(0.9, 0.5, 1.3), DB, { p: [sx * 0.8, 0, 0.2] }); }
+    part(m, boxG(2.2, 1.4, 1.4, 1.1), RAG, { p: [0, 6.2, 0] });
+    for (let i = 0; i < 4; i++) part(m, boxG(2.6 - i * 0.2, 0.35, 1.5), BONE, { p: [0, 8 + i * 1.0, 0] });
+    part(m, boxG(0.4, 4.4, 0.4), BONE, { p: [0, 7.4, -0.4] });
+    part(m, boxG(1.6, 1.7, 1.6), BONE, { p: [0, 12.4, 0.05] }); part(m, boxG(1.1, 0.5, 0.3), [30, 40, 60], { p: [0, 13.3, 0.82], bias: 2 });
+    const rH = arm(m, [-1.6, 11.6, 0], [-0.5, 0, 0.2], [-1.2, 0, 0.2], BONE, BONE, 3, 2.6);
+    arm(m, [1.6, 11.6, 0], [-0.3, 0, -0.2], [-0.6, 0, -0.3], BONE, BONE, 3, 2.6);
+    part(m, boxG(0.4, 6, 0.15, 0.3), dk ? [96, 70, 120] : [130, 120, 100], { o: [0, 0.4, 0], r: [0.9, 0, 0], p: rH });
+    return m;
+  }
+  // ---------- Start ----------
+  // board helpers (dungeon versions)
+  const cubeOf = (c, r) => { const q = c - (r - (r & 1)) / 2; return [q, r]; };
+  const fromCube = (q, r) => [q + (r - (r & 1)) / 2, r];
+  const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+  const inB = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS;
+  const key = (c, r) => c + ',' + r;
+  const unkey = k => k.split(',').map(Number);
+  const nbrs = (c, r) => { const [q, rr] = cubeOf(c, r); return DIRS.map(([dq, dr]) => fromCube(q + dq, rr + dr)).filter(([a, b]) => inB(a, b)); };
+  function cubeRound(x, y, w) { let rx = Math.round(x), ry = Math.round(y), rw = Math.round(w);
+    const dx = Math.abs(rx - x), dy = Math.abs(ry - y), dw = Math.abs(rw - w);
+    if (dx > dy && dx > dw) rx = -ry - rw; else if (dy > dw) ry = -rx - rw; return [rx, ry]; }
+  function hexLine(a, b, eps) {                       // every hex on the straight line from a to b
+    const A = cubeOf(a[0], a[1]), B = cubeOf(b[0], b[1]), n = hexDist(a, b), out = [];
+    const a3 = [A[0] + eps, A[1] + eps, -A[0] - A[1] - 2 * eps], b3 = [B[0] + eps, B[1] + eps, -B[0] - B[1] - 2 * eps];
+    for (let i = 0; i <= n; i++) { const t = n ? i / n : 0, [q, r] = cubeRound(a3[0] + (b3[0] - a3[0]) * t, a3[1] + (b3[1] - a3[1]) * t, a3[2] + (b3[2] - a3[2]) * t); out.push(fromCube(q, r)); }
+    return out;
+  }
+
+  // ---------- language ----------
+  const TR = {
+    'Warrior': 'Savaşçı', 'Rogue': 'Haydut', 'Ranger': 'Korucu', 'Mage': 'Büyücü',
+    'Skeleton': 'İskelet', 'Skeleton Archer': 'İskelet Okçu', 'Ghoul Brute': 'Gulyabani Zorba', 'Bone Lord': 'Kemik Lordu',
+    'Round': 'Tur', 'HP': 'Can', 'Move': 'Hareket', 'Attack': 'Saldırı', 'Range': 'Menzil', 'Initiative': 'İnisiyatif',
+    'End turn (Space)': 'Turu bitir (Boşluk)', 'Moves left': 'Kalan hareket', 'Attack ready': 'Saldırı hazır', 'Attack used': 'Saldırı kullanıldı',
+    'Thinking…': 'Düşünüyor…', 'Your hero': 'Kahramanın', 'Monster': 'Canavar', 'Hero': 'Kahraman',
+    'Click a lit tile to move, click an enemy to attack.': 'Hareket için parlayan kareye, saldırı için düşmana tıkla.',
+    'Right-drag / wheel: move & zoom the view.': 'Sağ sürükle / tekerlek: görüşü kaydır ve yakınlaştır.',
+    'Test ground': 'Deneme alanı', 'Add heroes': 'Kahraman ekle', 'Add monsters': 'Canavar ekle', 'Edit room': 'Odayı düzenle',
+    'Wall': 'Duvar', 'Erase': 'Sil', 'New room': 'Yeni oda', 'Empty room': 'Boş oda', 'Restart round': 'Turu yeniden başlat', 'Heal all': 'Hepsini iyileştir',
+    'Monsters: AI': 'Canavarlar: YZ', 'Monsters: you': 'Canavarlar: sen', 'Heroes: you': 'Kahramanlar: sen', 'Heroes: AI': 'Kahramanlar: YZ',
+    'AI speed': 'YZ hızı', 'Normal': 'Normal', 'Fast': 'Hızlı', 'Fit view': 'Görüşü sığdır', 'Hide': 'Gizle', 'Show': 'Göster',
+    'Room cleared!': 'Oda temizlendi!', 'The heroes have fallen…': 'Kahramanlar düştü…', 'Play again': 'Tekrar oyna', 'Keep testing': 'Denemeye devam',
+    'Click a tile to place it (Esc: stop).': 'Yerleştirmek için bir kareye tıkla (Esc: bitir).', 'Click tiles to add / remove walls (Esc: stop).': 'Duvar eklemek / kaldırmak için karelere tıkla (Esc: bitir).',
+    'Click units or walls to remove them (Esc: stop).': 'Silmek için birime veya duvara tıkla (Esc: bitir).', 'That tile is taken.': 'O kare dolu.',
+    'Out of reach.': 'Erişilemez.', 'No line of sight.': 'Görüş hattı yok.', 'Already attacked this turn.': 'Bu tur zaten saldırdı.',
+    'misses': 'ıskaladı', 'Language': 'Dil', 'turn': 'turu', 'Waiting…': 'Bekliyor…',
+  };
+  let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
+  const tr = s => LANG === 'tr' && TR[s] ? TR[s] : s;
+
+  // ---------- unit types (placeholders until the hero looks come from the tabletop game) ----------
+  const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40];
+  const TYPES = {
+    warrior: { name: 'Warrior', side: 'hero', hp: 16, mv: 3, atk: 4, rng: 1, ini: 4, build: t => buildKnight(t) },
+    rogue:   { name: 'Rogue',   side: 'hero', hp: 10, mv: 5, atk: 3, rng: 1, ini: 7, build: t => buildAssassin(t) },
+    ranger:  { name: 'Ranger',  side: 'hero', hp: 10, mv: 4, atk: 3, rng: 5, ini: 6, build: t => buildRanger(t), shot: 'arrow' },
+    mage:    { name: 'Mage',    side: 'hero', hp: 8,  mv: 3, atk: 4, rng: 4, ini: 5, build: t => buildMage(t), shot: 'bolt' },
+    skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, mv: 3, atk: 2, rng: 1, ini: 3, build: t => buildSkeleton(t) },
+    skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, mv: 3, atk: 2, rng: 4, ini: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
+    brute:   { name: 'Ghoul Brute', side: 'monster', hp: 14, mv: 2, atk: 4, rng: 1, ini: 2, build: t => bleach(buildWarrior(t, 'battleaxe')) },
+    lord:    { name: 'Bone Lord', side: 'monster', hp: 24, mv: 3, atk: 5, rng: 1, ini: 5, build: t => { const m = bleach(buildKnight([160, 170, 190])); part(m, cylG(1.6, 1.6, 8, 1.9), [150, 200, 240], { p: [0, 17.2, 0] }); return m; } },
+  };
+  const MESH = {};
+  const meshOf = type => MESH[type] || (MESH[type] = TYPES[type].build(TYPES[type].side === 'hero' ? HERO_COL : MON_COL));
+
+  // ---------- game state ----------
+  const ROOM_C = 17, ROOM_R = 13;
+  let G = null, nextId = 1;
+  const living = () => G.units.filter(u => !u.dead);
+  const unitAt = (c, r) => G.units.find(u => !u.dead && u.col === c && u.row === r);
+  const isWall = (c, r) => !inB(c, r) || G.walls.has(key(c, r));
+  const curUnit = () => G.units.find(u => u.id === G.cur && !u.dead) || null;
+  const aiControls = u => u && (u.side === 'monster' ? G.aiM : G.aiH);
+  function makeUnit(type, c, r) {
+    const T = TYPES[type], m = center(c, r);
+    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mv: 0, acted: false, done: false, dead: false,
+      x: m.x, y: m.y, face: T.side === 'hero' ? Math.PI / 2 : -Math.PI / 2, anim: { walk: null, atk: 0, die: 0 }, flash: 0 };
+  }
+  function roomWalls(empty) {
+    const w = new Set();
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (c === 0 || r === 0 || c === COLS - 1 || r === ROWS - 1) w.add(key(c, r));
+    if (!empty) for (const [c, r] of [[5, 3], [5, 4], [11, 8], [11, 9], [8, 6], [3, 9], [13, 3], [8, 2], [8, 10]]) w.add(key(c, r));
+    return w;
+  }
+  function newRoom(empty) {
+    setDims(ROOM_C, ROOM_R);
+    G = { units: [], walls: roomWalls(empty), round: 0, queue: [], qi: -1, cur: null, busy: false, over: null,
+      aiM: G ? G.aiM : true, aiH: G ? G.aiH : false, fast: G ? G.fast : false, tool: null };
+    if (!empty) {
+      for (const [t, c, r] of [['warrior', 3, 5], ['rogue', 3, 7], ['ranger', 2, 4], ['mage', 2, 8]]) G.units.push(makeUnit(t, c, r));
+      for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6], ['lord', 15, 6]]) G.units.push(makeUnit(t, c, r));
+    }
+    buildFloor(); hideBanner(); startRound();
+  }
+
+  // ---------- turns: every unit acts on its own, highest initiative first ----------
+  function startRound() {
+    G.round++;
+    for (const u of G.units) u.done = false;
+    G.queue = living().sort((a, b) => TYPES[b.type].ini - TYPES[a.type].ini || (a.side === 'hero' ? -1 : 1) - (b.side === 'hero' ? -1 : 1) || a.id - b.id).map(u => u.id);
+    G.qi = -1; nextTurn();
+  }
+  function nextTurn() {
+    const prev = curUnit(); if (prev) prev.done = true;
+    G.cur = null; ui();
+    if (checkEnd()) return;
+    if (!living().length) return;
+    do { G.qi++; } while (G.qi < G.queue.length && !G.units.find(u => u.id === G.queue[G.qi] && !u.dead));
+    if (G.qi >= G.queue.length) { startRound(); return; }
+    const u = curUnit() || G.units.find(x => x.id === G.queue[G.qi]);
+    G.cur = u.id; u.mv = TYPES[u.type].mv; u.acted = false;
+    refreshReach(); ui();
+    if (aiControls(u) && !G.tool) runAI(u);
+  }
+  function endTurn() { if (G.busy || G.over) return; nextTurn(); }
+  function checkEnd() {
+    if (G.over) return true;
+    const h = living().some(u => u.side === 'hero'), m = living().some(u => u.side === 'monster');
+    if (G.units.length && h && !m) { G.over = 'win'; showBanner(tr('Room cleared!')); return true; }
+    if (G.units.length && !h && m) { G.over = 'lose'; showBanner(tr('The heroes have fallen…')); return true; }
+    return false;
+  }
+  const enemiesOf = u => living().filter(o => o.side !== u.side);
+
+  // where a unit can walk this turn: walls and enemies block, friends can be passed but not stood on
+  function reach(u, budget = u.mv) {
+    const out = new Map(), start = key(u.col, u.row); out.set(start, { cost: 0, prev: null });
+    const q = [[u.col, u.row]];
+    while (q.length) { const [c, r] = q.shift(), cur = out.get(key(c, r));
+      if (cur.cost >= budget) continue;
+      for (const [nc, nr] of nbrs(c, r)) { const k = key(nc, nr); if (out.has(k) || isWall(nc, nr)) continue;
+        const o = unitAt(nc, nr); if (o && o.side !== u.side) continue;
+        out.set(k, { cost: cur.cost + 1, prev: key(c, r), pass: !!o }); q.push([nc, nr]); } }
+    for (const [k, v] of [...out]) if (v.pass) v.noStop = true;
+    return out;
+  }
+  const pathTo = (R, k) => { const p = []; while (k) { p.unshift(unkey(k)); k = R.get(k).prev; } return p.slice(1); };
+  function los(a, b) {
+    if (hexDist(a, b) <= 1) return true;
+    for (const e of [1e-6, -1e-6]) { const L = hexLine(a, b, e); if (L.slice(1, -1).every(([c, r]) => !isWall(c, r))) return true; }
+    return false;
+  }
+  const canHit = (u, pos, t) => { const T = TYPES[u.type], d = hexDist(pos, [t.col, t.row]); return d <= T.rng && (T.rng === 1 || los(pos, [t.col, t.row])); };
+  let REACH = null;
+  function refreshReach() { const u = curUnit(); REACH = u && !aiControls(u) && !G.busy && !G.over ? reach(u) : null; }
+
+  // ---------- animation helpers ----------
+  const sleep = ms => new Promise(r => setTimeout(r, G.fast ? ms * 0.4 : ms));
+  const tween = (ms, f) => new Promise(res => { if (G.fast) ms *= 0.45; const t0 = performance.now();
+    const step = () => { const p = Math.min(1, (performance.now() - t0) / ms); f(p); if (p < 1) requestAnimationFrame(step); else res(); }; step(); });
+  const faceTo = (u, x, y) => { const dx = x - u.x, dy = (y - u.y) / SQ; if (dx || dy) u.face = Math.atan2(dx, dy); };
+  const FLOATS = [], SHOTS = [];
+  function floatText(x, y, text, col) { FLOATS.push({ x, y, text, col, t0: performance.now() }); }
+
+  async function walk(u, path) {
+    for (const [c, r] of path) {
+      const a = { x: u.x, y: u.y }, b = center(c, r); faceTo(u, b.x, b.y);
+      const w0 = u.anim.walk || 0;
+      await tween(190, p => { u.x = a.x + (b.x - a.x) * p; u.y = a.y + (b.y - a.y) * p; u.anim.walk = w0 + p * Math.PI; });
+      u.col = c; u.row = r;
+    }
+    u.anim.walk = null; const m = center(u.col, u.row); u.x = m.x; u.y = m.y;
+  }
+  async function strike(u, t) {
+    const T = TYPES[u.type]; faceTo(u, t.x, t.y); u.acted = true;
+    if (T.rng > 1) {
+      await tween(260, p => { u.anim.atk = p; });
+      u.anim.atk = 0;
+      const sx = u.x, sy = u.y - 60, ex = t.x, ey = t.y - 50, d = Math.hypot(ex - sx, (ey - sy) / SQ);
+      const s = { kind: T.shot, x: sx, y: sy, ang: Math.atan2(ey - sy, ex - sx) }; SHOTS.push(s);
+      await tween(Math.max(160, d * 0.55), p => { s.x = sx + (ex - sx) * p; s.y = sy + (ey - sy) * p - Math.sin(Math.PI * p) * (T.shot === 'arrow' ? d * 0.08 : 0); });
+      SHOTS.splice(SHOTS.indexOf(s), 1);
+      await hurt(t, T.atk);
+    } else {
+      let hit = false;
+      await tween(340, p => { u.anim.atk = p; if (p >= 0.5 && !hit) { hit = true; hurt(t, T.atk); } });
+      u.anim.atk = 0; await sleep(120);
+    }
+    while (DYING.size) await sleep(50);
+  }
+  const DYING = new Set();
+  async function hurt(t, dmg) {
+    t.hp = Math.max(0, t.hp - dmg); t.flash = 1; floatText(t.x, t.y - 95, '-' + dmg, '#ff7058');
+    if (t.hp <= 0 && !t.dead) { DYING.add(t);
+      await tween(650, p => { t.anim.die = p; });
+      t.dead = true; DYING.delete(t); }
+    ui();
+  }
+
+  // ---------- player orders ----------
+  async function act(fn) { G.busy = true; REACH = null; ui(); try { await fn(); } finally { G.busy = false; }
+    const u = curUnit(); if (checkEnd()) { ui(); return; }
+    if (!u) { nextTurn(); return; }
+    refreshReach(); ui();
+    if (u.mv <= 0 && u.acted) setTimeout(() => { if (!G.busy && curUnit() === u) endTurn(); }, 250);
+  }
+  function clickTile(c, r, hitUnit) {
+    if (G.tool) { useTool(c, r, hitUnit); return; }
+    const u = curUnit(); if (!u || G.busy || G.over || aiControls(u)) return;
+    const o = hitUnit || unitAt(c, r);
+    if (o && o.side !== u.side) {
+      if (u.acted) { toast(tr('Already attacked this turn.')); return; }
+      if (canHit(u, [u.col, u.row], o)) { act(() => strike(u, o)); return; }
+      // step into position first (the closest tile this unit can still reach that lets it hit)
+      const R = reach(u); let best = null;
+      for (const [k, v] of R) { if (v.noStop || (unitAt(...unkey(k)) && k !== key(u.col, u.row))) continue;
+        if (canHit(u, unkey(k), o) && (!best || v.cost < best.v.cost)) best = { k, v }; }
+      if (!best) { toast(tr(TYPES[u.type].rng > 1 && hexDist([u.col, u.row], [o.col, o.row]) <= TYPES[u.type].rng ? 'No line of sight.' : 'Out of reach.')); return; }
+      act(async () => { const p = pathTo(R, best.k); u.mv -= p.length; await walk(u, p); await strike(u, o); });
+      return;
+    }
+    const k = key(c, r), v = REACH && REACH.get(k);
+    if (v && v.cost > 0 && !v.noStop && !o) { const p = pathTo(REACH, k); act(async () => { u.mv -= p.length; await walk(u, p); }); }
+  }
+
+  // ---------- monster (and test hero) AI: hit the weakest it can reach, archers keep their distance ----------
+  async function runAI(u) {
+    G.busy = true; ui();
+    try { await aiMoves(u); } catch (e) { console.error('AI error', e && e.stack || e); } finally { G.busy = false; }
+    await sleep(200);
+    if (!G.over && curUnit() === u) nextTurn(); else if (!checkEnd()) { if (!curUnit()) nextTurn(); }
+  }
+  async function aiMoves(u) {
+    {
+      await sleep(350);
+      const T = TYPES[u.type], foes = enemiesOf(u); if (!foes.length) return;
+      const R = reach(u), spots = [];
+      for (const [k, v] of R) { if (v.noStop) continue; if (k !== key(u.col, u.row) && unitAt(...unkey(k))) continue; spots.push([unkey(k), k, v.cost]); }
+      let best = null;
+      for (const [pos, k, cost] of spots) for (const f of foes) { if (!canHit(u, pos, f)) continue;
+        const near = Math.min(...foes.map(e => hexDist(pos, [e.col, e.row])));
+        let sc = 100 - f.hp * 3 + (f.hp <= T.atk ? 40 : 0) - cost * 0.5 + (T.rng > 1 ? near * 4 : 0);
+        if (!best || sc > best.sc) best = { sc, k, f }; }
+      if (best) { const p = pathTo(R, best.k); u.mv -= p.length; await walk(u, p); await strike(u, best.f); return; }
+      // nobody in reach: close in along the true walking distance (around walls)
+      const D = new Map(), q = []; for (const f of foes) { D.set(key(f.col, f.row), 0); q.push([f.col, f.row]); }
+      while (q.length) { const [c, r] = q.shift(), d = D.get(key(c, r)); for (const [nc, nr] of nbrs(c, r)) { const k = key(nc, nr); if (D.has(k) || isWall(nc, nr)) continue; D.set(k, d + 1); q.push([nc, nr]); } }
+      let go = null;
+      for (const [pos, k, cost] of spots) { const d = D.has(k) ? D.get(k) : 999; const sc = -d * 10 - cost * 0.1; if (!go || sc > go.sc) go = { sc, k }; }
+      if (go && go.k !== key(u.col, u.row)) { const p = pathTo(R, go.k); u.mv -= p.length; await walk(u, p); }
+    }
+  }
+
+  // ---------- test ground tools ----------
+  function useTool(c, r, hitUnit) {
+    const tl = G.tool;
+    if (tl === 'wall') { if (c <= 0 || r <= 0 || c >= COLS - 1 || r >= ROWS - 1) return; const k = key(c, r);
+      if (G.walls.has(k)) G.walls.delete(k); else if (!unitAt(c, r)) G.walls.add(k); else { toast(tr('That tile is taken.')); return; }
+      buildFloor(); refreshReach(); return; }
+    if (tl === 'erase') { const o = hitUnit || unitAt(c, r);
+      if (o) { const wasCur = o.id === G.cur; G.units = G.units.filter(x => x !== o); G.queue = G.queue.filter(id => id !== o.id); if (G.qi >= 0) G.qi = Math.min(G.qi, G.queue.length);
+        if (wasCur) { G.cur = null; G.qi--; nextTurn(); } else { checkEnd(); refreshReach(); ui(); } return; }
+      if (G.walls.has(key(c, r)) && c > 0 && r > 0 && c < COLS - 1 && r < ROWS - 1) { G.walls.delete(key(c, r)); buildFloor(); refreshReach(); } return; }
+    if (TYPES[tl]) { if (isWall(c, r) || unitAt(c, r)) { toast(tr('That tile is taken.')); return; }
+      const u = makeUnit(tl, c, r); G.units.push(u); G.queue.push(u.id); u.done = false;
+      if (G.over) { G.over = null; hideBanner(); }
+      if (!curUnit()) { G.qi = Math.max(-1, G.qi - 1); nextTurn(); }
+      refreshReach(); ui(); }
+  }
+  function setTool(tl) { G.tool = G.tool === tl ? null : tl; if (G.tool) toast(tr(G.tool === 'wall' ? 'Click tiles to add / remove walls (Esc: stop).' : G.tool === 'erase' ? 'Click units or walls to remove them (Esc: stop).' : 'Click a tile to place it (Esc: stop).'));
+    tools(); const u = curUnit(); if (!G.tool && u && aiControls(u) && !G.busy) runAI(u); }
+
+  // ---------- floor: worn flagstones, one per hex ----------
+  let floorCv;
+  function buildFloor() {
+    seed = 77123;
+    floorCv = document.createElement('canvas'); floorCv.width = BW; floorCv.height = BH;
+    const b = floorCv.getContext('2d');
+    const img = b.createImageData(BW, BH), d = img.data, n1 = makeNoise(90), n2 = makeNoise(22), n3 = makeNoise(240);
+    for (let y = 0; y < BH; y++) { const wy = y / SQ; for (let x = 0; x < BW; x++) {
+      const n = 0.45 * n3(x, wy) + 0.35 * n1(x, wy) + 0.2 * n2(x, wy), l = 0.95 + 0.6 * (n - 0.5) + (rnd() - 0.5) * 0.08;
+      const i = (y * BW + x) * 4; d[i] = 84 * l; d[i + 1] = 78 * l; d[i + 2] = 70 * l; d[i + 3] = 255; } }
+    b.putImageData(img, 0, 0);
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {       // each stone a slightly different shade
+      const v = rnd(); b.beginPath(); hexPath(c, r, b);
+      b.fillStyle = v < 0.5 ? `rgba(20,16,12,${0.08 + v * 0.3})` : `rgba(150,130,100,${(v - 0.5) * 0.14})`; b.fill();
+      if (rnd() < 0.3) { const m = center(c, r), x0 = m.x + OX + (rnd() - 0.5) * S, y0 = m.y + OY + (rnd() - 0.5) * S * SQ;   // a crack
+        b.beginPath(); b.moveTo(x0, y0); let x = x0, y = y0; for (let k = 0; k < 4; k++) { x += (rnd() - 0.5) * 30; y += (rnd() - 0.3) * 14; b.lineTo(x, y); }
+        b.strokeStyle = 'rgba(16,12,9,0.55)'; b.lineWidth = 1.2; b.stroke(); }
+    }
+    b.beginPath(); for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) hexPath(c, r, b);
+    b.lineJoin = 'round'; b.strokeStyle = 'rgba(10,8,6,0.85)'; b.lineWidth = 4; b.stroke();
+    b.strokeStyle = 'rgba(190,170,140,0.12)'; b.lineWidth = 1; b.save(); b.translate(0, 2); b.stroke(); b.restore();
+    const vg = b.createRadialGradient(BW / 2, BH / 2, Math.min(BW, BH) * 0.3, BW / 2, BH / 2, Math.max(BW, BH) * 0.6);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)'); b.fillStyle = vg; b.fillRect(0, 0, BW, BH);
+    b.globalCompositeOperation = 'destination-in'; b.beginPath(); for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) hexPath(c, r, b); b.fillStyle = '#000'; b.fill();   // nothing outside the tiles
+    b.globalCompositeOperation = 'source-over';
+  }
+  const WALL_H = 40;
+  function drawWall(g, c, r) {
+    const m = center(c, r), p = corners(m.x + OX, m.y + OY), h = WALL_H;
+    const v = ((c * 7349 + r * 1931) % 100) / 100;
+    for (const [i, j, sh] of [[0, 1, 0.62], [1, 2, 0.5]]) {
+      g.beginPath(); g.moveTo(p[i][0], p[i][1]); g.lineTo(p[j][0], p[j][1]); g.lineTo(p[j][0], p[j][1] - h); g.lineTo(p[i][0], p[i][1] - h); g.closePath();
+      const k = sh * (0.85 + v * 0.3); g.fillStyle = `rgb(${92 * k | 0},${84 * k | 0},${74 * k | 0})`; g.fill();
+      g.strokeStyle = 'rgba(14,11,8,0.7)'; g.lineWidth = 1.2; g.stroke();
+      g.beginPath(); for (const f of [0.34, 0.67]) { g.moveTo(p[i][0], p[i][1] - h * f); g.lineTo(p[j][0], p[j][1] - h * f); }   // brick courses
+      const mx = (p[i][0] + p[j][0]) / 2, my = (p[i][1] + p[j][1]) / 2; g.moveTo(mx, my - h * 0.34); g.lineTo(mx, my - h * 0.67);
+      g.strokeStyle = 'rgba(20,16,12,0.5)'; g.lineWidth = 1; g.stroke();
+    }
+    g.beginPath(); g.moveTo(p[0][0], p[0][1] - h); for (let i = 1; i < 6; i++) g.lineTo(p[i][0], p[i][1] - h); g.closePath();
+    const k = 0.85 + v * 0.3; g.fillStyle = `rgb(${110 * k | 0},${102 * k | 0},${90 * k | 0})`; g.fill();
+    g.strokeStyle = 'rgba(16,12,9,0.8)'; g.lineWidth = 2; g.stroke();
+  }
+
+  // ---------- view ----------
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  let z = 1, dpr = Math.min(2, window.devicePixelRatio || 1); const off = { x: 0, y: 0 };
+  let W = innerWidth, H = innerHeight;
+  function resize() { W = innerWidth; H = innerHeight; dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = W * dpr | 0; cv.height = H * dpr | 0; }
+  function fit() { const side = W > 900 && !toolsMin ? 250 : 0, aw = W - side;
+    z = Math.min(aw / BW, (H - 70) / (BH + WALL_H)) * 0.97; off.x = (aw - BW * z) / 2; off.y = (H - BH * z) / 2 + WALL_H * z * 0.5 + 18; }
+  const toBoard = (sx, sy) => ({ x: (sx - off.x) / z - OX, y: (sy - off.y) / z - OY });
+  function hexAtScreen(sx, sy) {
+    const b = toBoard(sx, sy); let best = null, bd = Infinity;
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const m = center(c, r), d = Math.hypot(b.x - m.x, (b.y - m.y) / SQ); if (d < bd) { bd = d; best = [c, r]; } }
+    return bd < S * 1.05 ? best : null;
+  }
+  function unitAtScreen(sx, sy) {                     // the figure itself (it stands taller than its tile)
+    const b = toBoard(sx, sy); let best = null;
+    for (const u of living()) { if (Math.abs(b.x - u.x) < U * 0.6 && b.y < u.y + U * 0.4 && b.y > u.y - 78) { if (!best || u.y > best.y) best = u; } }
+    return best;
+  }
+  let hover = null, hoverUnit = null;
+
+  // ---------- drawing ----------
+  function hexFill(g, c, r, fill, stroke, lw) { g.beginPath(); hexPath(c, r, g); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 2; g.stroke(); } }
+  function render(now) {
+    const t = now / 1000;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0908'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(dpr * z, 0, 0, dpr * z, off.x * dpr, off.y * dpr);
+    ctx.drawImage(floorCv, 0, 0);
+    const u = curUnit();
+    // where the active hero can go and whom it can hit
+    if (REACH && u) {
+      for (const [k, v] of REACH) { if (v.cost === 0 || v.noStop) continue; const [c, r] = unkey(k); hexFill(ctx, c, r, 'rgba(230,190,90,0.13)', 'rgba(240,200,110,0.35)', 1.5); }
+      if (!u.acted) for (const e of enemiesOf(u)) { const near = canHit(u, [u.col, u.row], e);
+        hexFill(ctx, e.col, e.row, near ? 'rgba(220,50,40,0.25)' : null, near ? 'rgba(255,90,70,0.9)' : 'rgba(255,90,70,0.3)', near ? 3 : 1.5); }
+      if (hover && !G.tool) { const k = key(hover[0], hover[1]), v = REACH.get(k);
+        if (v && v.cost > 0 && !v.noStop && !unitAt(...hover)) {
+          const p = [[u.col, u.row], ...pathTo(REACH, k)]; ctx.beginPath();
+          p.forEach(([c, r], i) => { const m = center(c, r); i ? ctx.lineTo(m.x + OX, m.y + OY) : ctx.moveTo(m.x + OX, m.y + OY); });
+          ctx.strokeStyle = 'rgba(255,220,130,0.8)'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
+        } }
+    }
+    if (hover) hexFill(ctx, hover[0], hover[1], null, G.tool ? 'rgba(140,220,255,0.9)' : 'rgba(255,245,210,0.6)', 2.5);
+    // walls and figures, back to front
+    const items = [];
+    for (const k of G.walls) { const [c, r] = unkey(k); items.push({ y: center(c, r).y, wall: [c, r] }); }
+    for (const x of G.units) if (!x.dead) items.push({ y: x.y + 0.1, u: x });
+    items.sort((a, b) => a.y - b.y);
+    for (const it of items) { if (it.wall) { drawWall(ctx, ...it.wall); continue; } drawUnit(it.u, t, it.u === u); }
+    for (const s of SHOTS) drawShot(s);
+    for (let i = FLOATS.length - 1; i >= 0; i--) { const f = FLOATS[i], a = (performance.now() - f.t0) / 1100; if (a >= 1) { FLOATS.splice(i, 1); continue; }
+      ctx.font = 'bold 30px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = `rgba(0,0,0,${1 - a})`; ctx.fillStyle = f.col; ctx.globalAlpha = 1 - a * a;
+      ctx.strokeText(f.text, f.x + OX, f.y + OY - a * 40); ctx.fillText(f.text, f.x + OX, f.y + OY - a * 40); ctx.globalAlpha = 1; }
+  }
+  function drawUnit(x, t, active) {
+    const bx = x.x + OX, by = x.y + OY, T = TYPES[x.type], col = x.side === 'hero' ? [90, 150, 255] : [230, 70, 70];
+    ctx.beginPath(); ctx.ellipse(bx, by + 2, U * 0.62, U * 0.62 * SQ, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+    const pulse = active ? 0.6 + 0.4 * Math.sin(t * 5) : 0;
+    ctx.beginPath(); ctx.ellipse(bx, by, U * 0.6, U * 0.6 * SQ, 0, 0, 7);
+    ctx.strokeStyle = active ? `rgba(255,${200 + 40 * pulse | 0},90,${0.7 + 0.3 * pulse})` : `rgba(${col},0.85)`; ctx.lineWidth = active ? 4 : 2.5; ctx.stroke();
+    if (x === hoverUnit && !active) { ctx.beginPath(); ctx.ellipse(bx, by, U * 0.72, U * 0.72 * SQ, 0, 0, 7); ctx.strokeStyle = 'rgba(255,255,230,0.6)'; ctx.lineWidth = 2; ctx.stroke(); }
+    if (x.flash > 0) x.flash = Math.max(0, x.flash - 0.04);
+    const a = x.anim, alpha = a.die ? 1 - Math.max(0, a.die - 0.6) / 0.4 : 1;
+    ctx.globalAlpha = alpha; drawMesh(ctx, meshOf(x.type), bx, by, x.face, t, x.flash, 0, a); ctx.globalAlpha = 1;
+    if (a.die) return;
+    const m = meshOf(x.type), top = by - m.hMax * K * CE - 12, w = 46, f = x.hp / T.hp;     // health bar over the head
+    ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(bx - w / 2 - 1.5, top - 1.5, w + 3, 8);
+    ctx.fillStyle = f > 0.5 ? '#6fbf4f' : f > 0.25 ? '#d9b040' : '#d0483c'; ctx.fillRect(bx - w / 2, top, w * f, 5);
+    if (x.done && !active) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(bx - w / 2, top, w, 5); }
+  }
+  function drawShot(s) {
+    const x = s.x + OX, y = s.y + OY;
+    if (s.kind === 'bolt') { const g = ctx.createRadialGradient(x, y, 0, x, y, 16); g.addColorStop(0, 'rgba(220,250,255,1)'); g.addColorStop(0.4, 'rgba(120,210,255,0.8)'); g.addColorStop(1, 'rgba(60,140,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill(); return; }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(s.ang); ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(10, 0); ctx.stroke();
+    ctx.fillStyle = '#c0c4cc'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(8, -4); ctx.lineTo(8, 4); ctx.fill(); ctx.restore();
+  }
+
+  // ---------- UI ----------
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function ui() { order(); info(); }
+  function order() {
+    const ids = [...G.queue.slice(Math.max(0, G.qi)), ...G.queue.slice(0, Math.max(0, G.qi))];
+    let h = `<span class="rnd">${tr('Round')} ${G.round}</span>`;
+    for (const id of G.queue) { const x = G.units.find(u => u.id === id); if (!x || x.dead) continue; const T = TYPES[x.type];
+      h += `<div class="chip ${x.side}${x.id === G.cur ? ' cur' : ''}${x.done ? ' done' : ''}" data-id="${x.id}">${esc(tr(T.name))}<div class="hpb"><i style="width:${100 * x.hp / T.hp}%"></i></div></div>`; }
+    for (const x of G.units) if (!x.dead && !G.queue.includes(x.id)) { const T = TYPES[x.type];
+      h += `<div class="chip ${x.side} done">${esc(tr(T.name))}<div class="hpb"><i style="width:${100 * x.hp / T.hp}%"></i></div></div>`; }
+    $('order').innerHTML = h; void ids;
+  }
+  function info() {
+    const u = hoverUnit || curUnit(), cu = curUnit();
+    if (!u) { $('info').innerHTML = `<div class="state">${tr('Waiting…')}</div>`; return; }
+    const T = TYPES[u.type], mine = u === cu, ai = aiControls(u);
+    let h = `<h3>${esc(tr(T.name))}</h3><div style="font-size:12px;color:${u.side === 'hero' ? '#8fb4ff' : '#ff8a80'}">${tr(u.side === 'hero' ? 'Hero' : 'Monster')}${mine ? ' · ' + tr('turn') : ''}</div>
+      <div class="st"><span>${tr('HP')}</span><b>${u.hp} / ${T.hp}</b><span>${tr('Move')}</span><b>${T.mv}</b><span>${tr('Attack')}</span><b>${T.atk}</b>
+      <span>${tr('Range')}</span><b>${T.rng}</b><span>${tr('Initiative')}</span><b>${T.ini}</b></div>`;
+    if (cu && cu !== u) h += `<div class="hint">→ ${esc(tr(TYPES[cu.type].name))} ${tr('turn')}</div>`;
+    if (cu && (mine || !hoverUnit)) {
+      if (aiControls(cu)) h += `<div class="state">${tr('Thinking…')}</div>`;
+      else { h += `<div class="state">${tr('Moves left')}: <b>${cu.mv}</b> · ${tr(cu.acted ? 'Attack used' : 'Attack ready')}</div>
+        <div class="hint">${tr('Click a lit tile to move, click an enemy to attack.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>
+        <button id="endTurn" ${G.busy || G.over ? 'disabled' : ''}>${tr('End turn (Space)')}</button>`; }
+    }
+    $('info').innerHTML = h; const b = $('endTurn'); if (b) b.onclick = endTurn;
+  }
+  let toolsMin = innerWidth < 760;                    // phones: the test panel starts folded
+  function tools() {
+    const btn = (id, label, on) => `<button data-t="${id}" class="${on ? 'on' : ''}">${esc(label)}</button>`;
+    let h = `<div class="head"><b>🧪 ${tr('Test ground')}</b><button data-t="min" style="padding:2px 8px">${tr(toolsMin ? 'Show' : 'Hide')}</button></div><div class="body">`;
+    h += `<h4>${tr('Add heroes')}</h4><div class="grid">` + Object.keys(TYPES).filter(k => TYPES[k].side === 'hero').map(k => btn(k, tr(TYPES[k].name), G.tool === k)).join('') + '</div>';
+    h += `<h4>${tr('Add monsters')}</h4><div class="grid">` + Object.keys(TYPES).filter(k => TYPES[k].side === 'monster').map(k => btn(k, tr(TYPES[k].name), G.tool === k)).join('') + '</div>';
+    h += `<h4>${tr('Edit room')}</h4><div class="grid">${btn('wall', '🧱 ' + tr('Wall'), G.tool === 'wall')}${btn('erase', '✖ ' + tr('Erase'), G.tool === 'erase')}${btn('room', tr('New room'))}${btn('empty', tr('Empty room'))}${btn('heal', tr('Heal all'))}${btn('restart', tr('Restart round'))}</div>`;
+    h += `<div class="row">${btn('aiM', tr(G.aiM ? 'Monsters: AI' : 'Monsters: you'), G.aiM)}${btn('aiH', tr(G.aiH ? 'Heroes: AI' : 'Heroes: you'), G.aiH)}</div>`;
+    h += `<div class="row">${btn('fast', tr('AI speed') + ': ' + tr(G.fast ? 'Fast' : 'Normal'), G.fast)}${btn('fit', tr('Fit view'))}</div>`;
+    h += `<div class="row">${btn('lang', tr('Language') + ': ' + (LANG === 'tr' ? 'Türkçe' : 'English'))}</div></div>`;
+    $('tools').innerHTML = h; $('tools').classList.toggle('min', toolsMin);
+  }
+  $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.t;
+    if (t === 'min') { toolsMin = !toolsMin; tools(); return; }
+    if (TYPES[t] || t === 'wall' || t === 'erase') { setTool(t); return; }
+    if (t === 'room' || t === 'empty') { if (G.busy) return; newRoom(t === 'empty'); tools(); return; }
+    if (t === 'heal') { for (const u of living()) u.hp = TYPES[u.type].hp; ui(); return; }
+    if (t === 'restart') { if (G.busy) return; G.round--; startRound(); return; }
+    if (t === 'aiM' || t === 'aiH') { G[t] = !G[t]; tools(); refreshReach(); ui(); const u = curUnit(); if (u && aiControls(u) && !G.busy && !G.tool) runAI(u); return; }
+    if (t === 'fast') { G.fast = !G.fast; tools(); return; }
+    if (t === 'fit') { fit(); return; }
+    if (t === 'lang') { LANG = LANG === 'tr' ? 'en' : 'tr'; try { localStorage.setItem('dr-lang', LANG); } catch (e) {} tools(); ui(); }
+  });
+  $('order').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c || !c.dataset.id) return; const u = G.units.find(x => x.id === +c.dataset.id); if (!u) return;
+    const m = center(u.col, u.row); off.x = W / 2 - (m.x + OX) * z; off.y = H / 2 - (m.y + OY) * z; });
+  function showBanner(title) { const b = $('banner'); b.innerHTML = `<h2>${esc(title)}</h2><button id="again">${tr('Play again')}</button> <button id="keep">${tr('Keep testing')}</button>`; b.style.display = 'block';
+    $('again').onclick = () => { newRoom(false); tools(); }; $('keep').onclick = hideBanner; }
+  function hideBanner() { $('banner').style.display = 'none'; }
+  let toastT = 0;
+  function toast(s) { const d = $('toast'); d.textContent = s; d.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => d.style.display = 'none', 2600); }
+
+  // ---------- Input ----------
+  let drag = null;
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, ox: off.x, oy: off.y, btn: e.button, moved: false, pts: (drag && drag.pts) || new Map() }; drag.pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (drag.pts.size === 2) { const [a, b] = [...drag.pts.values()]; drag.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z, cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, ox: off.x, oy: off.y }; } });
+  cv.addEventListener('pointermove', e => {
+    if (drag) { drag.pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (drag.pinch && drag.pts.size >= 2) { const [a, b] = [...drag.pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), p = drag.pinch;
+        const nz = Math.max(0.15, Math.min(3, p.z * d / p.d)), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+        off.x = cx - (p.cx - p.ox) * nz / p.z; off.y = cy - (p.cy - p.oy) * nz / p.z; z = nz; drag.moved = true; return; }
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 7) drag.moved = true;
+      if (drag.moved) { off.x = drag.ox + dx; off.y = drag.oy + dy; return; } }
+    hover = hexAtScreen(e.clientX, e.clientY); const hu = unitAtScreen(e.clientX, e.clientY) || (hover && unitAt(...hover)) || null;
+    if (hu !== hoverUnit) { hoverUnit = hu; info(); }
+  });
+  cv.addEventListener('pointerup', e => { const d = drag; if (d) d.pts.delete(e.pointerId); if (d && d.pts.size) return; drag = null;
+    if (!d || d.moved || d.pinch || d.btn !== 0) return;
+    const hu = unitAtScreen(e.clientX, e.clientY), h = hu ? [hu.col, hu.row] : hexAtScreen(e.clientX, e.clientY);
+    if (h) clickTile(h[0], h[1], hu);
+  });
+  cv.addEventListener('pointercancel', () => { drag = null; });
+  cv.addEventListener('pointerleave', () => { hover = null; if (hoverUnit) { hoverUnit = null; info(); } });
+  cv.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(-e.deltaY * 0.0015), nz = Math.max(0.15, Math.min(3, z * f));
+    off.x = e.clientX - (e.clientX - off.x) * nz / z; off.y = e.clientY - (e.clientY - off.y) * nz / z; z = nz; }, { passive: false });
+  addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); const u = curUnit(); if (u && !aiControls(u)) endTurn(); }
+    if (e.code === 'Escape' && G.tool) setTool(G.tool);
+    const P = 60; if (e.code === 'ArrowLeft' || e.code === 'KeyA') off.x += P; if (e.code === 'ArrowRight' || e.code === 'KeyD') off.x -= P;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') off.y += P; if (e.code === 'ArrowDown' || e.code === 'KeyS') off.y -= P;
+  });
+  addEventListener('resize', () => { resize(); });
+
+  // ---------- go ----------
+  resize(); newRoom(false); fit(); tools(); ui();
+  const loop = now => { render(now); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  window.__dr = { G: () => G, clickTile, endTurn, unitAt, center, OX: () => OX, OY: () => OY, z: () => z, off };
+})();
+</script>
+</body>
+</html>

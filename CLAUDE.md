@@ -14,6 +14,13 @@ Read this before doing anything in this repo. The owner is **TwiceSwords**; he t
 - **Every change is published as a new version** (routine below). When done, tell him: "rerun the .bat, Ctrl+Shift+R, check vX.XX at top-left".
   - He plays on PC through `Play Medieval Cities 3D (web).bat`, which opens the live link in Edge `--app` mode.
 
+## Second game: MY_(TURN_BASED)_Dungeon_Run (`dungeon/`)
+- `dungeon/index.html`: a separate game built on the city game's hex system and low-poly models (2D canvas painter only, no Three.js). It does not share code at runtime: the hex helpers, `drawMesh` and the model builders were copied in.
+- Plan from the owner: battle part first (test ground now), then a **town** instead of the campaign, where heroes return after clearing or failing a dungeon. Dungeons play like battles. **Every unit takes its own turn** in initiative order.
+- Hero looks will come from his Tabletop Simulator screenshots; the current heroes and monsters are placeholders.
+- Live (once on `main`): https://twiceswords.github.io/medieval-cities/dungeon/ . Its version label is `vX.XX-preview` in `#ver`. **Current dungeon version: v0.01.**
+- Test hook: `window.__dr` (G, clickTile, endTurn, center…).
+
 ## Layout
 - `next/index.html` is the whole game in one file (about 7,100 lines, about 780 KB): rules, AI, online co-op, UI, both renderers. There is no build step.
   - Search `// ---------- <section>` headers to find areas: lobby, battles from the campaign, AUTO RESOLVE, ops, mass orders, battle AI, campaign AI, Saving, Combat, Hero cards, Online, battle UI, Input, Touch, Start.
