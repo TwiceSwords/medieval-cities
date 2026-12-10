@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.06-preview</div>
+<div id="ver">MY Dungeon Run v0.07-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -769,6 +769,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'Goldenhammer starts the game with his Iron giant. If Iron giant moves past 3 range of Goldenhammer, it will not move nor attack. If Goldenhammer dies, Iron giant dies too. If Iron giant dies first then it is gone forever.':
       "Goldenhammer oyuna Demir deviyle başlar. Demir dev Goldenhammer'ın 3 menzilinin dışına çıkarsa ne hareket eder ne saldırır. Goldenhammer ölürse Demir dev de ölür. Önce Demir dev ölürse sonsuza dek gider.",
     'Iron giant is gone forever.': 'Demir dev sonsuza dek gitti.', 'Iron giant falls with its master.': 'Demir dev efendisiyle birlikte düştü.',
+    'Iron Shield': 'Demir Kalkan', 'Hard Shield': 'Sert Kalkan', 'Shield Hit': 'Kalkan Darbesi', 'Stun Lock': 'Sersemletme Kilidi',
+    'Ranged damage of normal units does nothing to Iron Shield.': 'Normal birimlerin menzilli hasarı Demir Kalkan\'a hiçbir şey yapmaz.',
+    'When you get attacked roll 20D. If it is {list} the attacker gets stunned. (Only for melee attacks)': 'Saldırıya uğradığında 20 yüzlü zar at. {list} gelirse saldıran sersemler. (Sadece yakın dövüş saldırıları için)',
+    'Pushes the target {n} tile away if there is enough space.': 'Yeterli yer varsa hedefi {n} kare geri iter.', 'Stuns the target without any damage.': 'Hedefi hasar vermeden sersemletir.',
+    'Hard Shield: rolled {r} (needs {list}).': 'Sert Kalkan: zar {r} (gereken {list}).', 'The attacker gets stunned!': 'Saldıran sersemledi!',
+    'Stunned': 'Sersemledi', 'Blocked': 'Engellendi', 'No room to push.': 'İtecek yer yok.',
+    'Stunned: it loses this turn.': 'Sersemledi: bu sırasını kaybeder.', 'Stunned: it loses its next turn.': 'Sersemledi: sonraki sırasını kaybeder.',
     '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
@@ -894,12 +901,59 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  // Iron Shield: a dark-armoured dwarf — horned iron helm, a big octagonal riveted iron shield held in front, a green stone war hammer raised high
+  function buildShieldDwarf(team) {
+    const m = { v: [], f: [] }, IRON = [62, 64, 70], DIRON = [38, 39, 44], PLATE = [88, 90, 96], LEATH = [92, 56, 34], DLEATH = [58, 36, 24], BONE = [226, 222, 204],
+          BEARD = [196, 190, 176], SKIN = [204, 150, 118], STONE = [92, 112, 88], DSTONE = [62, 78, 60], RIV = [150, 152, 156], BRASS = [168, 128, 64];
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.8, 1.4, 2.8), DLEATH, { p: [sx * 1.05, 0, 0.3] });                       // big boots
+      part(m, boxG(1.6, 2.2, 1.7), DIRON, { p: [sx * 1.05, 1.3, 0] });
+    }
+    part(m, boxG(5.0, 2.5, 3.8, 0.92, 0.92), DIRON, { p: [0, 2.9, 0] });                      // plated skirt
+    part(m, boxG(2.4, 2.2, 0.2, 1.1), team, { p: [0, 2.2, 1.85], bias: 1 });                  // team flap
+    part(m, boxG(5.4, 4.0, 3.8, 1.06, 1.0), IRON, { p: [0, 5.0, 0] });                        // barrel chest in dark plate
+    part(m, boxG(5.8, 0.8, 4.1), LEATH, { p: [0, 4.9, 0] });                                  // belt with studs
+    for (const dx of [-1.8, -0.6, 0.6, 1.8]) part(m, boxG(0.35, 0.35, 0.2), BRASS, { p: [dx, 5.1, 2.08], bias: 3 });
+    for (const sx of [-1, 1]) { part(m, boxG(2.5, 1.8, 3.6, 0.7, 0.9), PLATE, { p: [sx * 2.9, 7.6, 0] });      // spiked pauldrons
+      for (const dz of [-0.9, 0.9]) part(m, boxG(0.5, 1.6, 0.5, 0.1, 0.1), RIV, { r: [0, 0, sx * -0.5], p: [sx * 3.4, 8.9, dz] }); }
+    part(m, boxG(1.9, 1.9, 1.9), SKIN, { p: [0, 8.9, 0.1] });                                  // head
+    part(m, boxG(2.8, 3.4, 1.2, 0.5, 0.8), BEARD, { o: [0, -3.4, 0], p: [0, 9.9, 1.05], bias: 2 });
+    part(m, cylG(1.35, 1.6, 8, 1.2), DIRON, { p: [0, 10.0, 0.1] });                            // horned iron helm
+    part(m, cylG(1.2, 1.0, 8, 0.5), IRON, { p: [0, 11.6, 0.1] });
+    part(m, boxG(2.0, 0.5, 0.3), IRON, { p: [0, 9.6, 1.25], bias: 3 });                        // face guard
+    part(m, boxG(0.3, 1.2, 0.25), IRON, { p: [0, 8.8, 1.25], bias: 3 });
+    for (const sx of [-1, 1]) {                                                                 // white horns curving up and out
+      part(m, boxG(0.7, 2.0, 0.7, 0.55, 0.55), BONE, { r: [0, 0, sx * -1.1], p: [sx * 1.2, 11.0, 0.1] });
+      part(m, boxG(0.4, 1.6, 0.4, 0.1, 0.1), BONE, { r: [0, 0, sx * -0.35], p: [sx * 2.95, 11.75, 0.1] });
+    }
+    // right arm (screen-left) raised: the green stone war hammer up high
+    const rH = arm(m, [-2.9, 8.0, 0.1], [0, 0, -2.25], [0.3, 0, -2.75], PLATE, DIRON, 2.6, 2.3);
+    const hr = [0.2, 0, -2.55], hl = 6.0, top = tip(rH, hr, hl);
+    part(m, boxG(0.5, hl + 1.2, 0.5), DLEATH, { o: [0, -hl, 0], r: hr, p: add(rH, rot([0, 1.2, 0], hr)) });
+    part(m, boxG(0.7, 0.5, 0.7), RIV, { o: [0, -0.25, 0], r: hr, p: tip(rH, hr, hl * 0.5) });
+    const hh = [0.2, 0, -2.55 + Math.PI / 2];                                                  // head across the handle
+    part(m, boxG(2.4, 6.4, 2.4), STONE, { o: [0, -3.2, 0], r: hh, p: top });
+    for (const d of [-2.5, -0.9, 0.9, 2.5]) part(m, boxG(2.65, 0.45, 2.65), d * d > 4 ? DSTONE : RIV, { o: [0, d - 0.22, 0], r: hh, p: top });
+    // left arm forward: the big octagonal iron shield covering his front
+    const lH = arm(m, [2.9, 8.0, 0.1], [-0.9, 0, 0.15], [-1.4, 0, -0.1], PLATE, DIRON, 2.4, 2.0);
+    const sr = [Math.PI / 2, 0, Math.PI / 8], sp = [1.5, 6.6, Math.max(2.4, lH[2] + 0.5)];
+    part(m, cylG(3.9, 0.7, 8), DIRON, { r: sr, p: sp });                                       // riveted rim
+    part(m, cylG(3.4, 0.25, 8), IRON, { r: sr, p: add(sp, [0, 0, 0.7]), bias: 1 });
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8 + Math.PI / 8;   // rivets round the rim
+      part(m, boxG(0.42, 0.42, 0.3), RIV, { p: [sp[0] + Math.cos(a) * 3.55, sp[1] + Math.sin(a) * 3.55 - 0.2, sp[2] + 0.72], bias: 2 }); }
+    part(m, boxG(2.6, 2.8, 0.3, 0.75), PLATE, { p: [sp[0], sp[1] - 1.3, sp[2] + 0.95], bias: 2 });   // a stern dwarf face on the boss
+    part(m, boxG(1.6, 0.35, 0.3), DIRON, { p: [sp[0], sp[1] + 0.4, sp[2] + 1.1], bias: 3 });
+    part(m, boxG(0.5, 1.1, 0.3), DIRON, { p: [sp[0], sp[1] - 0.6, sp[2] + 1.1], bias: 3 });
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
   const TYPES = {
     goldenhammer: { name: 'Goldenhammer', side: 'hero', hp: 10, atk: 1, mv: 2, rng: 1, mana: MANA_MAX, build: buildDwarf, skills: ['repair', 'crush', 'giantrange'], passive: 'ironbond', companion: 'irongiant' },
     berserker:    { name: 'Berserker', side: 'hero', hp: 40, atk: 3, mv: 2, rng: 1, mana: MANA_MAX, build: buildViking, skills: ['berserk', 'rise', 'notdie'], passive: 'bloodrush' },
+    ironshield:   { name: 'Iron Shield', side: 'hero', hp: 55, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildShieldDwarf, skills: ['hardshield', 'shieldhit', 'stunlock'], passive: 'ironwall' },
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
     skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
@@ -924,6 +978,14 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       text: l => tr('When the health goes below {h} you gain +{n} damage.', { h: SKILLS.rise.below(l), n: SKILLS.rise.amt(l) }) },
     notdie: { name: 'Not Gonna Die', cost: () => 0, kind: 'passive', need: l => [4, 5, 6, 7, 8][l - 1],
       text: l => tr('When you are supposed to die or have 1 hp left, roll a 20D. If it is {list} you can not be killed that round and the round after.', { list: rollList(SKILLS.notdie.need(l)) }) },
+    hardshield: { name: 'Hard Shield', cost: () => 0, kind: 'passive', need: l => l,
+      text: l => tr('When you get attacked roll 20D. If it is {list} the attacker gets stunned. (Only for melee attacks)', { list: rollList(SKILLS.hardshield.need(l)) }) },
+    shieldhit: { name: 'Shield Hit', cost: () => 4, tiles: l => l, target: 'enemy', range: 1,
+      text: l => tr('Pushes the target {n} tile away if there is enough space.', { n: SKILLS.shieldhit.tiles(l) }),
+      ok: (u, t) => t && t.side !== u.side && canHit(u, [u.col, u.row], t) },
+    stunlock: { name: 'Stun Lock', cost: l => [4, 4, 3, 2, 2][l - 1], target: 'enemy', range: 1,
+      text: () => tr('Stuns the target without any damage.'),
+      ok: (u, t) => t && t.side !== u.side && !TYPES[t.type].stunImmune && hexDist([u.col, u.row], [t.col, t.row]) <= 1 },
     giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
@@ -931,6 +993,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    ironwall: { name: 'Iron Shield', text: () => tr('Ranged damage of normal units does nothing to Iron Shield.') },
     bloodrush: { name: 'Berserker', text: () => tr('After killing an enemy, Berserker gains an additional turn. There is no limit to turns he can gain in one round.') },
     ironbond: { name: 'Goldenhammer', text: () => tr('Goldenhammer starts the game with his Iron giant. If Iron giant moves past 3 range of Goldenhammer, it will not move nor attack. If Goldenhammer dies, Iron giant dies too. If Iron giant dies first then it is gone forever.') },
   };
@@ -950,7 +1013,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const masterOf = u => u && TYPES[u.type].tether ? byId(u.owner) : null;
   function makeUnit(type, c, r) {
     const T = TYPES[type], m = center(c, r);
-    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mana: T.mana || 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0, chain: false, undying: 0,
+    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mana: T.mana || 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0, chain: false, undying: 0, stun: false, stunNow: false,
       x: m.x, y: m.y, face: T.side === 'hero' ? Math.PI / 2 : -Math.PI / 2, anim: { walk: null, atk: 0, die: 0 }, flash: 0, dead: false };
   }
   function addUnit(type, c, r) {                     // a hero with a companion brings it along on a free tile next to him
@@ -973,6 +1036,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (!empty) {
       addUnit('goldenhammer', 3, 6);
       addUnit('berserker', 4, 8);
+      addUnit('ironshield', 4, 5);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -986,7 +1050,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       u.mv = TYPES[u.type].mv; u.moved = false; u.acted = false; u.bonus = 0; u.chain = false;
       if (TYPES[u.type].tether) u.rangeUp = 0;
       if (TYPES[u.type].mana) u.mana = Math.min(TYPES[u.type].mana, u.mana + 1);     // +1 mana each turn, up to 4
+      if (u.stun) { u.stun = false; u.stunNow = true; u.mv = 0; u.acted = true; floatText(u.x, headY(u) - 18, '💫 ' + tr('Stunned'), '#ffd060', 22); }   // a stunned unit loses this turn
     }
+    for (const u of living()) if (u.side !== side) u.stunNow = false;
     if (checkEnd()) return;
     if (sideAI(side)) { if (!G.tool) runSideAI(); }
     else { G.sel = (nextReady() || {}).id || null; }
@@ -1079,13 +1145,19 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       const s = { kind: T.shot, x: sx, y: sy, ang: Math.atan2(ey - sy, ex - sx) }; SHOTS.push(s);
       await tween(Math.max(160, d * 0.55), p => { s.x = sx + (ex - sx) * p; s.y = sy + (ey - sy) * p - Math.sin(Math.PI * p) * (T.shot === 'arrow' ? d * 0.08 : 0); });
       SHOTS.splice(SHOTS.indexOf(s), 1);
-      await hurt(t, dmg);
+      if (TYPES[t.type].passive === 'ironwall' && normalUnit(u)) { floatText(t.x, headY(t), '🛡 ' + tr('Blocked'), '#c8d8ff', 22); toast(tr('Ranged damage of normal units does nothing to Iron Shield.')); await sleep(200); }
+      else await hurt(t, dmg);
     } else {
       let hit = false;
       await tween(340, p => { u.anim.atk = p; if (p >= 0.5 && !hit) { hit = true; hurt(t, dmg); } });
       u.anim.atk = 0; await sleep(120);
     }
     while (DYING.size) await sleep(50);
+    if (T.rng === 1 && !t.dead && hasSkill(t, 'hardshield')) {               // Hard Shield: a melee attacker may get stunned
+      const need = SKILLS.hardshield.need(t.lvl), r = d20(), ok = r <= need;
+      floatText(t.x, headY(t) - 22, '🎲 ' + r, ok ? '#ffd060' : '#c8b8a0', 26);
+      toast(tr('Hard Shield: rolled {r} (needs {list}).', { r, list: rollList(need) }) + ' ' + tr(ok ? 'The attacker gets stunned!' : 'No luck.'));
+      if (ok) { stun(u); await sleep(350); return; } }
     if (t.dead && TYPES[u.type].passive === 'bloodrush' && !u.dead) {          // Berserker: a kill gives him a whole new turn
       u.mv = TYPES[u.type].mv; u.moved = false; u.acted = false; floatText(u.x, headY(u) - 18, tr('Extra turn!'), '#ffd060', 24); toast(tr('Berserker killed an enemy: he gains an additional turn.')); await sleep(250); }
     else if (u.chain) {                                                       // Go Berserk: after every attack, roll to attack again
@@ -1095,6 +1167,18 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (ok) u.acted = false; else u.chain = false; await sleep(450); }
     else if (t.dead && u.chain) u.chain = false;
   }
+  const normalUnit = u => !TYPES[u.type].mana && !TYPES[u.type].boss;      // not a hero (and later, not a boss)
+  function stun(x) {                                   // a stunned unit loses its next turn; stunned on its own turn, it also stops now
+    if (TYPES[x.type].stunImmune) { floatText(x.x, headY(x) - 18, tr('immune to stun'), '#c8d8ff', 20); return; }
+    x.stun = true; floatText(x.x, headY(x) - 18, '💫 ' + tr('Stunned'), '#ffd060', 24);
+    if (x.side === G.side) { x.acted = true; x.mv = 0; x.chain = false; } }
+  async function push(u, t, n) {                       // straight away from u, as far as there is room (walls and units stop it)
+    const a = cubeOf(u.col, u.row), b = cubeOf(t.col, t.row), dq = b[0] - a[0], dr = b[1] - a[1]; let q = b[0], r = b[1], path = [];
+    for (let i = 0; i < n; i++) { q += dq; r += dr; const [c, rr] = fromCube(q, r); if (isWall(c, rr) || unitAt(c, rr)) break; path.push([c, rr]); }
+    if (!path.length) { floatText(t.x, headY(t) - 18, tr('No room to push.'), '#c8b8a0', 20); return; }
+    for (const [c, rr] of path) { const s0 = { x: t.x, y: t.y }, e = center(c, rr);
+      await tween(150, p => { t.x = s0.x + (e.x - s0.x) * p; t.y = s0.y + (e.y - s0.y) * p; }); t.col = c; t.row = rr; }
+    const e = center(t.col, t.row); t.x = e.x; t.y = e.y; }
   const DYING = new Set();
   async function hurt(t, dmg) {
     let nh = t.hp - dmg;
@@ -1121,8 +1205,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     u.mana -= cost; if (!S.free) spend(u); G.aim = null;   // Iron giant's range is paid for the giant: it is not his attack
     if (t) faceTo(u, t.x, t.y);
     floatText(u.x, headY(u) - 18, tr(S.name), '#9fd0ff', 22);
-    if (id !== 'berserk') { await tween(380, p => { u.anim.atk = p; }); u.anim.atk = 0; }
+    if (id !== 'berserk' && id !== 'shieldhit') { await tween(380, p => { u.anim.atk = p; }); u.anim.atk = 0; }
     if (id === 'berserk') { u.chain = true; await strike(u, t); ui(); return; }
+    if (id === 'shieldhit') { await strike(u, t); if (!t.dead) await push(u, t, SKILLS.shieldhit.tiles(L)); ui(); return; }
+    if (id === 'stunlock') stun(t);
     if (id === 'repair') { const n = Math.min(SKILLS.repair.amt(L), TYPES[t.type].hp - t.hp); t.hp += n; floatText(t.x, headY(t), '+' + n, '#7fe07a'); }
     if (id === 'crush') { const g = giantOf(u); g.bonus += SKILLS.crush.amt(L); floatText(g.x, headY(g), tr('Crushing Iron: +{n} damage this turn', { n: SKILLS.crush.amt(L) }), '#ffb060', 20); }
     await sleep(200); ui();
@@ -1144,7 +1230,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (G.aim && u) {                                  // a skill waiting for its target
       const S = SKILLS[G.aim];
       if (o && S.ok(u, o)) { act(() => castSkill(u, G.aim, o)); return; }
-      G.aim = null; toast(tr('Nothing to repair there.')); refreshReach(); ui(); return;
+      G.aim = null; toast(tr(S.target === 'enemy' ? 'Out of reach.' : 'Nothing to repair there.')); refreshReach(); ui(); return;
     }
     if (o && o.side === G.side) { select(o); return; }
     if (!u) return;
@@ -1200,12 +1286,16 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const mine = new Map([[key(u.col, u.row), 0]]), q0 = [[u.col, u.row]];
     while (q0.length) { const [c, r] = q0.shift(), d = mine.get(key(c, r)); for (const [nc, nr] of nbrs(c, r)) { const k = key(nc, nr); if (mine.has(k) || isWall(nc, nr)) continue; mine.set(k, d + 1); q0.push([nc, nr]); } }
     const far = f => (mine.has(key(f.col, f.row)) ? mine.get(key(f.col, f.row)) : 999) * 100 + hexDist([u.col, u.row], [f.col, f.row]);
-    const f = foes.slice().sort((a, b) => far(a) - far(b))[0];
+    const hurts = f => !(ranged(u) && normalUnit(u) && TYPES[f.type].passive === 'ironwall');   // archers don't waste arrows on Iron Shield
+    const f = foes.slice().sort((a, b) => (hurts(b) - hurts(a)) || far(a) - far(b))[0];
     if (canAct(u)) {                                   // ranged: only from where it stands; melee: from the nearest tile it can walk to
       let best = null;
       for (const [pos, k, cost] of spots) { if (ranged(u) && cost > 0) continue; if (canHit(u, pos, f) && (!best || cost < best.cost)) best = { k, cost }; }
       if (best) { await walk(u, pathTo(R, best.k));
-        if (hasSkill(u, 'berserk') && u.mana >= SKILLS.berserk.cost(u.lvl)) await castSkill(u, 'berserk', f); else await strike(u, f);
+        if (hasSkill(u, 'berserk') && u.mana >= SKILLS.berserk.cost(u.lvl)) await castSkill(u, 'berserk', f);
+        else if (hasSkill(u, 'stunlock') && u.mana >= SKILLS.stunlock.cost(u.lvl) && TYPES[f.type].atk >= 4 && SKILLS.stunlock.ok(u, f)) await castSkill(u, 'stunlock', f);   // stun the big hitters
+        else if (hasSkill(u, 'shieldhit') && u.mana >= SKILLS.shieldhit.cost(u.lvl)) await castSkill(u, 'shieldhit', f);
+        else await strike(u, f);
         while (u.chain && canAct(u) && !G.over) { const n = enemiesOf(u).filter(e => canHit(u, [u.col, u.row], e))[0]; if (!n) break; await sleep(200); await strike(u, n); }
         return; }
     }
@@ -1351,7 +1441,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const a = x.anim, alpha = a.die ? 1 - Math.max(0, a.die - 0.6) / 0.4 : 1;
     const off = TYPES[x.type].tether && !a.die && !tetherOk(x);           // the giant out of range: switched off like a robot with no signal
     if (off) ctx.filter = 'grayscale(1) brightness(0.55)';
-    ctx.globalAlpha = alpha; drawMesh(ctx, meshOf(x.type), bx, by, x.face, t, x.flash, 0, a); ctx.globalAlpha = 1; ctx.filter = 'none';
+    ctx.globalAlpha = alpha; drawMesh(ctx, meshOf(x.type), bx, by, x.face, t, x.flash, x.stun || x.stunNow ? 1 : 0, a); ctx.globalAlpha = 1; ctx.filter = 'none';
     if (off) { ctx.font = 'bold 15px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.75)'; const ty = by - meshOf(x.type).hMax * K * CE - 30;
       ctx.fillRect(bx - 26, ty - 14, 52, 19); ctx.fillStyle = '#ff9a7a'; ctx.fillText('📶✕ ' + tr('OFF'), bx, ty); }
     if (a.die) return;
@@ -1393,6 +1483,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         h += `<div class="${ok ? 'state' : 'warn'}">${tr('Distance to Goldenhammer')}: <b>${d}</b> / ${tetherLimit(u)}${ok ? '' : ' — ' + tr('switched off: too far, it cannot move or attack')}</div>`;
         if (rangeCost(u) !== undefined && !u.rangeUp) h += `<div class="state">${tr("The 4th tile costs Goldenhammer {c} mana this turn (paid automatically when the giant enters, stays on or comes back from it).", { c: rangeCost(u) })}</div>`; } }
     if (mine) { h += `<div class="state">${isDone(u) ? tr('Done') : `${tr('Moves left')}: <b>${canMove(u) ? u.mv : 0}</b> · ${tr(canAct(u) ? 'Attack ready' : 'Done')}`}</div>`; }
+    if (u.stun || u.stunNow) h += `<div class="warn">💫 ${tr(u.stunNow ? 'Stunned: it loses this turn.' : 'Stunned: it loses its next turn.')}</div>`;
     if (u.chain) h += `<div class="state" style="color:#ffd060">🪓 ${tr('Go Berserk: attack again!')}</div>`;
     if (riseBonus(u)) h += `<div class="state" style="color:#ffb060">${tr('Rise')}: +${riseBonus(u)} ${tr('Damage').toLowerCase()}</div>`;
     if (u.undying >= G.round) h += `<div class="state" style="color:#ffd060">${tr('Can not be killed until the end of round {n}.', { n: u.undying })}</div>`;
@@ -1484,7 +1575,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   // ---------- go ----------
   resize(); newRoom(false); fit(); tools(); ui();
   const loop = now => { render(now); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-  window.__dr = { G: () => G, clickTile, endSide, useSkillButton, select, hurt, unitAt, byId, center, OX: () => OX, OY: () => OY, z: () => z, off, view: (nz, cx, cy) => { z = nz; off.x = W / 2 - (cx + OX) * z; off.y = H / 2 - (cy + OY) * z; } };
+  window.__dr = { G: () => G, clickTile, endSide, useSkillButton, select, hurt, strike, castSkill, unitAt, byId, center, OX: () => OX, OY: () => OY, z: () => z, off, view: (nz, cx, cy) => { z = nz; off.x = W / 2 - (cx + OX) * z; off.y = H / 2 - (cy + OY) * z; } };
 })();
 </script>
 </body>
