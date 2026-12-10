@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.26-preview</div>
+<div id="ver">MY Dungeon Run v0.27-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -856,6 +856,17 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     "Using this skill will put you into concetrating state which will last for the turn you're using this. The turn after you will heal an ally or yourself for {n}. This skill can't be used if you move.": 'Bu beceri seni kullandığın tur boyunca süren odaklanma durumuna sokar. Sonraki turunda bir müttefiki veya kendini {n} iyileştirirsin. Hareket ettiysen kullanılamaz.',
     'Heals every single party member and their living minions for {n} health. There is no range restriction.': 'Her parti üyesini ve yaşayan yardımcılarını {n} can iyileştirir. Menzil sınırı yoktur.',
     'Concentrating: heals {a} for {n} at the start of her next turn.': 'Odaklanıyor: sonraki turunun başında {a} için {n} iyileştirir.', 'The focused heal is lost: the target is gone.': 'Odaklı şifa boşa gitti: hedef yok.',
+    'Mystic': 'Mistik', 'Mind Control': 'Zihin Ele Geçirme', 'Sleep Time': 'Uyku Vakti', "You're Hurt, Get Out": 'Yaralandın Çık', 'Paralyzed': 'Felç', 'Sleeping': 'Uyuyor',
+    'Your Mind Is Dulled! [R]: she blinds a target she has made a mind link with. The blinded target rolls a 10D every turn to be able to play its move. On 1,2,3,4,5,6 it can use its move as it wishes, otherwise it can not.': 'Zihnin Körelmiş! [R]: Zihin bağı kurduğu bir hedefi kör eder. Körleşmiş hedef her tur hamlesini oynayabilmek için 10D zar atar. 1,2,3,4,5,6 gelirse dilediği şekilde hamlesini kullanabilir yoksa hamlesini kullanamaz.',
+    '(Her basic action makes the mind link: click an enemy within 5 range. She deals no damage.)': '(Normal hamlesi zihin bağı kurar: 5 menzildeki bir düşmana tıkla. Hasar vermez.)',
+    'She plays the move of the target she has a mind link with instead of it; when its move ends the target becomes paralyzed. Roll 10D for the success of this skill: {list} is a success. If it fails you only pay the cost.': 'Zihin bağı kurduğu hedef yerine hamle oynayıp, hamlesi bitince hedef felç olur. Bu yeteneğin başarı şansı için 10D zar at. {list} gelirse başarılı. Başarısız olursa bedeli ödediğinle kalırsın.',
+    'Puts to sleep a target she has a mind link with. Only one target can be asleep at a time: when she puts a second target to sleep, the first one wakes up. Roll 10D for the success of this skill: {list} is a success. If it fails you only pay the cost.': 'Zihin bağı kurduğu bir hedefi uyutur. Aynı anda en fazla bir hedef uykuda olabilir. İkinci bir hedefi uyuttuğun zaman ilk uyuttuğun hedef uyanır. Bu yeteneğin başarı şansı için 10D zar at. {list} gelirse başarılı. Başarısız olursa bedeli ödediğinle kalırsın.',
+    'Makes a target she has a mind link with believe it is hurt, and it spends its moves to run out of the mission area until it gets away. Only for normal and big units. Can be used only once per mission. Roll 10D for the success of this skill: {list} is a success. If it fails you only pay the cost.': 'Zihin bağı kurduğu bir hedefin kendisini yaralı zannetmesine yol açar ve bu hedef kaçana kadar kendi hamlesini görev sahasından kaçmak için harcar. Sadece normal ve iri birimlere uygulanabilir. Görev boyunca sadece 1 kere kullanılabilir. Bu yeteneğin başarı şansı için 10D zar at. {list} gelirse başarılı. Başarısız olursa bedeli ödediğinle kalırsın.',
+    'Success!': 'Başarılı!', 'It failed, only the cost is paid.': 'Başarısız, sadece bedel ödendi.', 'Wakes up': 'Uyanıyor', 'Running away!': 'Kaçıyor!', 'It got away!': 'Kaçtı!',
+    'Blind: it can act': 'Kör: hamle yapabilir', 'Blind: it loses its move': 'Kör: hamlesini kaybeder', 'Already linked.': 'Zaten bağlı.', 'Mind link: blinded': 'Zihin bağı: kör',
+    'Mind Control: play its move now. It is paralyzed afterwards.': 'Zihin Ele Geçirme: şimdi onun hamlesini oyna. Sonra felç olur.',
+    'Mind link: blind. It rolls a 10D each turn, 1-6 to act.': 'Zihin bağı: kör. Her tur 10D atar, 1-6 gelirse hamle yapar.',
+    'Sleeping: it loses its turns until she puts another one to sleep.': 'Uyuyor: o başka birini uyutana kadar turlarını kaybeder.', 'Running away to the edge of the room.': 'Odanın kenarına kaçıyor.',
     'Master Mage': 'Usta Büyücü', 'Ice Attack': 'Buz Saldırısı', 'Fire Bolt': 'Ateş Oku', 'Electric Current': 'Elektrik Akımı', 'Wet': 'Islak', 'Burning': 'Yanıyor',
     'His basic attack leaves the wet effect on the target. This effect stays on that target for the whole mission.': 'Düz saldırısı hedefe ıslaklık etkisi bırakır. Bu etki görev boyunca o hedefte kalır.',
     '1 damage + freezes the target. The target stays frozen for 2 turns.': '1 hasar + hedefi dondurur. Hedef 2 turluğuna donmuş olarak kalır.',
@@ -1655,6 +1666,38 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  function buildMystic(team) {                // Mystic: floating blue-skinned elf, silver blindfold, white hair up in a tall tail falling to teal, bronze top, purple sleeves and collar wings, long dark gown
+    const m = { v: [], f: [] }, SKIN = [112, 138, 210], DSKIN = [86, 106, 176], PURP = [88, 50, 134], DPURP = [52, 30, 82], GREY = [70, 66, 74], BRONZE = [150, 128, 88], SIL = [196, 200, 206], GEM = [40, 190, 160];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    part(m, boxG(1.2, 4.2, 1.0, 2.6, 2.4), GREY, { p: [0, 1.4, -0.2] });                                  // the gown narrows to a point: she floats
+    part(m, boxG(3.1, 3.4, 2.4, 0.85, 0.85), DPURP, { p: [0, 5.6, -0.1] });
+    for (const sx of [-1, 1]) part(m, boxG(0.9, 6.2, 0.3, 0.6), PURP, { r: [0, 0, sx * 0.08], p: [sx * 0.9, 2.8, 1.1], bias: 1 });   // purple front panels over a bare-legged slit
+    part(m, boxG(0.8, 5.0, 0.3, 0.6), SKIN, { r: [0.1, 0, 0], p: [0.0, 3.6, 1.0], bias: 1 });
+    part(m, boxG(2.4, 1.8, 1.6, 0.9, 0.95), SKIN, { p: [0, 8.8, 0] });                                    // bare blue waist
+    seg([0.6, 8.6, 0.85], [0.2, 2.6, 1.3], 0.4, BRONZE, 0.25);                                             // braided belt hanging down
+    part(m, boxG(2.9, 0.6, 1.9), BRONZE, { p: [0, 8.6, 0] });
+    part(m, boxG(2.7, 2.2, 1.8, 1.1, 1.0), SKIN, { p: [0, 10.4, 0] });
+    for (const sx of [-1, 1]) part(m, boxG(1.3, 1.1, 0.5), BRONZE, { p: [sx * 0.7, 10.9, 0.85], bias: 1 });   // bronze top
+    for (const sx of [-1, 1]) { part(m, boxG(1.4, 1.0, 1.6, 0.8, 0.9), SIL, { p: [sx * 1.7, 11.8, 0] });  // silver shoulder bands
+      seg([sx * 1.3, 12.6, -0.6], [sx * 2.6, 15.0, -1.1], 0.9, PURP, 0.2); }                              // pointed purple collar wings
+    for (const sx of [-1, 1]) { const sh = [sx * 1.8, 12.0, 0], el = [sx * 3.2, 10.2, 0.4], hd = [sx * 4.1, 9.2, 1.4];   // arms held out, open clawed hands
+      seg(sh, el, 0.9, PURP); part(m, boxG(1.4, 1.4, 1.4, 1.1, 1.1), PURP, { p: add(el, [0, -0.7, 0]) });   // puffed sleeves
+      seg(el, hd, 0.55, SKIN); for (const k of [-1, 0, 1]) seg(hd, add(hd, [sx * 0.5, -0.6 + k * 0.1, 0.4 + k * 0.3]), 0.15, DSKIN); }
+    part(m, boxG(0.7, 0.8, 0.7), SKIN, { p: [0, 12.2, 0] });
+    part(m, boxG(1.3, 1.7, 1.45, 0.85, 0.9), SKIN, { p: [0, 12.8, 0.05] });                                // face
+    part(m, boxG(1.5, 0.5, 1.6), SIL, { p: [0, 13.55, 0.05] });                                            // silver blindfold
+    part(m, boxG(0.3, 0.3, 0.2), GEM, { p: [0, 13.4, 0.9], bias: 2 });
+    for (const sx of [-1, 1]) { seg([sx * 0.62, 13.6, 0], [sx * 1.5, 14.6, -0.3], 0.24, SKIN, 0.3); part(m, boxG(0.2, 0.6, 0.2), GEM, { p: [sx * 0.7, 12.5, 0.1] }); }   // elf ears and green earrings
+    part(m, boxG(1.45, 0.9, 1.5, 0.85, 0.85), [226, 226, 230], { p: [0, 14.0, -0.1] });                   // white hair, tied up high
+    part(m, boxG(0.7, 1.6, 0.7, 0.8, 0.8), [226, 226, 230], { p: [0, 14.8, -0.3] });
+    const HC = t => [226 - 150 * t, 226 - 20 * t, 230 - 20 * t];                                          // the long tail fades from white to teal
+    let prev = [0, 16.3, -0.6];
+    for (let i = 1; i <= 7; i++) { const t = i / 7, pt = [0, 16.3 - 15.0 * t + 3.2 * Math.sin(t * Math.PI) * 0.3, -0.6 - 2.6 * Math.sin(t * Math.PI * 0.8)];
+      seg(prev, pt, 1.0 + 0.5 * t, HC(t), 0.5); prev = pt; }
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1677,6 +1720,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     aymola:       { name: 'Aymola', side: 'hero', hp: 25, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, moveShoot: true, build: buildAymola, shot: 'arrow', skills: ['glacial', 'icelock', 'frozenbird'], passive: 'moveshot', companion: 'frozenbird' },
     buried:       { name: 'Buried Sword', side: 'hero', hp: 30, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildBuriedSword, skills: ['selfkill', 'buriedstrike', 'strongrise', 'comeback'], passive: 'suicide' },
     mastermage:   { name: 'Master Mage', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildMasterMage, shot: 'water', skills: ['iceattack', 'firebolt', 'zap'], passive: 'wetter' },
+    mystic:       { name: 'Mystic', side: 'hero', hp: 20, atk: 0, mv: 2, rng: 5, mana: MANA_MAX, build: buildMystic, skills: ['mindctrl', 'sleeptime', 'getout'], passive: 'mindlink' },
     frozenbird:   { name: 'Frozen bird', side: 'hero', hp: 5, atk: 0, mv: 4, rng: 1, noAttack: true, light: 1, build: buildFrozenBird, spawnOnly: true },   // light: lights its tile and 1 around (for fog of war later)
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', undead: true, hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
@@ -1817,6 +1861,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     heaven: { name: 'Heaven For Everyone', cost: () => 4, amt: () => 1, target: 'none',
       text: l => tr('Heals every single party member and their living minions for {n} health. There is no range restriction.', { n: SKILLS.heaven.amt(l) }),
       ok: u => living().some(a => a.side === u.side && a.hp < TYPES[a.type].hp) },
+    mindctrl: { name: 'Mind Control', cost: () => 3, need: () => 6, target: 'enemy',
+      text: l => tr('She plays the move of the target she has a mind link with instead of it; when its move ends the target becomes paralyzed. Roll 10D for the success of this skill: {list} is a success. If it fails you only pay the cost.', { list: rollList(SKILLS.mindctrl.need(l)) }),
+      ok: (u, t) => t && t.side !== u.side && t.linkBy === u.id },
+    sleeptime: { name: 'Sleep Time', cost: () => 4, need: () => 6, target: 'enemy',
+      text: l => tr('Puts to sleep a target she has a mind link with. Only one target can be asleep at a time: when she puts a second target to sleep, the first one wakes up. Roll 10D for the success of this skill: {list} is a success. If it fails you only pay the cost.', { list: rollList(SKILLS.sleeptime.need(l)) }),
+      ok: (u, t) => t && t.side !== u.side && t.linkBy === u.id && !t.sleep },
+    getout: { name: "You're Hurt, Get Out", cost: () => 4, need: () => 6, target: 'enemy',
+      text: l => tr('Makes a target she has a mind link with believe it is hurt, and it spends its moves to run out of the mission area until it gets away. Only for normal and big units. Can be used only once per mission. Roll 10D for the success of this skill: {list} is a success. If it fails you only pay the cost.', { list: rollList(SKILLS.getout.need(l)) }),
+      ok: (u, t) => t && t.side !== u.side && t.linkBy === u.id && normalUnit(t) && !t.fleeing && !u.getoutUsed },
     iceattack: { name: 'Ice Attack', cost: () => 3, amt: () => 1, turns: () => 2, target: 'enemy',
       text: () => tr('1 damage + freezes the target. The target stays frozen for 2 turns.'),
       ok: (u, t) => t && t.side !== u.side && canHit(u, [u.col, u.row], t) },
@@ -1849,6 +1902,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    mindlink: { name: 'Mystic', text: () => tr('Your Mind Is Dulled! [R]: she blinds a target she has made a mind link with. The blinded target rolls a 10D every turn to be able to play its move. On 1,2,3,4,5,6 it can use its move as it wishes, otherwise it can not.') + ' ' + tr('(Her basic action makes the mind link: click an enemy within 5 range. She deals no damage.)') },
     wetter: { name: 'Master Mage', text: () => tr('His basic attack leaves the wet effect on the target. This effect stays on that target for the whole mission.') },
     suicide: { name: 'Buried Sword', text: () => tr('He can kill himself if he wants.') + ' ' + tr('(Kill Himself button: free, it does not use his action.)') },
     moveshot: { name: 'Aymola', text: () => tr('She can use her basic attack after her move.') },
@@ -1925,6 +1979,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('aymola', 3, 8);
       addUnit('buried', 4, 3);
       addUnit('mastermage', 1, 5);
+      addUnit('mystic', 1, 8);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -1932,6 +1987,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
 
   // ---------- turns: a side moves every unit it has (any order), then the other side ----------
   function startSide(side) {
+    for (const x of G.units.filter(x => x.ctrlBy)) releaseCtrl(x);
     G.side = side; if (side === 'hero') G.round++; G.turn = (G.turn || 0) + 1;
     G.aim = null; G.sel = null;
     for (const u of living()) if (u.side === side) {
@@ -1940,7 +1996,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (TYPES[u.type].mana) u.mana = Math.min(TYPES[u.type].mana, u.mana + 1);     // +1 mana each turn, up to 4
       if (u.stun) { u.stun = false; u.stunNow = true; u.mv = 0; u.acted = true; floatText(u.x, headY(u) - 18, '💫 ' + tr('Stunned'), '#ffd060', 22); }   // a stunned unit loses this turn
     }
-    for (const u of living()) { if (u.side !== side) u.stunNow = false; if (u.side === side) u.fast = 0; }
+    for (const u of living()) { if (u.side !== side) { u.stunNow = false; if (!u.stun) u.para = false; } if (u.side === side) u.fast = 0; }
+    for (const u of living()) if (u.side === side && !u.stunNow) {                 // Mystic: sleeping, blinded and fleeing units
+      if (u.sleep) { u.acted = true; u.mv = 0; floatText(u.x, headY(u) - 18, 'Zzz ' + tr('Sleeping'), '#c8d0e8', 20); continue; }
+      if (u.fleeing) { u.acted = true; u.mv = 0; continue; }
+      if (u.linkBy && byId(u.linkBy)) { const r = 1 + Math.floor(Math.random() * 10), ok = r <= 6;
+        floatText(u.x, headY(u) - 22, '🎲 ' + r + ' ' + tr(ok ? 'Blind: it can act' : 'Blind: it loses its move'), ok ? '#c8b8a0' : '#d090ff', 18); if (!ok) { u.acted = true; u.mv = 0; } } }
+    if (living().some(u => u.side === side && u.fleeing)) G.fleeP = fleeAll(side);
     for (const u of living()) if (u.side === side && u.slowNext) { u.slowNext = false; u.mv = Math.max(0, u.mv - 1); floatText(u.x, headY(u) - 40, '❄ ' + tr('Glacial Arrow') + ': -1 ' + tr('Move').toLowerCase(), '#9fe0ff', 18); }
     for (const u of living()) if (u.side === side) { u.rooted = (u.rootLeft || 0) > 0; if (u.rooted) { u.rootLeft--; floatText(u.x, headY(u) - 40, tr('Rooted'), '#e070ff', 18); } }   // Curse of Order
     for (const b of living().filter(x => x.side === side && x.type === 'bard')) bardAuras(b);
@@ -1951,13 +2013,14 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       const f = l.focus, t = byId(f.t); l.focus = null; if (t && t.side === l.side) healBy(l, t, f.amt); else toast(tr('The focused heal is lost: the target is gone.')); }
     if (checkEnd()) return;
     if (sideAI(side)) { if (!G.tool) runSideAI(); }
+    else if (G.fleeP) { const fp = G.fleeP; G.fleeP = null; G.busy = true; fp.then(() => { G.busy = false; refreshReach(); ui(); }); }
     else { G.sel = (nextReady() || {}).id || null; }
     refreshReach(); ui();
   }
   function endSide() { if (G.busy || G.over) return; startSide(G.side === 'hero' ? 'monster' : 'hero'); }
   function checkEnd() {
     if (G.over) return true;
-    const h = living().some(u => u.side === 'hero'), m = living().some(u => u.side === 'monster');
+    const h = living().some(u => (u.origSide || u.side) === 'hero'), m = living().some(u => (u.origSide || u.side) === 'monster');
     if (G.units.length && h && !m) { G.over = 'win'; showBanner(tr('Room cleared!')); return true; }
     if (G.units.length && !h && m) { G.over = 'lose'; showBanner(tr('The heroes have fallen…')); return true; }
     return false;
@@ -2200,10 +2263,29 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const [c, r] = illusionSpot(t), k = illusionType(t.type), x = makeUnit(k, c, r); x.madeBy = u.id; x.face = t.face; x.acted = true; x.mv = 0;
     if (t.glowAtk) x.glowAtk = t.glowAtk;
     G.units.push(x); BURSTS.push({ x: x.x, y: x.y, t0: performance.now(), blue: true }); await sleep(300); }
+  function releaseCtrl(x) {                          // Mind Control: back to its own side, then paralyzed
+    x.side = x.origSide; x.origSide = null; x.ctrlBy = null; x.acted = true; x.mv = 0; if (x.dead) return;
+    if (!TYPES[x.type].stunImmune) { x.stun = true; x.para = true; floatText(x.x, headY(x) - 18, '⚡ ' + tr('Paralyzed'), '#ffe060', 22); } }
+  async function fleeAll(side) {                     // You're Hurt, Get Out: run for the edge of the room; on the edge it gets away
+    await sleep(200);
+    for (const u of living().filter(u => u.side === side && u.fleeing)) {
+      const edge = ([c, r]) => c <= 1 || r <= 1 || c >= COLS - 2 || r >= ROWS - 2;
+      if (!edge([u.col, u.row])) { const D = new Map(), q = []; for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (!isWall(c, r) && edge([c, r])) { D.set(key(c, r), 0); q.push([c, r]); }
+        while (q.length) { const [c, r] = q.shift(), d = D.get(key(c, r)); for (const [nc, nr] of nbrs(c, r)) { const k = key(nc, nr); if (D.has(k) || isWall(nc, nr)) continue; D.set(k, d + 1); q.push([nc, nr]); } }
+        const Rm = reach(u, TYPES[u.type].mv); let best = null;
+        for (const [k, v] of Rm) { if (v.noStop) continue; const sc = (D.has(k) ? D.get(k) : 99) * 10 + v.cost * 0.1; if (!best || sc < best.sc) best = { sc, k }; }
+        floatText(u.x, headY(u) - 18, '😱 ' + tr('Running away!'), '#ffd0a0', 20);
+        if (best && best.k !== key(u.col, u.row)) await walk(u, pathTo(Rm, best.k)); u.acted = true; u.mv = 0; }
+      if (!u.dead && edge([u.col, u.row])) { floatText(u.x, headY(u) - 18, tr('It got away!'), '#ffd0a0', 22); u.fled = true; await kill(u); } }
+    checkEnd(); ui(); }
   async function burnTick(side) {                     // Fire Bolt: every burning stack does 1 at the start of the unit's side's turn, for 2 turns
     for (const u of living().filter(u => u.side === side && (u.burns || []).length)) { const n = u.burns.length; u.burns = u.burns.map(l => l - 1).filter(l => l > 0);
       floatText(u.x, headY(u) - 40, '🔥 ' + tr('Burning'), '#ffa040', 18); await hurt(u, n, byId(u.burnBy)); }
     while (DYING.size) await sleep(50); checkEnd(); ui(); }
+  async function linkShot(u, t) {                     // Mystic's basic action: the mind link (blinds the target)
+    if (t.linkBy === u.id) { toast(tr('Already linked.')); return; }
+    spend(u); faceTo(u, t.x, t.y); await tween(260, p => { u.anim.atk = p; }); u.anim.atk = 0; t.linkBy = u.id; t.linkT0 = performance.now();
+    BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), dark: true }); floatText(t.x, headY(t) - 18, '👁 ' + tr('Mind link: blinded'), '#d090ff', 20); await sleep(300); ui(); }
   async function bolt(u, t, kind) {                   // a spell flying from the caster to the target
     faceTo(u, t.x, t.y); await tween(240, p => { u.anim.atk = p; }); u.anim.atk = 0;
     const sx = u.x, sy = u.y - 50, ex = t.x, ey = t.y - 40, sh = { kind, x: sx, y: sy, ang: Math.atan2(ey - sy, ex - sx) }; SHOTS.push(sh);
@@ -2265,6 +2347,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (g) { toast(tr('Iron giant falls with its master.')); DYING.add(g); all.push(tween(900, p => { g.anim.die = p; }).then(() => { g.dead = true; DYING.delete(g); })); }
     if (m) { m.giantLost = true; toast(tr('Iron giant is gone forever.')); }   // remembered for the town: no giant next time
     await Promise.all(all); t.dead = true; DYING.delete(t);
+    if (TYPES[t.type].passive === 'mindlink') for (const x of G.units) if (x.linkBy === t.id) { x.linkBy = null; x.sleep = false; }   // her links and her sleep end with her
   }
   async function castSkill(u, id, t, amt) {
     const S = SKILLS[id], L = u.lvl, cost = S.orbs ? 0 : amt || (S.costNow ? S.costNow(u) : S.cost(L));
@@ -2303,6 +2386,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       BURSTS.push({ x: e.x, y: e.y, t0: performance.now(), dark: true }); await sleep(300); ui(); return; }
     if (id === 'curse') { await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), dark: true });
       await hurt(t, SKILLS.curse.amt(L), u); while (DYING.size) await sleep(50); if (!t.dead) { t.rootLeft = SKILLS.curse.turns(L); t.rootMax = t.rootLeft; t.rootTex = 'rooted'; t.rooted = false; floatText(t.x, headY(t) - 18, tr('Rooted'), '#e070ff', 22); } ui(); return; }
+    if (id === 'mindctrl' || id === 'sleeptime' || id === 'getout') {
+      const r = 1 + Math.floor(Math.random() * 10), ok = r <= S.need(L); BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), dark: true });
+      floatText(t.x, headY(t) - 22, '🎲 ' + r, ok ? '#e0a0ff' : '#c8b8a0', 26); toast(tr(S.name) + ': ' + tr('Rolled {r} (needs {list}).', { r, list: rollList(S.need(L)) }) + ' ' + tr(ok ? 'Success!' : 'It failed, only the cost is paid.'));
+      await sleep(350); if (!ok) { ui(); return; }
+      if (id === 'sleeptime') { for (const x of G.units) if (x.sleep && x.sleepBy === u.id) { x.sleep = false; floatText(x.x, headY(x) - 18, tr('Wakes up'), '#c8d0e8', 18); } t.sleep = true; t.sleepBy = u.id; }
+      if (id === 'getout') { t.fleeing = true; u.getoutUsed = true; floatText(t.x, headY(t) - 18, '😱 ' + tr("You're Hurt, Get Out"), '#ffd0a0', 20); }
+      if (id === 'mindctrl') { t.origSide = t.side; t.side = u.side; t.ctrlBy = u.id; t.mv = TYPES[t.type].mv; t.moved = false; t.acted = false; t.stunNow = false; t.sleep = false;
+        floatText(t.x, headY(t) - 18, '🌀 ' + tr('Mind Control'), '#e0a0ff', 22); if (!sideAI(u.side)) { G.sel = t.id; toast(tr('Mind Control: play its move now. It is paralyzed afterwards.')); } }
+      ui(); return; }
     if (id === 'iceattack') { await bolt(u, t, 'ice'); BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), blue: true }); await hurt(t, SKILLS.iceattack.amt(L), u); while (DYING.size) await sleep(50);
       if (!t.dead) { t.rootLeft = SKILLS.iceattack.turns(L); t.rootMax = t.rootLeft; t.rootTex = 'frozen'; t.rooted = false; floatText(t.x, headY(t) - 18, '❄ ' + tr('Frozen'), '#9fe0ff', 22); } ui(); return; }
     if (id === 'firebolt') { await bolt(u, t, 'fire'); const S2 = SKILLS.firebolt, hot = (t.burns || []).length > 0;
@@ -2371,6 +2463,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (o && o.side !== u.side) {
       if (TYPES[u.type].healer === true) { toast(tr("Healer can't attack: her basic action heals allies.")); return; }
       if (TYPES[u.type].noAttack) { toast(tr('The frozen bird can not attack.')); return; }
+      if (TYPES[u.type].passive === 'mindlink') { if (!canAct(u)) { toast(tr('Already acted this turn.')); return; } if (!canHit(u, [u.col, u.row], o)) { toast(tr('Out of reach.')); return; } if (o.linkBy === u.id) { toast(tr('Already linked.')); return; } act(() => linkShot(u, o)); return; }
       if (!canAct(u)) { toast(tr(shootOnly(u) && u.moved && !u.acted ? 'Ranged units cannot attack after moving.' : 'Already acted this turn.')); return; }
       if (canHit(u, [u.col, u.row], o)) { act(() => strike(u, o)); return; }
       if (ranged(u)) { toast(tr(hexDist([u.col, u.row], [o.col, o.row]) <= TYPES[u.type].rng ? 'No line of sight.' : 'Out of reach.')); return; }
@@ -2400,6 +2493,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const side = G.side; G.busy = true; ui();
     try {
       await sleep(300);
+      if (G.fleeP) { const fp = G.fleeP; G.fleeP = null; await fp; }
       const order = living().filter(u => u.side === side).sort((a, b) => (TYPES[a.type].companion ? -1 : 0) - (TYPES[b.type].companion ? -1 : 0) || a.id - b.id);
       for (const u of order) {
         if (u.dead || G.over || G.tool) continue;
@@ -2412,6 +2506,19 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     await sleep(250);
     if (!G.over && G.side === side && !G.tool) startSide(side === 'hero' ? 'monster' : 'hero'); else ui();
   }
+  async function mysticAI(u, foes) {                  // Mystic: send the big ones away or to sleep, turn one on its friends, link new ones; keep out of reach
+    const big = (a, b) => TYPES[b.type].atk - TYPES[a.type].atk, linked = foes.filter(e => e.linkBy === u.id);
+    if (canAct(u) && !u.moved) {
+      if (u.mana >= 4 && hasSkill(u, 'getout')) { const t = linked.filter(e => SKILLS.getout.ok(u, e) && TYPES[e.type].atk >= 4).sort(big)[0]; if (t) { await castSkill(u, 'getout', t); return; } }
+      if (u.mana >= 4 && hasSkill(u, 'sleeptime') && !G.units.some(x => x.sleep && x.sleepBy === u.id && !x.dead)) { const t = linked.filter(e => SKILLS.sleeptime.ok(u, e)).sort(big)[0]; if (t) { await castSkill(u, 'sleeptime', t); return; } }
+      if (u.mana >= 3 && hasSkill(u, 'mindctrl')) { const t = linked.filter(e => SKILLS.mindctrl.ok(u, e) && !e.sleep && foes.some(o => o !== e && hexDist([o.col, o.row], [e.col, e.row]) <= TYPES[e.type].mv + TYPES[e.type].rng)).sort(big)[0];
+        if (t) { await castSkill(u, 'mindctrl', t); if (t.ctrlBy === u.id && !t.dead) { G.sel = t.id; for (let k = 0; k < 6 && !t.dead && !isDone(t); k++) { const b = [t.col, t.row, t.mv, t.acted].join(); await aiMoves(t); if ([t.col, t.row, t.mv, t.acted].join() === b) break; } G.sel = u.id; } return; } }
+      const n = foes.filter(e => !e.linkBy && canHit(u, [u.col, u.row], e)).sort(big)[0]; if (n) { await linkShot(u, n); return; } }
+    if (!canMove(u)) return;
+    const R = reach(u); let best = null;                 // stay about 4 tiles from the nearest enemy, near an unlinked one
+    for (const [k, v] of R) { if (v.noStop) continue; const p = unkey(k), fd = Math.min(...foes.map(e => hexDist(p, [e.col, e.row]))), un = foes.filter(e => !e.linkBy).map(e => hexDist(p, [e.col, e.row])), ud = un.length ? Math.min(...un) : 0;
+      const sc = Math.abs(fd - 4) * 4 + Math.max(0, ud - 5) * 6 + v.cost * 0.1; if (!best || sc < best.sc) best = { sc, k }; }
+    if (best && best.k !== key(u.col, u.row)) await walk(u, pathTo(R, best.k)); }
   async function healerAI(u, foes) {                   // heal the most hurt friend; spend + for free; else get near the hurt and keep off the enemy
     const miss = a => TYPES[a.type].hp - a.hp, friends = living().filter(a => a.side === u.side && !TYPES[a.type].illusion);
     if (hasSkill(u, 'backheal') && (u.plus || 0) > 0) { const per = SKILLS.backheal.per(u.lvl), w = friends.filter(a => SKILLS.backheal.ok(u, a) && miss(a) >= 3).sort((a, b) => miss(b) - miss(a))[0];
@@ -2477,6 +2584,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       for (const [k, v] of R) { if (v.noStop) continue; const p = unkey(k), fd = Math.min(6, ...foes.map(e => hexDist(p, [e.col, e.row]))), sc = (o ? Math.abs(hexDist(p, [o.col, o.row]) - 1) * 10 : 0) - fd * 3 + v.cost * 0.1;
         if (!best || sc < best.sc) best = { sc, k }; }
       if (best && best.k !== key(u.col, u.row)) await walk(u, pathTo(R, best.k)); return; }
+    if (T.passive === 'mindlink') { await mysticAI(u, foes); return; }
     if (hasSkill(u, 'zap') && canAct(u) && !u.moved && u.mana >= 3) {   // Master Mage: shock the wet, burn the burning, finish the weak; full mana starts a fire on the strongest
       const inR = foes.filter(e => canHit(u, [u.col, u.row], e)), big = (a, b) => TYPES[b.type].atk - TYPES[a.type].atk;
       const w = inR.filter(e => e.wet && !e.stun && !TYPES[e.type].stunImmune).sort(big)[0]; if (w) { await castSkill(u, 'zap', w); return; }
@@ -2685,7 +2793,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     items.sort((a, b) => a.y - b.y);
     for (const it of items) { if (it.wall) { drawWall(ctx, ...it.wall); continue; } drawUnit(it.u, t, it.u === u); }
     for (const s of SHOTS) drawShot(s);
-    drawZaps();
+    drawZaps(); drawLinks(t);
     for (const l of TLABELS.splice(0)) drawTLabel(l);
     for (let i = HEALFX.length - 1; i >= 0; i--) { const f = HEALFX[i], a = (performance.now() - f.t0) / 1100; if (a >= 1) { HEALFX.splice(i, 1); continue; }   // the golden healing circle with rising light
       const m = center(f.c, f.r), x = m.x + OX, y = m.y + OY, k = 1 - a; hexFill(ctx, f.c, f.r, `rgba(255,225,90,${0.32 * k})`, `rgba(255,240,150,${0.95 * k})`, 3);
@@ -2744,11 +2852,36 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (front) for (let i = 0; i < 4 + burn; i++) { const a = (t * 0.8 + hash(i, 18)) % 1, px = bx + (hash(i, 19) - 0.5) * U + Math.sin(t * 3 + i) * 5, py = by - H * 0.2 - a * H * 0.9;
         ctx.fillStyle = `rgba(255,${180 + 60 * hash(i, 20) | 0},80,${1 - a})`; ctx.beginPath(); ctx.arc(px, py, 1.8, 0, 7); ctx.fill(); }
       ctx.restore(); }
-    if (st && front) { const cy = by - H - 18;                                          // stunned: stars circling over the head
+    if (x.linkBy && byId(x.linkBy) && front) { const cy = by - H * 0.88;          // blinded by the mind link: a purple mist swirling round the eyes
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 14; i++) { const a = t * 2.2 + i * 0.449, px = bx + Math.cos(a) * 15, py = cy + Math.sin(a) * 5 + Math.sin(t * 3 + i) * 1.5, r = 2.6 + 1.6 * Math.sin(i * 1.3 + t * 4);
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r * 2.2); g.addColorStop(0, 'rgba(230,160,255,0.95)'); g.addColorStop(1, 'rgba(120,40,200,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r * 2.2, 0, 7); ctx.fill(); }
+      ctx.restore(); }
+    if (x.sleep && front) for (let i = 0; i < 3; i++) {                              // asleep: Z z z drifting up
+      const a = (t * 0.45 + i / 3) % 1, px = bx + 10 + a * 22 + Math.sin(t * 2 + i) * 3, py = by - H - 6 - a * 34;
+      ctx.font = `bold ${11 + a * 10 | 0}px Georgia`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = `rgba(20,20,40,${0.8 * Math.sin(a * Math.PI)})`; ctx.strokeText('Z', px, py);
+      ctx.fillStyle = `rgba(215,225,255,${Math.sin(a * Math.PI)})`; ctx.fillText('Z', px, py); }
+    if (x.fleeing && front) { const py = by - H - 22 - Math.abs(Math.sin(t * 6)) * 5; ctx.font = 'bold 22px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000'; ctx.strokeText('!', bx, py); ctx.fillStyle = '#ffcf80'; ctx.fillText('!', bx, py);   // scared: runs for the edge
+      for (let i = 0; i < 2; i++) { const a = (t * 1.4 + i * 0.5) % 1; ctx.fillStyle = `rgba(170,220,255,${1 - a})`; ctx.beginPath(); ctx.arc(bx + (i ? 12 : -12), by - H * 0.9 + a * 14, 2.4, 0, 7); ctx.fill(); } }
+    if (st && x.para && front) {                                                      // paralyzed: yellow sparks crackling over the body
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const sd = Math.floor(t * 14);
+      for (let i = 0; i < 4; i++) { const h0 = H * (0.15 + 0.2 * i), j = k => Math.sin(sd * 3.1 + i * 7.7 + k * 5.3);
+        ctx.strokeStyle = `rgba(255,235,110,${0.6 + 0.4 * j(9)})`; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(bx - 14 + j(1) * 4, by - h0);
+        for (let k = 1; k <= 4; k++) ctx.lineTo(bx - 14 + k * 7, by - h0 + j(k) * 7); ctx.stroke(); }
+      ctx.restore(); }
+    if (st && !x.para && front) { const cy = by - H - 18;                                          // stunned: stars circling over the head
       for (let i = 0; i < 3; i++) { const a = t * 3 + i * 2.094, px = bx + Math.cos(a) * 17, py = cy + Math.sin(a) * 5, r = 5 + Math.sin(a) * 1.2;
         ctx.fillStyle = '#ffd84a'; ctx.strokeStyle = '#7a5a00'; ctx.lineWidth = 1; ctx.beginPath();
         for (let k = 0; k < 10; k++) { const q = k / 10 * 6.283 - Math.PI / 2 + t * 2, R = k % 2 ? r * 0.45 : r; ctx.lineTo(px + Math.cos(q) * R, py + Math.sin(q) * R); } ctx.closePath(); ctx.fill(); ctx.stroke(); } }
   }
+  function drawLinks(t) {                             // the mind links: a pulsing purple thread from the Mystic to each target
+    for (const x of living()) { const m = x.linkBy && byId(x.linkBy); if (!m || x.anim.die || m.anim.die) continue;
+      const hm = meshOf(m.type).hMax * K * CE, hx = meshOf(x.type).hMax * K * CE, x1 = m.x + OX, y1 = m.y + OY - hm * 0.85, x2 = x.x + OX, y2 = x.y + OY - hx * 0.88, mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 40;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const [w, a] of [[6, 0.18], [2, 0.55]]) { ctx.strokeStyle = `rgba(200,110,255,${a})`; ctx.lineWidth = w; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 40; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke(); }
+      ctx.setLineDash([]); const f = (t * 0.6 + x.id * 0.37) % 1, px = (1 - f) * (1 - f) * x1 + 2 * (1 - f) * f * mx + f * f * x2, py = (1 - f) * (1 - f) * y1 + 2 * (1 - f) * f * my + f * f * y2;
+      const g = ctx.createRadialGradient(px, py, 0, px, py, 9); g.addColorStop(0, 'rgba(255,220,255,0.95)'); g.addColorStop(1, 'rgba(160,60,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 9, 0, 7); ctx.fill();
+      ctx.restore(); } }
   const ZAPS = [];
   function drawZaps() {                                                                 // Electric Current: a jagged bolt that crackles for a moment
     for (let i = ZAPS.length - 1; i >= 0; i--) { const z = ZAPS[i], a = (performance.now() - z.t0) / 450; if (a >= 1) { ZAPS.splice(i, 1); continue; }
@@ -2774,7 +2907,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const orbs = T.orbs && !a.die ? orbSpots(x, bx, by, t) : null;
     if (!a.die) drawStatus(x, bx, by, t, false);
     if (orbs) for (const o of orbs) if (o.back) drawOrb(o);
-    ctx.globalAlpha = alpha * (T.illusion ? 0.72 : 1); drawMesh(ctx, meshOf(x.type), bx, by, x.face, t, x.flash, x.stun || x.stunNow ? 1 : 0, a); ctx.globalAlpha = 1; ctx.filter = 'none';
+    ctx.globalAlpha = alpha * (T.illusion ? 0.72 : 1); drawMesh(ctx, meshOf(x.type), bx, by, x.face, t, x.flash, x.stun || x.stunNow || x.sleep ? 1 : 0, a); ctx.globalAlpha = 1; ctx.filter = 'none';
     if (orbs) for (const o of orbs) if (!o.back) drawOrb(o);
     if (!a.die) drawStatus(x, bx, by, t, true);
     if (off) { ctx.font = 'bold 15px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.75)'; const ty = by - meshOf(x.type).hMax * K * CE - 30;
@@ -2868,11 +3001,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (hasSkill(u, 'glow') || u.glow) h += `<div class="state" style="color:#e0a0ff">✦ ${tr('Glow: {n} / 11', { n: u.glow || 0 })}</div>`;
     if (u.glowAtk) h += `<div class="state" style="color:#e0a0ff">✦ ${tr('Glow')}: +${u.glowAtk} ${tr('Damage').toLowerCase()}</div>`;
     if (u.rooted || u.rootLeft) h += `<div class="warn" style="color:${u.rootTex === 'frozen' ? '#9fe0ff' : '#e070ff'}">${tr(u.rootTex === 'frozen' ? 'Frozen: it can not move.' : 'Rooted: it can not move.')} (${(u.rootLeft || 0) + (u.rooted ? 1 : 0)}/${u.rootMax || 3})</div>`;
+    if (u.linkBy && byId(u.linkBy)) h += `<div class="warn" style="color:#d090ff">👁 ${tr('Mind link: blind. It rolls a 10D each turn, 1-6 to act.')}</div>`;
+    if (u.sleep) h += `<div class="warn" style="color:#c8d0e8">Zzz ${tr('Sleeping: it loses its turns until she puts another one to sleep.')}</div>`;
+    if (u.fleeing) h += `<div class="warn" style="color:#ffd0a0">😱 ${tr('Running away to the edge of the room.')}</div>`;
+    if (u.ctrlBy) h += `<div class="state" style="color:#e0a0ff">🌀 ${tr('Mind Control: play its move now. It is paralyzed afterwards.')}</div>`;
     if (u.wet) h += `<div class="warn" style="color:#8fd0ff">💧 ${tr('Wet: Electric Current stuns it. Fire dries it.')}</div>`;
     if ((u.burns || []).length) h += `<div class="warn" style="color:#ffa040">🔥 ${tr('Burning')} ×${u.burns.length}: ${tr('takes {n} at the start of its turn.', { n: u.burns.length })}</div>`;
     if (!(u.rooted || u.rootLeft) && chilled(u)) h += `<div class="warn" style="color:#9fe0ff">❄ ${tr('Glacial Arrow')}: ${tr(u.slowNext ? '-1 move on its next turn.' : 'Frozen Solid can be used on it.')}</div>`;
     if (T.noAttack) h += `<div class="state">${tr('It can not attack. It lights up its tile and 1 tile around it (fog of war, later).')}</div>`;
-    if (u.stun || u.stunNow) h += `<div class="warn">💫 ${tr(u.stunNow ? 'Stunned: it loses this turn.' : 'Stunned: it loses its next turn.')}</div>`;
+    if (u.stun || u.stunNow) h += `<div class="warn">${u.para ? '⚡ ' + tr('Paralyzed') + ': ' : '💫 '}${tr(u.stunNow ? 'Stunned: it loses this turn.' : 'Stunned: it loses its next turn.')}</div>`;
     if (u.guard && byId(u.guard.by)) h += `<div class="state" style="color:#7fe07a">🛡 ${tr('Guarded by {a}: the next {n} direct damage hits him instead.', { a: tr(TYPES[byId(u.guard.by).type].name), n: u.guard.left })}</div>`;
     if (u.chain) h += `<div class="state" style="color:#ffd060">🪓 ${tr('Go Berserk: attack again!')}</div>`;
     if (riseBonus(u)) h += `<div class="state" style="color:#ffb060">${tr('Rise')}: +${riseBonus(u)} ${tr('Damage').toLowerCase()}</div>`;
