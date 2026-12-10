@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.12-preview</div>
+<div id="ver">MY Dungeon Run v0.13-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -809,6 +809,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'Adds {n} damage to the target behind from passive hit.': 'Pasif vuruşta arkadaki hedefe {n} hasar ekler.',
     'You can sacrifice a legendary trinket of your choice in your inventory to make your next attack double.': 'Sonraki saldırını iki katı yapmak için envanterindeki istediğin efsanevi bir süs eşyasını feda edebilirsin.',
     'needs the inventory: comes with loot': 'envanter gerekiyor: ganimetle gelecek',
+    'Aulmer': 'Aulmer', 'Agile Fucker': 'Agile Fucker', 'Feel My Blade': 'Kılıcımı Hisset', "Can't Escape My Blade": 'Kılıcımdan Kaçamazsın',
+    'For every unit you kill, you get "x" without passing max amount. If the unit you killed is stun immune unit, you get "xx". If the unit you killed is a hero you get "xxx". (a hero who is also stun immune still gives "xxx")': 'Öldürdüğün her birim için en fazlayı geçmeden "x" kazanırsın. Öldürdüğün birim sersemlemeye bağışıksa "xx" kazanırsın. Öldürdüğün birim bir kahramansa "xxx" kazanırsın. (sersemlemeye bağışık bir kahraman da "xxx" verir)',
+    'When you kill an ally/enemy unit, you will immedietaly get one more turn. (Bonus turns can be infinite as long as you keep killing but "x" regeneration will not presist.)': 'Bir dost/düşman birimi öldürdüğünde hemen bir sıra daha kazanırsın. (Öldürmeye devam ettikçe ekstra sıralar sonsuz olabilir ama "x" yenilenmesi olmaz.)',
+    'Within 5 range, teleports to 1 range of an enemy unit and does {n} damage + stun.': '5 menzil içinde bir düşmanın 1 menziline ışınlanır ve {n} hasar + sersemletme yapar.',
+    'If an enemy within 1 range moves to any direction, that unit will get hit by you by {n} damage.': '1 menzildeki bir düşman herhangi bir yöne hareket ederse senden {n} hasar yer.',
+    'Aulmer killed a unit: he gets one more turn.': 'Aulmer bir birim öldürdü: bir sıra daha kazandı.',
     '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
@@ -1167,6 +1173,36 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  // Aulmer: a crouching hooded assassin — purple bodysuit under dark steel plates, a blue-violet hood, a rust-red cloak cut into strips that end in steel blades, a long blade in each hand
+  function buildAulmer(team) {
+    const m = { v: [], f: [] }, PURP = [72, 46, 108], DPURP = [46, 30, 70], HOOD = [64, 70, 150], STEEL = [92, 100, 110], LSTEEL = [176, 196, 200], CLOAK = [120, 50, 34], DCLOAK = [86, 34, 24], SKIN = [196, 150, 120], TEAL = [60, 130, 130];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    for (const [sx, fz] of [[-1, 1.2], [1, -0.4]]) {                                                   // a wide crouch: one foot forward
+      part(m, boxG(1.1, 1.0, 2.2), STEEL, { p: [sx * 1.6, 0, fz + 0.3] });
+      seg([sx * 1.6, 0.8, fz], [sx * 1.3, 4.6, fz * 0.4 + 0.4], 1.2, STEEL);                           // armoured shins
+      seg([sx * 1.3, 4.6, fz * 0.4 + 0.4], [sx * 0.8, 7.2, 0], 1.3, PURP);                             // thighs
+      part(m, boxG(1.3, 1.2, 1.0), LSTEEL, { p: [sx * 1.3, 4.0, fz * 0.4 + 0.9] });                    // knee plates
+    }
+    part(m, boxG(3.0, 4.6, 2.0, 1.15, 1.0), PURP, { r: [0.25, 0, 0], p: [0, 7.0, 0] });                 // leaning torso
+    part(m, boxG(1.0, 3.6, 0.2, 0.6), TEAL, { r: [0.25, 0, 0], p: [0, 7.0, 1.05], bias: 1 });          // teal sash
+    part(m, boxG(3.4, 0.6, 2.2), DPURP, { r: [0.25, 0, 0], p: [0, 7.4, 0] });
+    part(m, boxG(2.0, 1.4, 2.4, 0.8, 0.9), STEEL, { r: [0.2, 0, -0.3], p: [2.0, 10.6, 0.8] });          // big steel pauldron
+    part(m, boxG(1.4, 1.6, 1.5), SKIN, { p: [0, 11.7, 1.4] });                                          // head, low and forward
+    part(m, boxG(2.1, 2.5, 2.3, 0.7, 0.85), HOOD, { r: [0.35, 0, 0], p: [0, 11.3, 1.1] });              // hood
+    part(m, boxG(1.3, 1.1, 0.2), [30, 24, 40], { p: [0, 11.9, 2.2], bias: 2 });
+    part(m, boxG(4.6, 1.8, 0.4, 0.8), CLOAK, { r: [-0.5, 0, 0], p: [0, 10.0, -1.1] });                  // cloak over the shoulders
+    for (let i = 0; i < 5; i++) { const x = -2.4 + i * 1.2, sw = (i - 2) * 0.12;                         // cloak strips with blade tips
+      const a = [x * 0.8, 10.0, -1.3], b = [x * 1.3, 3.4 + Math.abs(i - 2) * 0.4, -3.0 - Math.abs(i - 2) * 0.3];
+      seg(a, b, 0.8, i % 2 ? CLOAK : DCLOAK, 0.2);
+      seg(b, [b[0] * 1.15 + sw, b[1] - 1.8, b[2] - 0.5], 0.5, LSTEEL, 0.15); }
+    for (const [sx, hand, tip] of [[-1, [-3.6, 7.6, 2.4], [-7.4, 3.4, 4.4]], [1, [3.4, 6.2, 1.8], [6.4, 1.6, -2.6]]]) {   // long blades, one forward, one trailing
+      seg([sx * 2.0, 10.2, 0.6], [sx * 2.9, 8.4, 1.4], 1.0, PURP); seg([sx * 2.9, 8.4, 1.4], hand, 0.9, DPURP);
+      part(m, boxG(0.9, 0.9, 0.9), STEEL, { p: add(hand, [0, -0.45, 0]) });
+      seg(hand, tip, 0.55, LSTEEL, 0.15); seg(add(hand, [0, 0.4, 0]), add(hand, [sx * 0.6, 1.8, 0]), 0.35, LSTEEL, 0.12); }
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1179,6 +1215,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     mage:         { name: 'Mage', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildHoodedMage, shot: 'bolt', skills: ['convert', 'fireball', 'flash', 'heal'], passive: 'reserve' },
     bard:         { name: 'Bard', side: 'hero', hp: 30, atk: 1, mv: 2, rng: 1, mana: MANA_MAX, build: buildBard, skills: ['healaura', 'speedaura', 'silenceaura'], passive: 'chorus' },
     sirknight:    { name: 'Sir Knight', side: 'hero', hp: 45, atk: 2, mv: 4, rng: 1, mana: MANA_MAX, quad: true, build: buildSirKnight, skills: ['charge', 'longlance', 'lanceitem'], passive: 'pierce' },
+    aulmer:       { name: 'Aulmer', side: 'hero', hp: 25, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildAulmer, skills: ['agile', 'myblade', 'noescape'], passive: 'reaper' },
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
     skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
@@ -1256,6 +1293,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       text: l => tr('Adds {n} damage to the target behind from passive hit.', { n: SKILLS.longlance.amt(l) }) },
     lanceitem: { name: 'Item Usage For My Lance', cost: () => 1, kind: 'items',
       text: () => tr('You can sacrifice a legendary trinket of your choice in your inventory to make your next attack double.') },
+    agile: { name: 'Agile Fucker', cost: () => 0, kind: 'passive', mv: l => [0, 1, 1, 2, 3][l - 1],
+      text: l => tr('When you kill an ally/enemy unit, you will immedietaly get one more turn. (Bonus turns can be infinite as long as you keep killing but "x" regeneration will not presist.)') + (SKILLS.agile.mv(l) ? ' >> +' + SKILLS.agile.mv(l) : '') },
+    myblade: { name: 'Feel My Blade', cost: () => 4, amt: l => [6, 7, 8, 9, 10][l - 1], target: 'enemy',
+      text: l => tr('Within 5 range, teleports to 1 range of an enemy unit and does {n} damage + stun.', { n: SKILLS.myblade.amt(l) }),
+      ok: (u, t) => t && t.side !== u.side && hexDist([u.col, u.row], [t.col, t.row]) <= 5 && !!bladeSpot(u, t) },
+    noescape: { name: "Can't Escape My Blade", cost: () => 0, kind: 'passive', amt: l => [2, 4, 6, 8, 10][l - 1],
+      text: l => tr('If an enemy within 1 range moves to any direction, that unit will get hit by you by {n} damage.', { n: SKILLS.noescape.amt(l) }) },
     giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
@@ -1263,6 +1307,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    reaper: { name: 'Aulmer', text: () => tr('For every unit you kill, you get "x" without passing max amount. If the unit you killed is stun immune unit, you get "xx". If the unit you killed is a hero you get "xxx". (a hero who is also stun immune still gives "xxx")') },
     pierce: { name: 'Sir Knight', text: () => tr('Basic attacks hit the target behind as well of the main target.') },
     chorus: { name: 'Bard', text: () => tr('Basic attack hits every enemy unit within 1 range and heals every ally unit within 1 range.') },
     reserve: { name: 'Mage', text: () => tr('Mage can convert his 15 health to fully restore his "x" reserve. (This is an active skill)') },
@@ -1317,6 +1362,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('mage', 1, 6);
       addUnit('bard', 2, 9);
       addUnit('sirknight', 1, 4);
+      addUnit('aulmer', 3, 3);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -1408,6 +1454,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const headY = u => u.y - meshOf(u.type).hMax * K * CE - 20;
 
   async function walk(u, path) {
+    if (path.length) for (const a of living().filter(a => a.side !== u.side && hasSkill(a, 'noescape') && hexDist([a.col, a.row], [u.col, u.row]) === 1)) {
+      faceTo(a, u.x, u.y); await tween(220, p => { a.anim.atk = p; }); a.anim.atk = 0; floatText(a.x, headY(a) - 18, tr("Can't Escape My Blade"), '#ff9a7a', 18);
+      await hurt(u, SKILLS.noescape.amt(a.lvl), a); while (DYING.size) await sleep(50); if (u.dead) return; }
     if (path.length) { u.moved = true; u.mv -= path.length; if (TYPES[u.type].tether) payRange(u, [[u.col, u.row], ...path]); }
     for (const [c, r] of path) {
       const a = { x: u.x, y: u.y }, b = center(c, r); faceTo(u, b.x, b.y);
@@ -1419,6 +1468,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   function spend(u) { u.acted = true; if (!ranged(u)) u.mv = 0; }      // an attack or a skill ends the unit's move
   async function strike(u, t) {
+    if (u.dead || t.dead) return;
     if (TYPES[u.type].tether) payRange(u, [[u.col, u.row]]);
     const T = TYPES[u.type], dmg = dmgOf(u) + (T.passive === 'siege' && TYPES[t.type].building ? 7 : 0); faceTo(u, t.x, t.y); spend(u);
     if (T.rng > 1) {
@@ -1461,7 +1511,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     else t.guard = null;
     if (ranged(u) && TYPES[v.type].passive === 'ironwall' && normalUnit(u)) { floatText(v.x, headY(v), '🛡 ' + tr('Blocked'), '#c8d8ff', 22); toast(tr('Ranged damage of normal units does nothing to Iron Shield.')); await sleep(200); return v; }
     if (TYPES[v.type].passive === 'holyblock' && Math.random() < 0.5) { floatText(v.x, headY(v), '🛡 ' + tr('Blocked'), '#ffe9a0', 24); toast(tr('Paladin blocks the attack.')); await sleep(200); return v; }
-    await hurt(v, dmg); return v; }
+    await hurt(v, dmg, u); return v; }
+  async function killedBy(u, t) {                      // Aulmer: mana for every kill, and a whole new turn
+    if (TYPES[u.type].passive === 'reaper') { const T = TYPES[t.type], n = T.mana ? 3 : T.stunImmune ? 2 : 1, g = Math.min(n, TYPES[u.type].mana - u.mana);
+      if (g > 0) { u.mana += g; floatText(u.x, headY(u) - 40, '+' + g + ' ' + tr('Mana').toLowerCase(), '#8fb8ff', 22); } }
+    if (hasSkill(u, 'agile') && u.side === G.side) { u.mv = TYPES[u.type].mv + SKILLS.agile.mv(u.lvl); u.moved = false; u.acted = false;
+      floatText(u.x, headY(u) - 18, tr('Extra turn!'), '#ffd060', 24); toast(tr('Aulmer killed a unit: he gets one more turn.')); } }
+  const bladeSpot = (u, t) => nbrs(t.col, t.row).filter(([c, r]) => !isWall(c, r) && (!unitAt(c, r) || unitAt(c, r) === u)).sort((a, b) => hexDist(a, [u.col, u.row]) - hexDist(b, [u.col, u.row]))[0] || null;
   const pullSpot = (u, t) => nbrs(u.col, u.row).filter(([c, r]) => !isWall(c, r) && !unitAt(c, r)).sort((a, b) => hexDist(a, [t.col, t.row]) - hexDist(b, [t.col, t.row]))[0] || null;
   const blessed = u => living().filter(a => a !== u && a.side === u.side && hexDist([u.col, u.row], [a.col, a.row]) <= SKILLS.blessing.range(u.lvl));
   const normalUnit = u => !TYPES[u.type].mana && !TYPES[u.type].boss;      // not a hero (and later, not a boss)
@@ -1520,7 +1576,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     u.anim.walk = null; const m = center(u.col, u.row); u.x = m.x; u.y = m.y;
     if (L.foe) { await tween(260, p => { u.anim.atk = p; }); u.anim.atk = 0; await hurt(L.foe, SKILLS.charge.amt(u.lvl)); while (DYING.size) await sleep(50); if (!L.foe.dead) stun(L.foe); } }
   const DYING = new Set();
-  async function hurt(t, dmg) {
+  async function hurt(t, dmg, by) {
     let nh = t.hp - dmg;
     if (hasSkill(t, 'notdie')) {                                              // Not Gonna Die: roll when the blow would kill or leave 1 hp
       if (t.undying >= G.round) nh = Math.max(1, nh);
@@ -1529,7 +1585,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         toast(tr('Not Gonna Die: rolled {r} (needs {list}).', { r, list: rollList(need) }) + ' ' + tr(ok ? 'He can not be killed this round and the next!' : 'No luck.'));
         if (ok) { t.undying = G.round + 1; nh = Math.max(1, nh); } } }
     t.hp = Math.max(0, nh); t.flash = 1; floatText(t.x, headY(t), '-' + dmg, '#ff7058');
-    if (t.hp <= 0 && !t.dead) await kill(t);
+    if (t.hp <= 0 && !t.dead) { await kill(t); if (by && !by.dead) await killedBy(by, t); }
     ui();
   }
   async function kill(t) {
@@ -1549,6 +1605,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (id === 'healaura') { u.healAura = G.turn; floatText(u.x, headY(u) - 40, tr('Starts next turn'), '#c8e8c8', 18); ui(); return; }
     if (id === 'speedaura' || id === 'silenceaura') { (u.pend = u.pend || []).push({ kind: id, at: G.turn + 2 }); floatText(u.x, headY(u) - 40, tr('Starts next turn'), '#c8e8c8', 18); ui(); return; }
     if (id === 'charge') { await charge(u, t.col, t.row); ui(); return; }
+    if (id === 'myblade') { const [c, r] = bladeSpot(u, t); if (c !== u.col || r !== u.row) await flash(u, c, r); faceTo(u, t.x, t.y);
+      await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; await hurt(t, SKILLS.myblade.amt(L), u); while (DYING.size) await sleep(50); if (!t.dead) stun(t); ui(); return; }
     if (id === 'raaa') { await jump(u, t.col, t.row); ui(); return; }
     if (id === 'fireball') { await fireball(u, t.col, t.row); ui(); return; }
     if (id === 'flash') { await flash(u, t.col, t.row); ui(); return; }
@@ -1625,7 +1683,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       for (const u of order) {
         if (u.dead || G.over || G.tool) continue;
         G.sel = u.id; ui();
-        await aiMoves(u);
+        for (let k = 0; k < 12 && !u.dead && !G.over && !isDone(u); k++) { const before = [u.col, u.row, u.mv, u.acted, u.mana, living().length].join();
+          await aiMoves(u); if ([u.col, u.row, u.mv, u.acted, u.mana, living().length].join() === before) break; }
         if (checkEnd()) break;
       }
     } catch (e) { console.error('AI error', e && e.stack || e); } finally { G.busy = false; G.sel = null; }
@@ -1663,6 +1722,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const far = f => (mine.has(key(f.col, f.row)) ? mine.get(key(f.col, f.row)) : 999) * 100 + hexDist([u.col, u.row], [f.col, f.row]);
     const hurts = f => !(ranged(u) && normalUnit(u) && TYPES[f.type].passive === 'ironwall');   // archers don't waste arrows on Iron Shield
     const f = foes.slice().sort((a, b) => (hurts(b) - hurts(a)) || far(a) - far(b))[0];
+    if (hasSkill(u, 'myblade') && canAct(u) && u.mana >= SKILLS.myblade.cost(u.lvl)) {
+      const amt = SKILLS.myblade.amt(u.lvl), tg = foes.filter(e => SKILLS.myblade.ok(u, e)).sort((a, b) => (b.hp <= amt) - (a.hp <= amt) || TYPES[b.type].atk - TYPES[a.type].atk)[0];
+      if (tg && (tg.hp <= amt || !foes.some(e => canHit(u, [u.col, u.row], e)))) { await castSkill(u, 'myblade', tg); return; } }
     if (hasSkill(u, 'charge') && canAct(u) && u.mana >= SKILLS.charge.cost(u.lvl)) {
       const ch = foes.filter(e => chargeLine(u, e.col, e.row) && hexDist([u.col, u.row], [e.col, e.row]) > 1).sort((a, b) => TYPES[b.type].atk - TYPES[a.type].atk || hexDist([u.col, u.row], [a.col, a.row]) - hexDist([u.col, u.row], [b.col, b.row]))[0];
       if (ch) { await castSkill(u, 'charge', { col: ch.col, row: ch.row }); return; } }
