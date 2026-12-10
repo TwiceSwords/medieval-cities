@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.11-preview</div>
+<div id="ver">MY Dungeon Run v0.12-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -803,6 +803,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     "One turn after activating this aura, any enemy unit within {r} range of Bard can't use their skills.": "Bu aura açıldıktan bir sıra sonra, Ozan'ın {r} menzilindeki hiçbir düşman birim becerilerini kullanamaz.",
     'Silenced: can not use skills this turn.': 'Susturuldu: bu sıra beceri kullanamaz.', 'Silenced': 'Susturuldu', 'Aura off': 'Aura kapandı', 'Stop': 'Durdur',
     'Starts next turn': 'Sonraki sıra başlar', 'starts next turn': 'sonraki sıra başlar', 'on': 'açık', 'Healing Aura fades: not enough mana.': 'İyileştirme Aurası söndü: mana yetmiyor.',
+    'Sir Knight': 'Sir Şövalye', 'Charge': 'Hücum', 'Long Lance': 'Uzun Mızrak', 'Item Usage For My Lance': 'Mızrağım İçin Eşya Kullanımı',
+    'Basic attacks hit the target behind as well of the main target.': 'Normal saldırılar ana hedefin yanında arkasındaki hedefe de vurur.',
+    'You can charge in a direct line for {n} tiles and {d} damage + stun. (You can charge to an empty tile)': 'Düz bir çizgide {n} kare hücum edip {d} hasar + sersemletme yapabilirsin. (Boş bir kareye de hücum edebilirsin)',
+    'Adds {n} damage to the target behind from passive hit.': 'Pasif vuruşta arkadaki hedefe {n} hasar ekler.',
+    'You can sacrifice a legendary trinket of your choice in your inventory to make your next attack double.': 'Sonraki saldırını iki katı yapmak için envanterindeki istediğin efsanevi bir süs eşyasını feda edebilirsin.',
+    'needs the inventory: comes with loot': 'envanter gerekiyor: ganimetle gelecek',
     '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
@@ -1061,8 +1067,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
-  // Mage: a hooded wanderer — long dark brown coat open over a cream tunic, the face lost in the hood, a gnarled staff with a blue stone in each hand
-  function buildMage(team) {
+  // Mage (hero 6): a hooded wanderer — long dark brown coat open over a cream tunic, the face lost in the hood, a gnarled staff with a blue stone in each hand
+  function buildHoodedMage(team) {
     const m = { v: [], f: [] }, COAT = [62, 44, 32], DCOAT = [42, 30, 22], CREAM = [214, 204, 180], DCREAM = [176, 164, 140], LEATH = [104, 70, 44], SKIN = [204, 156, 124],
           SHADE = [26, 20, 16], WOOD = [176, 150, 110], DWOOD = [128, 104, 72], GEM = [60, 110, 220], GOLD = [196, 156, 70];
     const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
@@ -1136,6 +1142,31 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  // Sir Knight: a mounted knight in white plate with blue trim and a plumed helm, a gold cloak, a blue-and-white barded horse, a long striped lance raised high
+  function buildSirKnight(team) {
+    const m = { v: [], f: [] }, NAVY = [36, 52, 128], WHITE = [222, 224, 230], GOLD = [210, 166, 64], RED = [170, 36, 36];
+    const seat = horse(m, NAVY, { coat: [140, 92, 58], barding: true });
+    part(m, boxG(3.4, 4.5, 8.2), NAVY, { p: [0, 4.0, 0] }); part(m, boxG(1.9, 3.2, 2.1), NAVY, { r: [0.6, 0, 0], p: [0, 6.6, 3.3] });   // full blue caparison
+    for (const sx of [-1, 1]) { part(m, boxG(0.2, 0.7, 7.0), WHITE, { p: [sx * 1.66, 6.2, 0], bias: 2 }); part(m, boxG(0.2, 0.35, 7.0), GOLD, { p: [sx * 1.68, 4.8, 0], bias: 2 }); }
+    part(m, boxG(1.8, 1.6, 2.6, 0.9, 0.9), WHITE, { r: [0.3, 0, 0], p: [0, 10.1, 4.9] });                 // white chanfron on the head
+    part(m, boxG(0.3, 1.2, 0.3, 0.2, 0.2), GOLD, { r: [0.9, 0, 0], p: [0, 11.0, 6.0] });                   // horn spike
+    part(m, boxG(0.2, 0.2, 3.2), RED, { r: [0.25, 0, 0], p: [0.75, 9.4, 3.6], bias: 2 }); part(m, boxG(0.2, 0.2, 3.2), RED, { r: [0.25, 0, 0], p: [-0.75, 9.4, 3.6], bias: 2 });   // reins
+    for (const [x, z] of [[-1.0, 2.6], [1.0, 2.6], [-1.0, -2.6], [1.0, -2.6]]) part(m, boxG(1.0, 1.6, 1.1), WHITE, { p: [x, 0.6, z] });   // white leg guards
+    const { rS, lS } = rider(m, NAVY, seat, { armor: WHITE });
+    part(m, boxG(4.0, 6.0, 0.4, 1.2, 1), GOLD, { r: [-0.25, 0, 0], o: [0, -6.0, 0], p: [0, seat[1] + 4.6, seat[2] - 1.3] });   // gold cloak
+    part(m, boxG(0.35, 2.6, 1.6, 0.6, 1), WHITE, { r: [-0.3, 0, 0], p: [0, seat[1] + 7.5, seat[2] - 0.2] });   // white plume
+    part(m, boxG(0.5, 0.5, 0.4), NAVY, { p: [0, seat[1] + 6.5, seat[2] + 0.95], bias: 3 });
+    const rH = arm(m, rS, [-0.9, 0, 0.1], [-1.9, 0, 0.1], WHITE, NAVY);
+    const ln = [0.42, 0, -0.12];                                                                                 // lance raised high and forward
+    part(m, boxG(0.42, 20, 0.42, 0.5, 0.5), NAVY, { o: [0, -6, 0], r: ln, p: rH });
+    for (let i = -4; i < 13; i += 2.2) part(m, boxG(0.46, 0.7, 0.46), WHITE, { o: [0, i, 0], r: ln, p: rH });
+    part(m, boxG(0.5, 2.0, 0.5, 0.05, 0.05), GOLD, { o: [0, 14, 0], r: ln, p: rH });
+    part(m, cylG(0.75, 1.4, 8, 0.3), [120, 124, 132], { o: [0, -4.2, 0], r: ln, p: rH });
+    const lH = arm(m, lS, [-0.3, 0, -0.1], [-1.5, 0, 0], WHITE, NAVY, 3.4, 2.2);
+    part(m, boxG(0.9, 0.9, 0.9), NAVY, { p: add(lH, [0, -0.4, 0.2]) });
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1145,8 +1176,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     ironshield:   { name: 'Iron Shield', side: 'hero', hp: 55, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildShieldDwarf, skills: ['hardshield', 'shieldhit', 'stunlock'], passive: 'ironwall' },
     wulgraf:      { name: 'Wulgraf', side: 'hero', hp: 45, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildMiner, skills: ['hammerface', 'dazeall', 'raaa'], passive: 'siege' },
     paladin:      { name: 'Paladin', side: 'hero', hp: 40, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildPaladin, skills: ['pchain', 'tank', 'blessing'], passive: 'holyblock' },
-    mage:         { name: 'Mage', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildMage, shot: 'bolt', skills: ['convert', 'fireball', 'flash', 'heal'], passive: 'reserve' },
+    mage:         { name: 'Mage', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildHoodedMage, shot: 'bolt', skills: ['convert', 'fireball', 'flash', 'heal'], passive: 'reserve' },
     bard:         { name: 'Bard', side: 'hero', hp: 30, atk: 1, mv: 2, rng: 1, mana: MANA_MAX, build: buildBard, skills: ['healaura', 'speedaura', 'silenceaura'], passive: 'chorus' },
+    sirknight:    { name: 'Sir Knight', side: 'hero', hp: 45, atk: 2, mv: 4, rng: 1, mana: MANA_MAX, quad: true, build: buildSirKnight, skills: ['charge', 'longlance', 'lanceitem'], passive: 'pierce' },
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
     skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
@@ -1217,6 +1249,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     silenceaura: { name: 'Silencing Aura', cost: () => 2, freeAt: l => l >= 2, target: 'none', range: l => [1, 1, 1, 2, 3][l - 1], foesOnly: l => l >= 3, col: '#c23ad0',
       text: l => (l >= 2 ? tr("(This skill doesn't consume turn)") + ' ' : '') + tr(SKILLS.silenceaura.foesOnly(l) ? "One turn after activating this aura, any enemy unit within {r} range of Bard can't use their skills." : "One turn after activating this aura, any ally/enemy unit within {r} range of Bard can't use their skills.", { r: SKILLS.silenceaura.range(l) }),
       ok: u => !(u.pend || []).some(p => p.kind === 'silenceaura') },
+    charge: { name: 'Charge', cost: () => 4, range: l => [3, 4, 4, 5, 6][l - 1], amt: l => [4, 4, 6, 6, 8][l - 1], target: 'tile', anyTile: true,
+      text: l => tr('You can charge in a direct line for {n} tiles and {d} damage + stun. (You can charge to an empty tile)', { n: SKILLS.charge.range(l), d: SKILLS.charge.amt(l) }),
+      okTile: (u, c, r) => !!chargeLine(u, c, r) },
+    longlance: { name: 'Long Lance', cost: () => 0, kind: 'passive', amt: l => [1, 1, 2, 2, 3][l - 1],
+      text: l => tr('Adds {n} damage to the target behind from passive hit.', { n: SKILLS.longlance.amt(l) }) },
+    lanceitem: { name: 'Item Usage For My Lance', cost: () => 1, kind: 'items',
+      text: () => tr('You can sacrifice a legendary trinket of your choice in your inventory to make your next attack double.') },
     giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
@@ -1224,6 +1263,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    pierce: { name: 'Sir Knight', text: () => tr('Basic attacks hit the target behind as well of the main target.') },
     chorus: { name: 'Bard', text: () => tr('Basic attack hits every enemy unit within 1 range and heals every ally unit within 1 range.') },
     reserve: { name: 'Mage', text: () => tr('Mage can convert his 15 health to fully restore his "x" reserve. (This is an active skill)') },
     holyblock: { name: 'Paladin', text: () => tr('%50 chance Paladin blocks the coming direct attack.') },
@@ -1249,7 +1289,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   function makeUnit(type, c, r) {
     const T = TYPES[type], m = center(c, r);
     return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mana: T.mana || 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0, chain: false, undying: 0, stun: false, stunNow: false, guard: null,
-      x: m.x, y: m.y, face: T.side === 'hero' ? Math.PI / 2 : -Math.PI / 2, anim: { walk: null, atk: 0, die: 0 }, flash: 0, dead: false };
+      x: m.x, y: m.y, face: T.side === 'hero' ? Math.PI / 2 : -Math.PI / 2, anim: { walk: null, atk: 0, die: 0, quad: !!T.quad }, flash: 0, dead: false };
   }
   function addUnit(type, c, r) {                     // a hero with a companion brings it along on a free tile next to him
     const u = makeUnit(type, c, r); G.units.push(u);
@@ -1276,6 +1316,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('paladin', 2, 5);
       addUnit('mage', 1, 6);
       addUnit('bard', 2, 9);
+      addUnit('sirknight', 1, 4);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -1392,6 +1433,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       let hit = null;
       await tween(340, p => { u.anim.atk = p; if (p >= 0.5 && !hit) hit = land(u, t, dmg); });
       u.anim.atk = 0; t = await (hit || land(u, t, dmg)); await sleep(120);
+      if (T.passive === 'pierce' && !u.dead) { const a = cubeOf(u.col, u.row), b = cubeOf(t.col, t.row), [bc, br] = fromCube(2 * b[0] - a[0], 2 * b[1] - a[1]), e = inB(bc, br) && unitAt(bc, br);
+        if (e && e.side !== u.side && hexDist([u.col, u.row], [t.col, t.row]) === 1) await land(u, e, dmg + (hasSkill(u, 'longlance') ? SKILLS.longlance.amt(u.lvl) : 0)); }
       if (T.passive === 'chorus' && !u.dead) { const t0 = t;
         for (const e of enemiesOf(u).filter(e => e !== t0 && !DYING.has(e) && hexDist([e.col, e.row], [u.col, u.row]) <= 1)) await land(u, e, dmg);
         for (const a of living().filter(a => a !== u && a.side === u.side && hexDist([a.col, a.row], [u.col, u.row]) <= 1)) { const n = Math.min(dmg, TYPES[a.type].hp - a.hp); if (n > 0) { a.hp += n; floatText(a.x, headY(a) - 18, '+' + n, '#7fe07a'); } } }
@@ -1464,6 +1507,18 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (p.kind === 'speedaura') for (const a of near(SKILLS.speedaura.range(L), x => x.side === b.side)) { const n = SKILLS.speedaura.amt(L); if (!a.stunNow) a.mv += n; a.fast = n; floatText(a.x, headY(a) - 18, '+' + n + ' ' + tr('Move').toLowerCase(), '#8fb8ff', 20); }
       if (p.kind === 'silenceaura') for (const x of near(SKILLS.silenceaura.range(L), x => x !== b && (!SKILLS.silenceaura.foesOnly(L) || x.side !== b.side))) { x.silencedTo = G.turn + 2; floatText(x.x, headY(x) - 18, '🔇 ' + tr('Silenced'), '#e08af0', 20); } }
     b.pend = (b.pend || []).filter(p => p.at > G.turn); }
+  function chargeLine(u, c, r) {                       // a straight hex line from the knight: empty tiles up to the end, which is empty or an enemy
+    const a = cubeOf(u.col, u.row), b = cubeOf(c, r), dq = b[0] - a[0], dr = b[1] - a[1], ds = -dq - dr, n = hexDist([u.col, u.row], [c, r]);
+    if (!n || n > SKILLS.charge.range(u.lvl) || (dq && dr && ds) || isWall(c, r)) return null;
+    const path = []; for (let i = 1; i < n; i++) { const t = fromCube(a[0] + dq / n * i, a[1] + dr / n * i); if (isWall(...t) || unitAt(...t)) return null; path.push(t); }
+    const o = unitAt(c, r); if (o && o.side === u.side) return null;
+    if (!o) path.push([c, r]); return { path, foe: o || null }; }
+  async function charge(u, c, r) {
+    const L = chargeLine(u, c, r); if (!L) return; const e = L.foe ? center(L.foe.col, L.foe.row) : center(c, r); faceTo(u, e.x, e.y);
+    for (const [pc, pr] of L.path) { const a = { x: u.x, y: u.y }, b = center(pc, pr), w0 = u.anim.walk || 0;
+      await tween(110, p => { u.x = a.x + (b.x - a.x) * p; u.y = a.y + (b.y - a.y) * p; u.anim.walk = w0 + p * Math.PI; }); u.col = pc; u.row = pr; }
+    u.anim.walk = null; const m = center(u.col, u.row); u.x = m.x; u.y = m.y;
+    if (L.foe) { await tween(260, p => { u.anim.atk = p; }); u.anim.atk = 0; await hurt(L.foe, SKILLS.charge.amt(u.lvl)); while (DYING.size) await sleep(50); if (!L.foe.dead) stun(L.foe); } }
   const DYING = new Set();
   async function hurt(t, dmg) {
     let nh = t.hp - dmg;
@@ -1493,6 +1548,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     floatText(u.x, headY(u) - 18, tr(S.name), '#9fd0ff', 22);
     if (id === 'healaura') { u.healAura = G.turn; floatText(u.x, headY(u) - 40, tr('Starts next turn'), '#c8e8c8', 18); ui(); return; }
     if (id === 'speedaura' || id === 'silenceaura') { (u.pend = u.pend || []).push({ kind: id, at: G.turn + 2 }); floatText(u.x, headY(u) - 40, tr('Starts next turn'), '#c8e8c8', 18); ui(); return; }
+    if (id === 'charge') { await charge(u, t.col, t.row); ui(); return; }
     if (id === 'raaa') { await jump(u, t.col, t.row); ui(); return; }
     if (id === 'fireball') { await fireball(u, t.col, t.row); ui(); return; }
     if (id === 'flash') { await flash(u, t.col, t.row); ui(); return; }
@@ -1607,6 +1663,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const far = f => (mine.has(key(f.col, f.row)) ? mine.get(key(f.col, f.row)) : 999) * 100 + hexDist([u.col, u.row], [f.col, f.row]);
     const hurts = f => !(ranged(u) && normalUnit(u) && TYPES[f.type].passive === 'ironwall');   // archers don't waste arrows on Iron Shield
     const f = foes.slice().sort((a, b) => (hurts(b) - hurts(a)) || far(a) - far(b))[0];
+    if (hasSkill(u, 'charge') && canAct(u) && u.mana >= SKILLS.charge.cost(u.lvl)) {
+      const ch = foes.filter(e => chargeLine(u, e.col, e.row) && hexDist([u.col, u.row], [e.col, e.row]) > 1).sort((a, b) => TYPES[b.type].atk - TYPES[a.type].atk || hexDist([u.col, u.row], [a.col, a.row]) - hexDist([u.col, u.row], [b.col, b.row]))[0];
+      if (ch) { await castSkill(u, 'charge', { col: ch.col, row: ch.row }); return; } }
     if (canAct(u)) {                                   // ranged: only from where it stands; melee: from the nearest tile it can walk to
       let best = null;
       for (const [pos, k, cost] of spots) { if (ranged(u) && cost > 0) continue; if (canHit(u, pos, f) && (!best || cost < best.cost)) best = { k, cost }; }
@@ -1842,7 +1901,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (T.passive) h += `<div class="card"><b>${tr('Passive')}</b> ${esc(PASSIVES[T.passive].text())}</div>`;
     if (T.skills) { h += `<div class="cards">`;
       for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && !silenced(u) && (freeOf(S, u) || canAct(u)) && u.mana >= (S.costNow ? S.costNow(u) ?? cost : cost) && !S.kind && (S.target !== 'none' || S.ok(u));
-        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${S.kind === 'passive' ? `<small>${tr('Passive')}</small>` : S.pick ? '◆ ' + S.pick.join('/') : S.hpCost ? `<small>${S.hpCost} ${tr('HP')}</small>` : pips(cost, cost)}</span>${S.kind === 'passive' ? '' : S.kind === 'auto' ? ` <small>${tr('automatic')}</small>` : S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : !mine ? '' : S.pick ? ' ' + S.pick.map(n => `<button class="use" data-skill="${id}" data-amt="${n}" ${can && u.mana >= n ? '' : 'disabled'}>${n}</button>`).join('') : id === 'healaura' && u.healAura ? ` <button class="use" data-skill="${id}" ${!G.busy ? '' : 'disabled'}>${tr('Stop')}</button>` : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
+        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${S.kind === 'passive' ? `<small>${tr('Passive')}</small>` : S.pick ? '◆ ' + S.pick.join('/') : S.hpCost ? `<small>${S.hpCost} ${tr('HP')}</small>` : pips(cost, cost)}</span>${S.kind === 'passive' ? '' : S.kind === 'auto' ? ` <small>${tr('automatic')}</small>` : S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : S.kind === 'items' ? ` <small>(${tr('needs the inventory: comes with loot')})</small>` : !mine ? '' : S.pick ? ' ' + S.pick.map(n => `<button class="use" data-skill="${id}" data-amt="${n}" ${can && u.mana >= n ? '' : 'disabled'}>${n}</button>`).join('') : id === 'healaura' && u.healAura ? ` <button class="use" data-skill="${id}" ${!G.busy ? '' : 'disabled'}>${tr('Stop')}</button>` : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
       h += `</div>`; }
     if (mine || (playerTurn() && !hoverUnit)) h += `<div class="hint">${tr(ranged(u) ? 'Ranged: move OR attack OR use a skill.' : 'Melee: move, then attack or use a skill (that ends its move).')}<br>${tr('Click a lit tile to move, click an enemy to attack. Tab: next unit.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>`;
     if (playerTurn()) h += `<button id="endTurn" ${G.busy ? 'disabled' : ''}>${tr('End turn (Space)')}</button>`;
