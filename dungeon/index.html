@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.22-preview</div>
+<div id="ver">MY Dungeon Run v0.23-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -850,6 +850,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'Heals self or ally within 5 range for {n} health per +.': 'Kendini veya 5 menzildeki bir müttefiki her + için {n} can iyileştirir.',
     "Healer can't attack: her basic action heals allies.": 'Şifacı saldıramaz: normal hamlesi müttefikleri iyileştirir.',
     'Heal Boost: the next healing is boosted by {n} ({p}% chance).': 'Şifa Takviyesi: bir sonraki iyileştirme {n} artar (%{p} ihtimal).', 'Boost!': 'Takviye!', 'No boost.': 'Takviye yok.',
+    'Luna': 'Luna', 'Focused Heal': 'Odaklı Şifa', 'Powerful Focused Heal': 'Güçlü Odaklı Şifa', 'Heaven For Everyone': 'Herkese Cennet', 'Concentrating Magic': 'Büyüye Odaklanıyor',
+    'She can use her basics as attacks or heals on choice.': 'Normal hamlelerini dilediği gibi saldırı ya da iyileştirme olarak kullanabilir.',
+    'Click an enemy to attack, or a hurt ally (or herself) within 5 range to heal them by her damage.': 'Saldırmak için bir düşmana, ya da hasarı kadar iyileştirmek için 5 menzildeki yaralı bir müttefike (veya kendine) tıkla.',
+    "Using this skill will put you into concetrating state which will last for the turn you're using this. The turn after you will heal an ally or yourself for {n}. This skill can't be used if you move.": 'Bu beceri seni kullandığın tur boyunca süren odaklanma durumuna sokar. Sonraki turunda bir müttefiki veya kendini {n} iyileştirirsin. Hareket ettiysen kullanılamaz.',
+    'Heals every single party member and their living minions for {n} health. There is no range restriction.': 'Her parti üyesini ve yaşayan yardımcılarını {n} can iyileştirir. Menzil sınırı yoktur.',
+    'Concentrating: heals {a} for {n} at the start of her next turn.': 'Odaklanıyor: sonraki turunun başında {a} için {n} iyileştirir.', 'The focused heal is lost: the target is gone.': 'Odaklı şifa boşa gitti: hedef yok.',
     '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
@@ -1440,6 +1446,40 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  function buildLuna(team) {                   // Luna: elf lady, silver hair up with a long ponytail, dark navy tiara, slate bodice with white ruffles, wide royal-blue gown, silver staff
+    const m = { v: [], f: [] }, SKIN = [232, 212, 204], HAIR = [198, 200, 204], DARK = [56, 64, 82], NAVY = [34, 42, 62], BLUE = [32, 78, 176], DBLUE = [20, 50, 120], WHITE = [228, 228, 232], SILV = [150, 154, 150], GEM = [70, 170, 210];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    part(m, boxG(4.9, 0.5, 4.3), DBLUE, { p: [0, 0, 0] });                                               // hem
+    part(m, boxG(4.7, 8.2, 4.1, 0.55, 0.52), BLUE, { p: [0, 0.3, 0] });                                  // wide royal-blue gown
+    part(m, boxG(1.7, 8.6, 0.25, 0.65), NAVY, { r: [-0.12, 0, 0], p: [0, 0.4, 2.05], bias: 1 });        // dark front panel with white scrolls
+    for (const [y, x] of [[2.4, 0], [4.0, -0.35], [4.0, 0.35], [5.6, 0], [6.8, -0.3], [6.8, 0.3]]) part(m, boxG(0.32, 0.9, 0.2), WHITE, { r: [-0.12, 0, x * 0.9], p: [x, y, 2.1 - 0.12 * y + 0.05], bias: 2 });
+    part(m, boxG(2.5, 3.2, 1.7, 1.12, 1.0), DARK, { p: [0, 8.0, 0] });                                   // slate bodice
+    part(m, boxG(1.3, 0.8, 0.2), WHITE, { p: [0, 10.4, 0.86], bias: 1 });                                // white ruffle at the neckline
+    part(m, boxG(2.2, 1.5, 0.4, 1.1), DARK, { p: [0, 10.9, -0.75] });                                    // high collar
+    for (const [sx, el, hd] of [[-1, [-2.3, 9.0, 0.5], [-2.45, 8.4, 1.45]], [1, [1.9, 9.0, 0.2], [2.0, 7.2, 0.5]]]) {   // the right hand holds the staff
+      const sh = [sx * 1.6, 10.8, 0]; part(m, boxG(1.2, 1.1, 1.5, 0.9), DARK, { p: [sx * 1.6, 10.3, 0] });   // puffed shoulders
+      seg(sh, el, 0.75, DARK); part(m, boxG(1.15, 0.8, 1.15), WHITE, { p: add(el, [0, -0.4, 0]) });      // white ruffled cuffs
+      seg(el, hd, 0.55, SKIN); part(m, boxG(0.55, 0.65, 0.5), SKIN, { p: add(hd, [0, -0.3, 0]) }); }
+    part(m, boxG(0.65, 0.8, 0.65), SKIN, { p: [0, 11.6, 0] });
+    part(m, boxG(1.3, 1.6, 1.35), SKIN, { p: [0, 12.2, 0.05] });                                         // face
+    for (const sx of [-1, 1]) { seg([sx * 0.62, 12.9, 0], [sx * 1.45, 13.6, -0.2], 0.24, SKIN, 0.3);   // pointed elf ears
+      part(m, boxG(0.42, 2.0, 0.5), HAIR, { p: [sx * 0.86, 11.2, 0.15] }); }                              // silver curls by her face
+    part(m, boxG(1.55, 1.3, 1.45, 0.85, 0.85), HAIR, { p: [0, 13.4, -0.15] });                            // hair up
+    part(m, boxG(0.95, 1.4, 0.95, 0.7, 0.7), HAIR, { p: [0, 14.5, -0.3] });
+    part(m, boxG(0.7, 6.0, 0.6, 1.25), HAIR, { p: [0, 8.4, -1.0] });                                      // long ponytail down her back
+    part(m, boxG(1.5, 0.4, 1.5), NAVY, { p: [0, 13.15, 0] });                                             // dark tiara
+    seg([0, 13.5, 0.55], [0, 15.6, 0.3], 0.32, NAVY); for (const sx of [-1, 1]) seg([sx * 0.5, 13.9, 0.2], [sx * 1.0, 15.4, 0], 0.26, NAVY);
+    part(m, boxG(0.35, 0.4, 0.2), GEM, { p: [0, 13.25, 0.78], bias: 2 });
+    const s0 = [-2.55, 0.2, 1.5], s1 = [-2.45, 15.0, 1.45];                                              // the silver staff with its feathered head
+    seg(s0, s1, 0.32, SILV);
+    part(m, boxG(1.0, 2.6, 0.4, 0.55), SILV, { p: [-2.45, 14.4, 1.45] });
+    for (const [dx, dy] of [[-0.9, 1.3], [0.9, 1.3], [-0.8, 0.3], [0.8, 0.3], [0, 1.9]]) seg([-2.45, 15.1, 1.45], [-2.45 + dx, 15.1 + dy, 1.45], 0.45, SILV, 0.3);
+    part(m, boxG(0.4, 0.4, 0.2), GEM, { p: [-2.45, 14.7, 1.7], bias: 2 });
+    for (const sx of [-1, 1]) part(m, boxG(0.25, 1.1, 0.25), DBLUE, { p: [-2.45 + sx * 0.7, 13.6, 1.45] });   // little tassels
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1455,6 +1495,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     aulmer:       { name: 'Aulmer', side: 'hero', hp: 25, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildAulmer, skills: ['agile', 'myblade', 'noescape'], passive: 'reaper' },
     arnold:       { name: 'Arnold', side: 'hero', hp: 45, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildArnold, skills: ['duelist', 'parry', 'anger'], passive: 'glass' },
     archer:       { name: 'Archer', side: 'hero', hp: 25, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildArcherHero, shot: 'arrow', skills: ['arrowrain', 'backflip', 'pusharrow'], passive: 'archdice' },
+    luna:         { name: 'Luna', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, healer: 'both', build: buildLuna, shot: 'bolt', skills: ['focusheal', 'powerfocus', 'heaven'], passive: 'choice' },
     healer:       { name: 'Healer', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, healer: true, plusMax: 10, build: buildHealer, shot: 'heal', skills: ['hheal', 'healboost', 'backheal'], passive: 'pluses' },
     mori:         { name: 'Mori', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildMori, shot: 'dark', skills: ['illusion', 'glow', 'darkpoison', 'curse'], passive: 'illusioncopy' },
     vampire:      { name: 'Vampire Countess', side: 'hero', hp: 20, atk: 1, mv: 2, rng: 5, orbs: 6, lifesteal: true, build: buildVampire, shot: 'blood', skills: ['blood', 'bloodbath', 'sucking'], passive: 'bloodorbs' },
@@ -1588,6 +1629,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     backheal: { name: 'Back To Healing', orbs: true, res: 'plus', cost: () => 0, free: true, pick: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], per: l => l, target: 'friend',
       text: l => tr("(This skill doesn't cost turn)") + ' ' + tr('Heals self or ally within 5 range for {n} health per +.', { n: SKILLS.backheal.per(l) }),
       ok: (u, t) => t && t.side === u.side && hexDist([u.col, u.row], [t.col, t.row]) <= 5 && t.hp < TYPES[t.type].hp },
+    focusheal: { name: 'Focused Heal', cost: () => 0, amt: () => 4, target: 'friend',
+      text: l => tr("Using this skill will put you into concetrating state which will last for the turn you're using this. The turn after you will heal an ally or yourself for {n}. This skill can't be used if you move.", { n: SKILLS.focusheal.amt(l) }),
+      ok: (u, t) => t && t.side === u.side && !u.moved && !u.focus && hexDist([u.col, u.row], [t.col, t.row]) <= 5 },
+    powerfocus: { name: 'Powerful Focused Heal', cost: () => 4, amt: () => 7, target: 'friend',
+      text: l => tr("Using this skill will put you into concetrating state which will last for the turn you're using this. The turn after you will heal an ally or yourself for {n}. This skill can't be used if you move.", { n: SKILLS.powerfocus.amt(l) }),
+      ok: (u, t) => t && t.side === u.side && !u.moved && !u.focus && hexDist([u.col, u.row], [t.col, t.row]) <= 5 },
+    heaven: { name: 'Heaven For Everyone', cost: () => 4, amt: () => 1, target: 'none',
+      text: l => tr('Heals every single party member and their living minions for {n} health. There is no range restriction.', { n: SKILLS.heaven.amt(l) }),
+      ok: u => living().some(a => a.side === u.side && a.hp < TYPES[a.type].hp) },
     giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
@@ -1595,6 +1645,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    choice: { name: 'Luna', text: () => tr('She can use her basics as attacks or heals on choice.') },
     pluses: { name: 'Healer', text: () => tr('Everytime you get hit with a direct damage, %50 chance you get +1. This +numbers can be used in a skill. This can be stacked max to 10.') + ' ' + tr('Her basic action heals: click a hurt ally (or herself) within 5 range to heal them by her damage. She can not attack.') },
     illusioncopy: { name: 'Mori', text: () => tr("You can create an illusion copy of yourself or an ally to 1 tile range. This illusion copy has the same basic attack of the original but can't use skills and has only 1 hp.") + ' ' + tr('(Illusion Copy button: it uses her action; one copy of hers at a time; it acts from the next turn.)') },
     bloodorbs: { name: 'Vampire Countess', text: () => tr('You have max amount of 6 blood orb around you which you will spawn with 3 of them as blood, 3 of them as empty to a dungeon.') + ' ' + tr("Lifesteal: her basic attacks heal her by the damage dealt. Can't lifesteal on undeads and robots. But can still damage them.") },
@@ -1661,6 +1712,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('vampire', 3, 10);
       addUnit('mori', 1, 7);
       addUnit('healer', 2, 11);
+      addUnit('luna', 1, 11);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -1681,6 +1733,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     for (const b of living().filter(x => x.side === side && x.type === 'bard')) bardAuras(b);
     if (G.marks.some(k => k.side === side && k.at <= G.turn)) rainFalls(side);
     if (G.poison.length) poisonTick(side);
+    for (const l of living().filter(x => x.side === side && x.focus && x.focus.at <= G.turn)) {   // Luna: the focused heal lands the turn after
+      const f = l.focus, t = byId(f.t); l.focus = null; if (t && t.side === l.side) healBy(l, t, f.amt); else toast(tr('The focused heal is lost: the target is gone.')); }
     if (checkEnd()) return;
     if (sideAI(side)) { if (!G.tool) runSideAI(); }
     else { G.sel = (nextReady() || {}).id || null; }
@@ -1989,6 +2043,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       await tween(Math.max(180, Math.hypot(ex - sx, ey - sy) * 0.55), p => { sh.x = sx + (ex - sx) * p; sh.y = sy + (ey - sy) * p - Math.sin(Math.PI * p) * 30; }); SHOTS.splice(SHOTS.indexOf(sh), 1);
       await hurt(t, amt * SKILLS.blood.per(L), u); while (DYING.size) await sleep(50); ui(); return; }
     if (id === 'illusion') { await makeIllusion(u, t); ui(); return; }
+    if (id === 'focusheal' || id === 'powerfocus') { u.focus = { t: t.id, amt: S.amt(L), at: G.turn + 2 }; floatText(u.x, headY(u) - 40, tr('Concentrating Magic'), '#7fe0a0', 20); ui(); return; }
+    if (id === 'heaven') { for (const a of living().filter(a => a.side === u.side && a.hp < TYPES[a.type].hp)) healBy(u, a, S.amt(L)); await sleep(500); ui(); return; }
     if (id === 'hheal') { await tween(260, p => { u.anim.atk = p; }); u.anim.atk = 0; healBy(u, t, SKILLS.hheal.amt(L)); await sleep(350); ui(); return; }
     if (id === 'backheal') { healBy(u, t, amt * SKILLS.backheal.per(L)); await sleep(350); ui(); return; }
     if (id === 'healboost') { u.boost = { amt: SKILLS.healboost.amt(L), chance: SKILLS.healboost.chance(L) }; HEALFX.push({ c: u.col, r: u.row, t0: performance.now() }); await sleep(300); ui(); return; }
@@ -2053,7 +2109,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (o && o.side === G.side) { select(o); return; }
     if (!u) return;
     if (o && o.side !== u.side) {
-      if (TYPES[u.type].healer) { toast(tr("Healer can't attack: her basic action heals allies.")); return; }
+      if (TYPES[u.type].healer === true) { toast(tr("Healer can't attack: her basic action heals allies.")); return; }
       if (!canAct(u)) { toast(tr(ranged(u) && u.moved && !u.acted ? 'Ranged units cannot attack after moving.' : 'Already acted this turn.')); return; }
       if (canHit(u, [u.col, u.row], o)) { act(() => strike(u, o)); return; }
       if (ranged(u)) { toast(tr(hexDist([u.col, u.row], [o.col, o.row]) <= TYPES[u.type].rng ? 'No line of sight.' : 'Out of reach.')); return; }
@@ -2156,7 +2212,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         if (fb && fb.sc > TYPES[u.type].atk + 1) { await castSkill(u, 'fireball', { col: fb.c, row: fb.r }); return; } }
       if (u.mana >= SKILLS.heal.cost(u.lvl)) { const w = living().filter(a => SKILLS.heal.ok(u, a) && TYPES[a.type].hp - a.hp >= SKILLS.heal.amt(u.lvl) + 2).sort((a, b) => a.hp - b.hp)[0];
         if (w) { await castSkill(u, 'heal', w); return; } } }
-    if (T.healer) { await healerAI(u, foes); return; }
+    if (T.healer === true) { await healerAI(u, foes); return; }
+    if (T.healer === 'both' && canAct(u) && !u.moved) {                 // Luna: big heals first, then a basic heal if someone is badly hurt and nobody is in reach to hit
+      const miss = a => TYPES[a.type].hp - a.hp, fr = living().filter(a => a.side === u.side && !TYPES[a.type].illusion), inR = a => hexDist([u.col, u.row], [a.col, a.row]) <= 5;
+      if (hasSkill(u, 'heaven') && u.mana >= 4 && fr.filter(a => miss(a) > 0).length >= 5) { await castSkill(u, 'heaven', null); return; }
+      if (!u.focus) { const w = fr.filter(inR).sort((a, b) => miss(b) - miss(a))[0];
+        if (w && hasSkill(u, 'powerfocus') && u.mana >= 4 && miss(w) >= 7) { await castSkill(u, 'powerfocus', w); return; }
+        if (w && hasSkill(u, 'focusheal') && miss(w) >= 4) { await castSkill(u, 'focusheal', w); return; } }
+      const h = fr.filter(a => miss(a) >= 3 && canHit(u, [u.col, u.row], a)).sort((a, b) => miss(b) - miss(a))[0];
+      if (h && !foes.some(e => canHit(u, [u.col, u.row], e) && e.hp <= dmgOf(u))) { await healShot(u, h); return; } }
     const R = canMove(u) ? reach(u) : new Map([[key(u.col, u.row), { cost: 0, prev: null }]]), spots = [];
     const m0 = masterOf(u), save = T.tether && m0 && !u.rangeUp && hexDist([u.col, u.row], [m0.col, m0.row]) < 4;
     for (const [k, v] of R) { if (v.noStop) continue; if (save && hexDist(unkey(k), [m0.col, m0.row]) === 4) continue; spots.push([unkey(k), k, v.cost]); }
@@ -2322,7 +2386,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (REACH) {
       for (const [k, v] of REACH) { if (v.cost === 0 || v.noStop) continue; const [c, r] = unkey(k); hexFill(ctx, c, r, 'rgba(230,190,90,0.13)', 'rgba(240,200,110,0.35)', 1.5); } }
       if (canAct(u) && TYPES[u.type].healer) { for (const a of living()) if (a.side === u.side && a.hp < TYPES[a.type].hp && canHit(u, [u.col, u.row], a)) hexFill(ctx, a.col, a.row, 'rgba(90,220,120,0.22)', 'rgba(120,255,150,0.9)', 3); }
-      else if (canAct(u)) for (const e of enemiesOf(u)) { const near = canHit(u, [u.col, u.row], e);
+      if (canAct(u) && TYPES[u.type].healer !== true) for (const e of enemiesOf(u)) { const near = canHit(u, [u.col, u.row], e);
         hexFill(ctx, e.col, e.row, near ? 'rgba(220,50,40,0.25)' : null, near ? 'rgba(255,90,70,0.9)' : 'rgba(255,90,70,0.3)', near ? 3 : 1.5); }
       if (hover && !G.tool && REACH) { const k = key(hover[0], hover[1]), v = REACH.get(k);
         if (v && v.cost > 0 && !v.noStop && !unitAt(...hover)) {
@@ -2392,6 +2456,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (x.guard && byId(x.guard.by)) { const gx = bx - w / 2 - 12, gy = top - 4;      // a green shield token: guarded by the Paladin
       ctx.beginPath(); ctx.moveTo(gx - 7, gy - 6); ctx.lineTo(gx + 7, gy - 6); ctx.lineTo(gx + 7, gy + 1); ctx.quadraticCurveTo(gx + 6, gy + 8, gx, gy + 11); ctx.quadraticCurveTo(gx - 6, gy + 8, gx - 7, gy + 1); ctx.closePath();
       ctx.fillStyle = '#22c21a'; ctx.fill(); ctx.strokeStyle = '#061'; ctx.lineWidth = 2; ctx.stroke(); }
+    if (x.focus) { const cx = bx, cy = top - 44, R = 32 + Math.sin(t * 4) * 2.5, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);   // the green Concentrating Magic sphere
+      g.addColorStop(0, 'rgba(230,255,255,1)'); g.addColorStop(0.15, 'rgba(120,235,210,0.85)'); g.addColorStop(0.55, 'rgba(70,190,80,0.45)'); g.addColorStop(1, 'rgba(50,150,50,0.05)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,245,130,0.8)'; ctx.lineWidth = 1.4; ctx.beginPath(); for (let j = 0; j < 40; j++) { const a = j * 2.4 + t * 0.7, r0 = R * 0.3, r1 = R * (0.75 + 0.25 * Math.sin(j * 1.7 + t * 3)); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } ctx.stroke(); }
     if (T.plusMax) { const px = bx + w / 2 + 10, py = top + 2;           // the green + token with her count
       ctx.fillStyle = '#3fae3a'; ctx.beginPath(); ctx.rect(px - 2.5, py - 7, 5, 14); ctx.rect(px - 7, py - 2.5, 14, 5); ctx.fill();
       ctx.font = 'bold 11px Georgia'; ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(String(x.plus || 0), px + 8, py + 4); ctx.fillStyle = '#9ff09a'; ctx.fillText(String(x.plus || 0), px + 8, py + 4); }
@@ -2456,6 +2523,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (u.fast) h += `<div class="state" style="color:#8fb8ff">${tr('Speed Aura')}: +${u.fast} ${tr('Move').toLowerCase()}</div>`;
     if (u.healAura) h += `<div class="state" style="color:#7fe07a">${tr('Healing Aura')}: ${tr(u.healAura < G.turn ? 'on' : 'starts next turn')}</div>`;
     for (const pz of u.pend || []) h += `<div class="state" style="color:${SKILLS[pz.kind].col}">${tr(SKILLS[pz.kind].name)}: ${tr('starts next turn')}</div>`;
+    if (u.focus && byId(u.focus.t)) h += `<div class="state" style="color:#7fe0a0">✺ ${tr('Concentrating: heals {a} for {n} at the start of her next turn.', { a: tr(TYPES[byId(u.focus.t).type].name), n: u.focus.amt })}</div>`;
     if (u.boost) h += `<div class="state" style="color:#ffe070">${tr('Heal Boost: the next healing is boosted by {n} ({p}% chance).', { n: u.boost.amt, p: u.boost.chance })}</div>`;
     if (T.illusion) h += `<div class="state" style="color:#e0a0ff">✧ ${tr('Illusion copy: 1 hp, basic attack only.')}</div>`;
     if (hasSkill(u, 'glow') || u.glow) h += `<div class="state" style="color:#e0a0ff">✦ ${tr('Glow: {n} / 11', { n: u.glow || 0 })}</div>`;
@@ -2471,7 +2539,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && !silenced(u) && (freeOf(S, u) || canAct(u)) && u.mana >= (S.costNow ? S.costNow(u) ?? cost : cost) && !S.kind && (!S.ready || S.ready(u)) && (S.target !== 'none' || S.ok(u));
         h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch${S.pick && S.pick.length > 6 ? ' many' : ''}"><b>${esc(tr(S.name))}</b> <span class="cost">${S.kind === 'passive' ? `<small>${tr('Passive')}</small>` : S.res === 'plus' ? '<b style="color:#4fc04a">+</b>' : S.orbs ? '🩸 ' + tr('orbs') : S.pick ? '◆ ' + S.pick.join('/') : S.hpCost ? `<small>${S.hpCost} ${tr('HP')}</small>` : pips(cost, cost)}</span>${S.kind === 'passive' ? '' : S.kind === 'auto' ? ` <small>${tr('automatic')}</small>` : S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : S.kind === 'items' ? ` <small>(${tr('needs the inventory: comes with loot')})</small>` : !mine ? '' : S.pick ? (S.pick.length > 6 ? '<span class="brk"></span>' : ' ') + S.pick.map(n => `<button class="use" data-skill="${id}" data-amt="${n}" ${can && (S.orbs ? (u[S.res || 'blood'] || 0) : u.mana) >= n ? '' : 'disabled'}>${n}</button>`).join('') : id === 'healaura' && u.healAura ? ` <button class="use" data-skill="${id}" ${!G.busy ? '' : 'disabled'}>${tr('Stop')}</button>` : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
       h += `</div>`; }
-    if (mine || (playerTurn() && !hoverUnit)) h += `<div class="hint">${T.healer ? tr('Her basic action heals: click a hurt ally (or herself) within 5 range to heal them by her damage. She can not attack.') + '<br>' : ''}${tr(ranged(u) ? 'Ranged: move OR attack OR use a skill.' : 'Melee: move, then attack or use a skill (that ends its move).')}<br>${tr('Click a lit tile to move, click an enemy to attack. Tab: next unit.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>`;
+    if (mine || (playerTurn() && !hoverUnit)) h += `<div class="hint">${T.healer === true ? tr('Her basic action heals: click a hurt ally (or herself) within 5 range to heal them by her damage. She can not attack.') + '<br>' : T.healer ? tr('Click an enemy to attack, or a hurt ally (or herself) within 5 range to heal them by her damage.') + '<br>' : ''}${tr(ranged(u) ? 'Ranged: move OR attack OR use a skill.' : 'Melee: move, then attack or use a skill (that ends its move).')}<br>${tr('Click a lit tile to move, click an enemy to attack. Tab: next unit.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>`;
     if (playerTurn()) h += `<button id="endTurn" ${G.busy ? 'disabled' : ''}>${tr('End turn (Space)')}</button>`;
     else if (!G.over) h += `<div class="state">${tr('Thinking…')}</div>`;
     $('info').innerHTML = h;
