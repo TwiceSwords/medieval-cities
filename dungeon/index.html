@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.23-preview</div>
+<div id="ver">MY Dungeon Run v0.24-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -856,6 +856,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     "Using this skill will put you into concetrating state which will last for the turn you're using this. The turn after you will heal an ally or yourself for {n}. This skill can't be used if you move.": 'Bu beceri seni kullandığın tur boyunca süren odaklanma durumuna sokar. Sonraki turunda bir müttefiki veya kendini {n} iyileştirirsin. Hareket ettiysen kullanılamaz.',
     'Heals every single party member and their living minions for {n} health. There is no range restriction.': 'Her parti üyesini ve yaşayan yardımcılarını {n} can iyileştirir. Menzil sınırı yoktur.',
     'Concentrating: heals {a} for {n} at the start of her next turn.': 'Odaklanıyor: sonraki turunun başında {a} için {n} iyileştirir.', 'The focused heal is lost: the target is gone.': 'Odaklı şifa boşa gitti: hedef yok.',
+    'Aymola': 'Aymola', 'Frozen bird': 'Donmuş kuş', 'Glacial Arrow': 'Buzul Ok', 'Frozen Solid': 'Buza Girmiş Buz', 'Frozen Bird': 'Donmuş Kuş', 'Frozen': 'Dondu',
+    'She can use her basic attack after her move.': 'Düz vuruşunu hareket hamlesinden sonra kullanabilir.',
+    'Passive skill. Her basic attack gives the enemy -1 move speed for 1 turn. To show it, the ice token goes under the target.': 'Pasif yetenek. Düz vuruşu rakibe 1 turluğuna -1 hareket hızı verir. Bunu göstermek için buz sembolü hedefin altına konur.',
+    'When used on a target already hit by Glacial Arrow, deals her basic attack damage and roots the target for 1 turn.': 'Zaten Buzul Ok yemiş bir hedefe kullanıldığında düz vuruş hasarını verir ve hedefi 1 turluğuna sabitler.',
+    'She spawns with a bird next to her on every mission. Even if the bird dies it joins again on the next mission. The bird lights up the tile it is on and 1 tile around it (in missions with fog of war). The bird has 5 health.': 'Her göreve yanında bir kuşla başlar. Kuş ölse bile sonraki göreve yine katılır. Kuş bulunduğu kareyi ve 1 kare çevresini aydınlatır (savaş sisi olan görevlerde). Kuşun canı 5.',
+    'Frozen: it can not move.': 'Dondu: hareket edemez.', '-1 move on its next turn.': 'sonraki turunda -1 hareket.', 'Frozen Solid can be used on it.': 'Buza Girmiş Buz kullanılabilir.',
+    'It can not attack. It lights up its tile and 1 tile around it (fog of war, later).': 'Saldıramaz. Bulunduğu kareyi ve 1 kare çevresini aydınlatır (savaş sisi, ileride).', 'The frozen bird can not attack.': 'Donmuş kuş saldıramaz.',
     '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
@@ -1480,6 +1487,74 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  function buildAymola(team) {                // Aymola: ice archer in a black hood and mask, dark leather, gold pauldrons, black cape with gold trim, gold quiver, ice-crystal bow
+    const m = { v: [], f: [] }, BLK = [34, 34, 40], DBLK = [22, 22, 26], LEATH = [70, 56, 44], GOLD = [196, 160, 64], DGOLD = [140, 108, 40], SKIN = [214, 172, 146],
+          ICE = [90, 190, 210], DICE = [40, 120, 160], STR = [200, 236, 246];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    for (const [sx, fz] of [[-1, 0.9], [1, -0.7]]) {                                                    // archer's stance, one leg forward
+      part(m, boxG(1.0, 1.0, 2.0), DBLK, { p: [sx * 1.0, 0, fz + 0.3] });
+      seg([sx * 1.0, 0.8, fz], [sx * 0.95, 4.8, fz * 0.5], 1.05, GOLD);                                  // gold-trimmed boots
+      seg([sx * 0.95, 4.8, fz * 0.5], [sx * 0.8, 7.4, 0], 1.15, BLK);                                    // dark thighs
+      part(m, boxG(1.15, 0.9, 1.1), DGOLD, { p: [sx * 0.95, 4.5, fz * 0.5 + 0.5] });
+    }
+    part(m, boxG(2.8, 1.6, 1.9, 0.95, 0.95), DBLK, { p: [0, 6.8, 0] });                                  // short dark skirt
+    part(m, boxG(2.7, 3.9, 1.8, 1.1, 1.0), LEATH, { p: [0, 8.3, 0] });                                   // leather bodice
+    part(m, boxG(0.9, 1.6, 0.2), SKIN, { p: [0, 10.6, 0.88], bias: 1 });                                 // bare neckline
+    part(m, boxG(3.1, 0.55, 2.1), GOLD, { p: [0, 8.0, 0] });                                             // gold belt
+    for (const sx of [-1, 1]) { part(m, boxG(1.7, 1.2, 2.0, 0.8, 0.9), GOLD, { p: [sx * 1.8, 11.6, 0] });   // gold pauldrons
+      part(m, boxG(1.3, 0.4, 1.6), DGOLD, { p: [sx * 1.8, 12.75, 0] }); }
+    part(m, boxG(0.8, 0.7, 0.8), SKIN, { p: [0, 12.2, 0] });
+    part(m, boxG(1.35, 1.6, 1.5), SKIN, { p: [0, 12.8, 0.05] });                                          // face
+    part(m, boxG(1.4, 0.8, 0.25), DBLK, { p: [0, 12.4, 0.82], bias: 2 });                                 // black mask over mouth and nose
+    part(m, boxG(1.9, 2.4, 2.1, 0.6, 0.55), BLK, { p: [0, 12.3, -0.15] });                               // black hood, pointed top
+    part(m, boxG(1.5, 0.3, 0.3), GOLD, { p: [0, 13.4, 0.9], bias: 2 });                                   // gold band on the brow
+    part(m, boxG(3.6, 0.6, 1.0), BLK, { p: [0, 11.8, -1.0] });                                            // black cape with gold trim
+    part(m, boxG(3.4, 10.6, 0.4, 1.45, 1.0), BLK, { o: [0, -10.6, 0], r: [-0.12, 0, 0], p: [0, 12.0, -1.3] });
+    for (const sx of [-1, 1]) part(m, boxG(0.3, 10.4, 0.45), GOLD, { o: [0, -10.4, 0], r: [-0.12, 0, sx * -0.07], p: [sx * 1.65, 11.9, -1.33] });
+    part(m, boxG(0.9, 2.2, 0.2, 0.2, 1), GOLD, { r: [-0.12, 0, 0], p: [0, 2.8, -2.6], bias: 1 });         // gold emblem low on the cape
+    part(m, boxG(1.2, 5.0, 1.2, 0.85, 0.85), GOLD, { r: [0.25, 0, -0.5], p: [0.8, 7.8, -1.9] });         // gold quiver over the cape
+    for (const dx of [-0.3, 0.2]) part(m, boxG(0.18, 1.6, 0.18), ICE, { r: [0.25, 0, -0.5], p: [-1.5 + dx, 12.0, -3.0] });
+    // drawing pose aimed where she faces (+z), like the Archer, with an ice-crystal bow
+    const G = [0.7, 11.2, 4.8], rH = [-0.2, 11.8, 1.3];
+    seg([1.8, 11.4, 0.2], [1.5, 11.4, 2.6], 0.9, BLK); seg([1.5, 11.4, 2.6], G, 0.8, LEATH);            // left arm straight forward
+    seg([-1.8, 11.4, 0.2], [-2.6, 12.1, -0.4], 0.9, BLK); seg([-2.6, 12.1, -0.4], rH, 0.8, LEATH);      // right hand at the string
+    part(m, boxG(0.7, 1.2, 0.7), DBLK, { p: add(G, [0, -0.6, 0]) });
+    const tips = [];
+    for (const sy of [-1, 1]) {
+      let prev = G;
+      for (let i = 1; i <= 6; i++) { const t = i / 6, pt = add(G, [0, sy * 7.4 * t, -2.4 * t * t]);
+        seg(prev, pt, 0.42 - 0.14 * t, i % 2 ? ICE : DICE, 0.5 - 0.2 * t); prev = pt;
+        if (i === 2 || i === 4) part(m, boxG(0.3, 1.2, 1.1, 1, 0.2), ICE, { r: [sy * -0.6, 0, 0], p: add(pt, [0, 0, 0.6]) }); }   // crystal blades on the limbs
+      const tip = add(prev, [0, sy * 0.8, 0.9]); seg(prev, tip, 0.26, ICE, 0.3); tips.push(tip);
+    }
+    seg(tips[0], rH, 0.08, STR); seg(rH, tips[1], 0.08, STR);
+    seg(rH, add(G, [0, 0, 1.4]), 0.16, DICE);                                                            // ice arrow
+    part(m, boxG(0.55, 1.0, 0.55, 0.05, 0.05), ICE, { r: [Math.PI / 2, 0, 0], p: add(G, [0, 0, 1.4]) });
+    for (const dx of [-0.22, 0.22]) part(m, boxG(0.08, 0.35, 0.9), ICE, { p: add(rH, [dx, 0, 0.5]) });
+    return m;
+  }
+
+  function buildFrozenBird(team) {            // Aymola's frozen bird: a crystal-blue bird gliding with its wings spread
+    const m = { v: [], f: [] }, ICE = [70, 170, 200], LICE = [120, 210, 226], DICE = [36, 90, 160], PURP = [150, 60, 200];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    const Y = 9.5;
+    seg([0, Y, -1.6], [0, Y + 0.6, 2.2], 2.0, ICE, 1.8);                                                 // body
+    part(m, boxG(1.2, 1.6, 0.2), PURP, { r: [-1.2, 0, 0], p: [0, Y - 0.6, 0.6], bias: 2 });               // purple marks on the chest
+    part(m, boxG(1.3, 1.3, 1.5, 0.8, 0.8), LICE, { p: [0, Y + 0.6, 2.6] });                               // head
+    part(m, boxG(0.5, 0.9, 0.5, 0.05, 0.05), DICE, { r: [Math.PI / 2, 0, 0], p: [0, Y + 1.0, 3.3] });     // beak
+    for (const dx of [-0.4, 0, 0.4]) seg([dx, Y + 1.3, 2.4], [dx * 1.6, Y + 2.5, 1.9], 0.22, LICE);       // icy crest
+    for (const dx of [-0.6, 0, 0.6]) seg([0, Y, -1.8], [dx * 2.2, Y - 0.3, -5.0], 0.9, dx ? DICE : ICE, 0.25);   // tail feathers
+    for (const sx of [-1, 1]) {                                                                            // wide wings, crystal feathers along the back edge
+      const a = [sx * 0.8, Y + 0.6, 0.6], b = [sx * 5.5, Y + 1.8, 0.4], c = [sx * 11.5, Y + 1.2, -0.6];
+      seg(a, b, 1.4, ICE, 0.45); seg(b, c, 1.0, LICE, 0.35);
+      for (let i = 0; i < 6; i++) { const t = (i + 0.5) / 6, p = [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t];
+        seg(p, add(p, [sx * 0.6, -0.4, -2.4 + t * 0.8]), 0.9, i % 2 ? DICE : ICE, 0.22); } }
+    for (const sx of [-1, 1]) seg([sx * 0.5, Y - 0.6, 0.6], [sx * 0.5, Y - 2.2, 1.0], 0.3, DICE);       // feet tucked
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1499,6 +1574,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     healer:       { name: 'Healer', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, healer: true, plusMax: 10, build: buildHealer, shot: 'heal', skills: ['hheal', 'healboost', 'backheal'], passive: 'pluses' },
     mori:         { name: 'Mori', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildMori, shot: 'dark', skills: ['illusion', 'glow', 'darkpoison', 'curse'], passive: 'illusioncopy' },
     vampire:      { name: 'Vampire Countess', side: 'hero', hp: 20, atk: 1, mv: 2, rng: 5, orbs: 6, lifesteal: true, build: buildVampire, shot: 'blood', skills: ['blood', 'bloodbath', 'sucking'], passive: 'bloodorbs' },
+    aymola:       { name: 'Aymola', side: 'hero', hp: 25, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, moveShoot: true, build: buildAymola, shot: 'arrow', skills: ['glacial', 'icelock', 'frozenbird'], passive: 'moveshot', companion: 'frozenbird' },
+    frozenbird:   { name: 'Frozen bird', side: 'hero', hp: 5, atk: 0, mv: 4, rng: 1, noAttack: true, light: 1, build: buildFrozenBird, spawnOnly: true },   // light: lights its tile and 1 around (for fog of war later)
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', undead: true, hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
     skarcher:{ name: 'Skeleton Archer', side: 'monster', undead: true, hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
@@ -1638,6 +1715,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     heaven: { name: 'Heaven For Everyone', cost: () => 4, amt: () => 1, target: 'none',
       text: l => tr('Heals every single party member and their living minions for {n} health. There is no range restriction.', { n: SKILLS.heaven.amt(l) }),
       ok: u => living().some(a => a.side === u.side && a.hp < TYPES[a.type].hp) },
+    glacial: { name: 'Glacial Arrow', cost: () => 0, kind: 'passive', amt: () => 1,
+      text: () => tr('Passive skill. Her basic attack gives the enemy -1 move speed for 1 turn. To show it, the ice token goes under the target.') },
+    icelock: { name: 'Frozen Solid', cost: () => 4, turns: () => 1, target: 'enemy',
+      text: () => tr('When used on a target already hit by Glacial Arrow, deals her basic attack damage and roots the target for 1 turn.'),
+      ok: (u, t) => t && t.side !== u.side && chilled(t) && !u.moved && canHit(u, [u.col, u.row], t) },
+    frozenbird: { name: 'Frozen Bird', cost: () => 0, kind: 'passive',
+      text: () => tr('She spawns with a bird next to her on every mission. Even if the bird dies it joins again on the next mission. The bird lights up the tile it is on and 1 tile around it (in missions with fog of war). The bird has 5 health.') },
     giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
@@ -1645,6 +1729,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    moveshot: { name: 'Aymola', text: () => tr('She can use her basic attack after her move.') },
     choice: { name: 'Luna', text: () => tr('She can use her basics as attacks or heals on choice.') },
     pluses: { name: 'Healer', text: () => tr('Everytime you get hit with a direct damage, %50 chance you get +1. This +numbers can be used in a skill. This can be stacked max to 10.') + ' ' + tr('Her basic action heals: click a hurt ally (or herself) within 5 range to heal them by her damage. She can not attack.') },
     illusioncopy: { name: 'Mori', text: () => tr("You can create an illusion copy of yourself or an ally to 1 tile range. This illusion copy has the same basic attack of the original but can't use skills and has only 1 hp.") + ' ' + tr('(Illusion Copy button: it uses her action; one copy of hers at a time; it acts from the next turn.)') },
@@ -1673,7 +1758,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const sideAI = side => side === 'monster' ? G.aiM : G.aiH;
   const playerTurn = () => !G.over && !sideAI(G.side);
   const ranged = u => TYPES[u.type].rng > 1;
-  const giantOf = u => u && TYPES[u.type].companion ? G.units.find(x => !x.dead && x.owner === u.id) || null : null;
+  const giantOf = u => u && TYPES[u.type].companion ? G.units.find(x => !x.dead && x.owner === u.id && TYPES[x.type].tether) || null : null;   // the Iron giant (it lives and dies with its master)
+  const petsOf = u => G.units.filter(x => !x.dead && x.owner === u.id);
+  const chilled = u => (u.chillTo || 0) >= G.turn;   // Glacial Arrow: the ice token stays until the end of Aymola's next turn
   const masterOf = u => u && TYPES[u.type].tether ? byId(u.owner) : null;
   function makeUnit(type, c, r) {
     const T = TYPES[type], m = center(c, r);
@@ -1713,6 +1800,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('mori', 1, 7);
       addUnit('healer', 2, 11);
       addUnit('luna', 1, 11);
+      addUnit('aymola', 3, 8);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -1729,6 +1817,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (u.stun) { u.stun = false; u.stunNow = true; u.mv = 0; u.acted = true; floatText(u.x, headY(u) - 18, '💫 ' + tr('Stunned'), '#ffd060', 22); }   // a stunned unit loses this turn
     }
     for (const u of living()) { if (u.side !== side) u.stunNow = false; if (u.side === side) u.fast = 0; }
+    for (const u of living()) if (u.side === side && u.slowNext) { u.slowNext = false; u.mv = Math.max(0, u.mv - 1); floatText(u.x, headY(u) - 40, '❄ ' + tr('Glacial Arrow') + ': -1 ' + tr('Move').toLowerCase(), '#9fe0ff', 18); }
     for (const u of living()) if (u.side === side) { u.rooted = (u.rootLeft || 0) > 0; if (u.rooted) { u.rootLeft--; floatText(u.x, headY(u) - 40, tr('Rooted'), '#e070ff', 18); } }   // Curse of Order
     for (const b of living().filter(x => x.side === side && x.type === 'bard')) bardAuras(b);
     if (G.marks.some(k => k.side === side && k.at <= G.turn)) rainFalls(side);
@@ -1761,8 +1850,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     floatText(m.x, headY(m), '-' + c + ' ' + tr('Mana').toLowerCase(), '#8fb8ff', 22); floatText(g.x, headY(g) - 18, tr("Iron giant's range"), '#9fd0ff', 20);
     toast(tr("Iron giant's range: Goldenhammer pays {c} mana so the giant can work on the 4th tile this turn.", { c })); }
   function tetherOk(u) { const m = masterOf(u); if (!TYPES[u.type].tether) return true; if (!m) return false; return hexDist([u.col, u.row], [m.col, m.row]) <= tetherLimit(u); }
-  const canMove = u => u && !u.dead && !u.acted && u.mv > 0 && !u.rooted && !(ranged(u) && u.moved) && tetherOk(u);
-  const canAct = u => u && !u.dead && !u.acted && !(ranged(u) && u.moved) && tetherOk(u);
+  const shootOnly = u => ranged(u) && !TYPES[u.type].moveShoot;      // ranged: move OR attack (Aymola's passive lets her shoot after moving)
+  const canMove = u => u && !u.dead && !u.acted && u.mv > 0 && !u.rooted && !(shootOnly(u) && u.moved) && tetherOk(u);
+  const canAct = u => u && !u.dead && !u.acted && !TYPES[u.type].noAttack && !(ranged(u) && u.moved && !TYPES[u.type].moveShoot) && tetherOk(u);
   const isDone = u => !canMove(u) && !canAct(u);
   function nextReady(after) {
     const own = living().filter(u => u.side === G.side && !isDone(u)); if (!own.length) return null;
@@ -1823,7 +1913,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     }
     u.anim.walk = null; const m = center(u.col, u.row); u.x = m.x; u.y = m.y;
   }
-  function spend(u) { u.acted = true; if (!ranged(u)) u.mv = 0; }      // an attack or a skill ends the unit's move
+  function spend(u) { u.acted = true; if (!shootOnly(u)) u.mv = 0; }      // an attack or a skill ends the unit's move
   async function strike(u, t) {
     if (u.dead || t.dead) return;
     if (TYPES[u.type].tether) payRange(u, [[u.col, u.row]]);
@@ -1850,6 +1940,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         for (const a of living().filter(a => a !== u && a.side === u.side && hexDist([a.col, a.row], [u.col, u.row]) <= 1)) { const n = Math.min(dmg, TYPES[a.type].hp - a.hp); if (n > 0) { a.hp += n; floatText(a.x, headY(a) - 18, '+' + n, '#7fe07a'); } } }
     }
     while (DYING.size) await sleep(50);
+    if (hasSkill(u, 'glacial') && !t.dead && t.side !== u.side) { t.chillTo = G.turn + 2; t.slowNext = true; floatText(t.x, headY(t) - 22, '❄ -1 ' + tr('Move').toLowerCase(), '#9fe0ff', 20); }   // Glacial Arrow
     if (hasSkill(u, 'sucking') && !u.dead && u.blood < TYPES[u.type].orbs) {         // Sucking: a basic attack may fill one blood orb
       const need = SKILLS.sucking.need(u.lvl), r = 1 + Math.floor(Math.random() * 10), ok = r <= need;
       floatText(u.x, headY(u) - 22, '🎲 ' + r + (ok ? '  +1 🩸' : ''), ok ? '#ff6070' : '#c8b8a0', 22); if (ok) u.blood++; await sleep(200); }
@@ -2055,7 +2146,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         G.poison.push({ c, r, side: u.side, by: u.id, left: SKILLS.darkpoison.turns(L), amt: SKILLS.darkpoison.amt(L), mid: c === t.col && r === t.row }); }
       BURSTS.push({ x: e.x, y: e.y, t0: performance.now(), dark: true }); await sleep(300); ui(); return; }
     if (id === 'curse') { await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), dark: true });
-      await hurt(t, SKILLS.curse.amt(L), u); while (DYING.size) await sleep(50); if (!t.dead) { t.rootLeft = SKILLS.curse.turns(L); t.rooted = false; floatText(t.x, headY(t) - 18, tr('Rooted'), '#e070ff', 22); } ui(); return; }
+      await hurt(t, SKILLS.curse.amt(L), u); while (DYING.size) await sleep(50); if (!t.dead) { t.rootLeft = SKILLS.curse.turns(L); t.rootMax = t.rootLeft; t.rootTex = 'rooted'; t.rooted = false; floatText(t.x, headY(t) - 18, tr('Rooted'), '#e070ff', 22); } ui(); return; }
+    if (id === 'icelock') { await strike(u, t); if (!t.dead) { t.rootLeft = SKILLS.icelock.turns(L); t.rootMax = t.rootLeft; t.rootTex = 'frozen'; t.rooted = false; t.chillTo = 0; t.slowNext = false;
+      BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), blue: true }); floatText(t.x, headY(t) - 18, '❄ ' + tr('Frozen'), '#9fe0ff', 22); } ui(); return; }
     if (id === 'bloodbath') { const n = Math.min(amt * SKILLS.bloodbath.per(L), TYPES[t.type].hp - t.hp); t.hp += n; floatText(t.x, headY(t), '+' + n, '#7fe07a');
       BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), blood: true }); await sleep(350); ui(); return; }
     if (id === 'raaa') { await jump(u, t.col, t.row); ui(); return; }
@@ -2110,7 +2203,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (!u) return;
     if (o && o.side !== u.side) {
       if (TYPES[u.type].healer === true) { toast(tr("Healer can't attack: her basic action heals allies.")); return; }
-      if (!canAct(u)) { toast(tr(ranged(u) && u.moved && !u.acted ? 'Ranged units cannot attack after moving.' : 'Already acted this turn.')); return; }
+      if (TYPES[u.type].noAttack) { toast(tr('The frozen bird can not attack.')); return; }
+      if (!canAct(u)) { toast(tr(shootOnly(u) && u.moved && !u.acted ? 'Ranged units cannot attack after moving.' : 'Already acted this turn.')); return; }
       if (canHit(u, [u.col, u.row], o)) { act(() => strike(u, o)); return; }
       if (ranged(u)) { toast(tr(hexDist([u.col, u.row], [o.col, o.row]) <= TYPES[u.type].rng ? 'No line of sight.' : 'Out of reach.')); return; }
       // melee: step next to it first (closest reachable tile), then hit
@@ -2212,6 +2306,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         if (fb && fb.sc > TYPES[u.type].atk + 1) { await castSkill(u, 'fireball', { col: fb.c, row: fb.r }); return; } }
       if (u.mana >= SKILLS.heal.cost(u.lvl)) { const w = living().filter(a => SKILLS.heal.ok(u, a) && TYPES[a.type].hp - a.hp >= SKILLS.heal.amt(u.lvl) + 2).sort((a, b) => a.hp - b.hp)[0];
         if (w) { await castSkill(u, 'heal', w); return; } } }
+    if (T.noAttack) { if (!canMove(u)) return; const o = byId(u.owner), R = reach(u); let best = null;   // the bird: stays by Aymola, away from the enemy
+      for (const [k, v] of R) { if (v.noStop) continue; const p = unkey(k), fd = Math.min(6, ...foes.map(e => hexDist(p, [e.col, e.row]))), sc = (o ? Math.abs(hexDist(p, [o.col, o.row]) - 1) * 10 : 0) - fd * 3 + v.cost * 0.1;
+        if (!best || sc < best.sc) best = { sc, k }; }
+      if (best && best.k !== key(u.col, u.row)) await walk(u, pathTo(R, best.k)); return; }
+    if (hasSkill(u, 'icelock') && canAct(u) && !u.moved && u.mana >= SKILLS.icelock.cost(u.lvl)) {   // Aymola: freeze the strongest chilled enemy
+      const tg = foes.filter(e => SKILLS.icelock.ok(u, e)).sort((a, b) => TYPES[b.type].atk - TYPES[a.type].atk)[0]; if (tg) { await castSkill(u, 'icelock', tg); return; } }
     if (T.healer === true) { await healerAI(u, foes); return; }
     if (T.healer === 'both' && canAct(u) && !u.moved) {                 // Luna: big heals first, then a basic heal if someone is badly hurt and nobody is in reach to hit
       const miss = a => TYPES[a.type].hp - a.hp, fr = living().filter(a => a.side === u.side && !TYPES[a.type].illusion), inR = a => hexDist([u.col, u.row], [a.col, a.row]) <= 5;
@@ -2238,7 +2338,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (ch) { await castSkill(u, 'charge', { col: ch.col, row: ch.row }); return; } }
     if (canAct(u)) {                                   // ranged: only from where it stands; melee: from the nearest tile it can walk to
       let best = null;
-      for (const [pos, k, cost] of spots) { if (ranged(u) && cost > 0) continue; if (canHit(u, pos, f) && (!best || cost < best.cost)) best = { k, cost }; }
+      for (const [pos, k, cost] of spots) { if (shootOnly(u) && cost > 0) continue; if (canHit(u, pos, f) && (!best || cost < best.cost)) best = { k, cost }; }
       if (best) { await walk(u, pathTo(R, best.k));
         if (hasSkill(u, 'berserk') && u.mana >= SKILLS.berserk.cost(u.lvl)) await castSkill(u, 'berserk', f);
         else if (hasSkill(u, 'hammerface') && u.mana >= SKILLS.hammerface.cost(u.lvl)) await castSkill(u, 'hammerface', f);
@@ -2280,11 +2380,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (G.walls.has(k)) G.walls.delete(k); else if (!unitAt(c, r)) G.walls.add(k); else { toast(tr('That tile is taken.')); return; }
       buildFloor(); refreshReach(); return; }
     if (tl === 'erase') { const o = hitUnit || unitAt(c, r);
-      if (o) { const g = giantOf(o); G.units = G.units.filter(x => x !== o && x !== g); if (G.sel === o.id) G.sel = null; checkEnd(); refreshReach(); ui(); return; }
+      if (o) { const pets = petsOf(o).filter(x => TYPES[x.type].tether); G.units = G.units.filter(x => x !== o && !pets.includes(x)); if (G.sel === o.id) G.sel = null; checkEnd(); refreshReach(); ui(); return; }
       if (G.walls.has(key(c, r)) && c > 0 && r > 0 && c < COLS - 1 && r < ROWS - 1) { G.walls.delete(key(c, r)); buildFloor(); refreshReach(); } return; }
     if (TYPES[tl]) { if (isWall(c, r) || unitAt(c, r)) { toast(tr('That tile is taken.')); return; }
       const u = addUnit(tl, c, r);
-      for (const x of [u, giantOf(u)]) if (x && x.side === G.side) { x.mv = TYPES[x.type].mv; }
+      for (const x of [u, ...petsOf(u)]) if (x.side === G.side) { x.mv = TYPES[x.type].mv; }
       if (G.over) { G.over = null; hideBanner(); }
       refreshReach(); ui(); }
   }
@@ -2355,7 +2455,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   let hover = null, hoverUnit = null;
 
   // ---------- drawing ----------
-  const TEX = {}; for (const n of ['universal', 'illusion', 'rooted', 'poison', 'glow']) { const im = new Image(); im.src = 'tex/' + n + '.jpg'; TEX[n] = im; }   // Mori's tile tokens from the table (universal: kept for later)
+  const TEX = {}; for (const n of ['universal', 'illusion', 'rooted', 'poison', 'glow', 'frozen', 'slow']) { const im = new Image(); im.src = 'tex/' + n + '.jpg'; TEX[n] = im; }   // Mori's tile tokens from the table (universal: kept for later)
   function texTile(c, r, name, alpha, label) {
     const im = TEX[name], m = center(c, r), x = m.x + OX, y = m.y + OY;
     ctx.save(); ctx.beginPath(); hexPath(c, r, ctx); ctx.clip(); ctx.globalAlpha = alpha;
@@ -2372,7 +2472,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     ctx.drawImage(floorCv, 0, 0);
     for (const p of G.poison) texTile(p.c, p.r, 'poison', 0.78, p.mid && !unitAt(p.c, p.r) ? `(${p.left}/5) ${tr('Dark Poison')}` : p.mid ? `(${p.left}/5)` : '');
     for (const g of G.glows) texTile(g.c, g.r, 'glow', 0.92, tr('Glow'));
-    for (const x of living()) { if (x.rooted || x.rootLeft) texTile(x.col, x.row, 'rooted', 0.85, `(${(x.rootLeft || 0) + (x.rooted ? 1 : 0)}/3) ${tr('Rooted')}`); else if (TYPES[x.type].illusion) texTile(x.col, x.row, 'illusion', 0.7, ''); }
+    for (const x of living()) { if (x.rooted || x.rootLeft) texTile(x.col, x.row, x.rootTex || 'rooted', 0.85, `(${(x.rootLeft || 0) + (x.rooted ? 1 : 0)}/${x.rootMax || 3}) ${tr(x.rootTex === 'frozen' ? 'Frozen' : 'Rooted')}`); else if (chilled(x)) texTile(x.col, x.row, 'slow', 0.8, '-1 ' + tr('Move').toLowerCase()); else if (TYPES[x.type].illusion) texTile(x.col, x.row, 'illusion', 0.7, ''); }
     const u = selUnit(), mine = u && playerTurn() && u.side === G.side && !G.busy;
     if (mine && TYPES[u.type].tether && masterOf(u)) { const m = masterOf(u), L = tetherLimit(u);   // the giant's leash: tiles it may stand on
       for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (!isWall(c, r) && hexDist([c, r], [m.col, m.row]) <= L) hexFill(ctx, c, r, hexDist([c, r], [m.col, m.row]) === 4 && !u.rangeUp ? 'rgba(255,170,60,0.13)' : 'rgba(110,170,255,0.07)', null); }
@@ -2528,7 +2628,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (T.illusion) h += `<div class="state" style="color:#e0a0ff">✧ ${tr('Illusion copy: 1 hp, basic attack only.')}</div>`;
     if (hasSkill(u, 'glow') || u.glow) h += `<div class="state" style="color:#e0a0ff">✦ ${tr('Glow: {n} / 11', { n: u.glow || 0 })}</div>`;
     if (u.glowAtk) h += `<div class="state" style="color:#e0a0ff">✦ ${tr('Glow')}: +${u.glowAtk} ${tr('Damage').toLowerCase()}</div>`;
-    if (u.rooted || u.rootLeft) h += `<div class="warn" style="color:#e070ff">${tr('Rooted: it can not move.')} (${(u.rootLeft || 0) + (u.rooted ? 1 : 0)}/3)</div>`;
+    if (u.rooted || u.rootLeft) h += `<div class="warn" style="color:${u.rootTex === 'frozen' ? '#9fe0ff' : '#e070ff'}">${tr(u.rootTex === 'frozen' ? 'Frozen: it can not move.' : 'Rooted: it can not move.')} (${(u.rootLeft || 0) + (u.rooted ? 1 : 0)}/${u.rootMax || 3})</div>`;
+    else if (chilled(u)) h += `<div class="warn" style="color:#9fe0ff">❄ ${tr('Glacial Arrow')}: ${tr(u.slowNext ? '-1 move on its next turn.' : 'Frozen Solid can be used on it.')}</div>`;
+    if (T.noAttack) h += `<div class="state">${tr('It can not attack. It lights up its tile and 1 tile around it (fog of war, later).')}</div>`;
     if (u.stun || u.stunNow) h += `<div class="warn">💫 ${tr(u.stunNow ? 'Stunned: it loses this turn.' : 'Stunned: it loses its next turn.')}</div>`;
     if (u.guard && byId(u.guard.by)) h += `<div class="state" style="color:#7fe07a">🛡 ${tr('Guarded by {a}: the next {n} direct damage hits him instead.', { a: tr(TYPES[byId(u.guard.by).type].name), n: u.guard.left })}</div>`;
     if (u.chain) h += `<div class="state" style="color:#ffd060">🪓 ${tr('Go Berserk: attack again!')}</div>`;
