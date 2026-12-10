@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.03-preview</div>
+<div id="ver">MY Dungeon Run v0.04-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -747,7 +747,16 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'Click units or walls to remove them (Esc: stop).': 'Silmek için birime veya duvara tıkla (Esc: bitir).', 'That tile is taken.': 'O kare dolu.',
     'Out of reach.': 'Erişilemez.', 'No line of sight.': 'Görüş hattı yok.', 'Already acted this turn.': 'Bu sıra zaten hareket etti.',
     'Ranged units cannot attack after moving.': 'Menzilli birimler hareketten sonra saldıramaz.', 'Not enough mana.': 'Yeterli mana yok.',
-    'Windows: make a desktop shortcut': 'Windows: masaüstü kısayolu yap',     'Language': 'Dil', 'Waiting…': 'Bekliyor…', 'Skills': 'Beceriler', 'Passive': 'Pasif', 'Use': 'Kullan', 'Pick a target (Esc: cancel).': 'Bir hedef seç (Esc: iptal).',
+    'Windows: make a desktop shortcut': 'Windows: masaüstü kısayolu yap',     'Berserker': 'Berserker', 'Go Berserk': 'Çıldır', 'Rise': 'Yüksel', 'Not Gonna Die': 'Ölmeyeceğim', 'Extra turn!': 'Ekstra sıra!', 'Attack again!': 'Tekrar saldır!',
+    'The frenzy ends.': 'Çılgınlık bitti.', 'No luck.': 'Şans yok.', 'He can not be killed this round and the next!': 'Bu tur ve sonraki tur öldürülemez!',
+    'Go Berserk: attack again!': 'Çıldır: tekrar saldır!', 'Can not be killed until the end of round {n}.': '{n}. turun sonuna kadar öldürülemez.',
+    'Go Berserk: rolled {r} (needs {list}).': 'Çıldır: zar {r} (gereken {list}).', 'Not Gonna Die: rolled {r} (needs {list}).': 'Ölmeyeceğim: zar {r} (gereken {list}).',
+    'Berserker killed an enemy: he gains an additional turn.': 'Berserker bir düşman öldürdü: ekstra bir sıra kazandı.',
+    'After killing an enemy, Berserker gains an additional turn. There is no limit to turns he can gain in one round.': 'Berserker bir düşman öldürdükten sonra ekstra bir sıra kazanır. Bir turda kazanabileceği sıra sayısının sınırı yoktur.',
+    'Do your basic attack then roll 20D. If it is {list} attack again. After every attack you can re-roll to see if you can attack again until the end of time....': 'Normal saldırını yap, sonra 20 yüzlü zar at. {list} gelirse tekrar saldır. Her saldırıdan sonra tekrar saldırıp saldıramayacağını görmek için yeniden zar atabilirsin, sonsuza dek....',
+    'When the health goes below {h} you gain +{n} damage.': 'Canı {h} altına düşünce +{n} hasar kazanır.',
+    'When you are supposed to die or have 1 hp left, roll a 20D. If it is {list} you can not be killed that round and the round after.': 'Ölmen gerektiğinde veya 1 canın kaldığında 20 yüzlü zar at. {list} gelirse o tur ve sonraki tur öldürülemezsin.',
+    'Language': 'Dil', 'Waiting…': 'Bekliyor…', 'Skills': 'Beceriler', 'Passive': 'Pasif', 'Use': 'Kullan', 'Pick a target (Esc: cancel).': 'Bir hedef seç (Esc: iptal).',
     'immune to stun': 'sersemlemeye bağışık', 'Nothing to repair there.': 'Orada onarılacak bir şey yok.',
     'Distance to Goldenhammer': "Goldenhammer'a uzaklık", 'too far: it cannot move or attack': 'çok uzak: hareket edemez, saldıramaz',
     'not in use yet: waiting for how this card works': 'henüz kullanılmıyor: bu kartın nasıl çalıştığı bekleniyor',
@@ -844,11 +853,51 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  // Berserker: a human viking — bald with a red topknot, big braided red beard, bare arms with leather bracers, fur mantle, a red-and-gold axe in each hand
+  function buildViking(team) {
+    const m = { v: [], f: [] }, SKIN = [216, 162, 126], DSKIN = [188, 136, 102], HAIR = [156, 64, 30], DHAIR = [112, 44, 22], FUR = [110, 88, 66], DFUR = [80, 64, 48],
+          LEATH = [96, 62, 36], DLEATH = [62, 40, 26], GOLD = [210, 168, 60], RED = [150, 34, 28], STEEL = [200, 204, 210], CLOTH = [74, 60, 48], KILT = team.map(c => c * 0.55 + 18);
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.55, 2.4, 2.4), DFUR, { p: [sx * 1.05, 0, 0.25] });                          // fur boots
+      part(m, boxG(1.45, 5.0, 1.6), CLOTH, { p: [sx * 1.05, 2.2, 0] });
+      for (const y of [3.0, 4.2]) part(m, boxG(1.6, 0.35, 1.7), LEATH, { p: [sx * 1.05, y, 0] });     // leg wraps
+    }
+    part(m, boxG(4.4, 2.6, 2.9, 0.95, 0.95), KILT, { p: [0, 5.8, 0] });                            // team-coloured kilt
+    part(m, boxG(4.3, 5.4, 2.6, 1.22, 1.0), SKIN, { p: [0, 7.9, 0] });                             // bare, broad chest
+    part(m, boxG(3.8, 1.3, 0.2), DSKIN, { p: [0, 11.0, 1.32], bias: 1 });
+    part(m, boxG(4.7, 1.0, 3.1), DLEATH, { p: [0, 7.8, 0] });                                      // belt and buckle
+    part(m, boxG(1.2, 0.9, 0.3), GOLD, { p: [0, 7.85, 1.6], bias: 3 });
+    for (const s of [-1, 1]) part(m, boxG(0.5, 6.0, 0.15), LEATH, { r: [0, 0, s * 0.62], p: [s * 0.2, 8.4, 1.36], bias: 2 });   // crossed harness
+    part(m, boxG(6.0, 1.7, 3.5, 0.72, 0.9), FUR, { p: [0, 12.0, -0.25] });                         // fur mantle
+    for (const sx of [-1, 1]) part(m, boxG(2.0, 1.3, 2.6, 0.8, 0.9), DFUR, { p: [sx * 2.6, 12.2, 0] });
+    part(m, boxG(1.15, 0.8, 1.15), SKIN, { p: [0, 13.5, 0] });
+    part(m, boxG(1.75, 2.0, 1.85), SKIN, { p: [0, 14.1, 0.05] });                                   // bald head
+    part(m, boxG(2.4, 3.6, 1.2, 0.55, 0.8), HAIR, { o: [0, -3.6, 0], p: [0, 14.9, 0.95], bias: 1 });  // big red beard
+    for (const dx of [-0.45, 0.45]) part(m, boxG(0.45, 2.0, 0.45), DHAIR, { o: [0, -2.0, 0], p: [dx, 11.5, 1.15], bias: 2 });   // beard braids
+    part(m, boxG(2.0, 0.42, 0.38), DHAIR, { p: [0, 14.55, 1.0], bias: 2 });                          // moustache
+    part(m, boxG(1.85, 0.3, 1.95), DHAIR, { p: [0, 15.25, 0.05] });                                  // brows / side hair
+    part(m, boxG(0.7, 1.7, 0.9, 0.6, 0.7), HAIR, { r: [-0.35, 0, 0], p: [0, 16.0, -0.3] });         // topknot
+    part(m, boxG(0.8, 0.3, 1.0), GOLD, { r: [-0.35, 0, 0], p: [0, 16.4, -0.45] });
+    // both arms out, an axe in each hand, blades down
+    for (const sx of [-1, 1]) {
+      const H = arm(m, [sx * 2.55, 12.8, 0.1], [-0.25, 0, sx * 0.5], [-0.75, 0, sx * 0.2], SKIN, LEATH, 3.6, 3.0);
+      const ax = [0.25, 0, sx * 0.35];
+      part(m, boxG(0.38, 6.4, 0.38), C.LWOOD, { o: [0, -4.6, 0], r: ax, p: H });
+      part(m, boxG(0.5, 0.6, 0.5), GOLD, { o: [0, 0.4, 0], r: ax, p: H });
+      const blade = [[0, 0], [2.3, -1.3], [2.8, 1.0], [2.3, 3.2], [0, 2.1]].map(([x, y]) => [x * -sx * 1.5, y * 1.5 - 1]);
+      part(m, prismG(blade, 0.22), RED, { o: [0, -6.3, -0.11], r: ax, p: H });
+      part(m, prismG([[2.3, -1.3], [2.8, 1.0], [2.3, 3.2], [1.9, 3.0], [2.3, 1.0], [1.9, -1.0]].map(([x, y]) => [x * -sx * 1.5, y * 1.5 - 1]), 0.26), STEEL, { o: [0, -6.3, -0.13], r: ax, p: H, bias: 1 });
+      part(m, boxG(0.6, 3.0, 0.32), GOLD, { o: [0, -7.0, 0], r: ax, p: H, bias: 1 });
+    }
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
   const TYPES = {
     goldenhammer: { name: 'Goldenhammer', side: 'hero', hp: 10, atk: 1, mv: 2, rng: 1, mana: MANA_MAX, build: buildDwarf, skills: ['repair', 'crush', 'giantrange'], passive: 'ironbond', companion: 'irongiant' },
+    berserker:    { name: 'Berserker', side: 'hero', hp: 40, atk: 3, mv: 2, rng: 1, mana: MANA_MAX, build: buildViking, skills: ['berserk', 'rise', 'notdie'], passive: 'bloodrush' },
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
     skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
@@ -866,10 +915,18 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     crush: { name: 'Crushing Iron', cost: () => 4, amt: l => l, target: 'none',
       text: l => tr("For the turn this skill's been used, Iron giant's damage is +{n}.", { n: SKILLS.crush.amt(l) }),
       ok: u => !!giantOf(u) },
+    berserk: { name: 'Go Berserk', cost: () => 4, need: l => [2, 3, 4, 5, 6][l - 1], target: 'enemy', range: 1,
+      text: l => tr('Do your basic attack then roll 20D. If it is {list} attack again. After every attack you can re-roll to see if you can attack again until the end of time....', { list: rollList(SKILLS.berserk.need(l)) }),
+      ok: (u, t) => t && t.side !== u.side && canHit(u, [u.col, u.row], t) },
+    rise: { name: 'Rise', cost: () => 0, kind: 'passive', below: l => [5, 10, 10, 15, 20][l - 1], amt: l => [1, 1, 2, 2, 2][l - 1],
+      text: l => tr('When the health goes below {h} you gain +{n} damage.', { h: SKILLS.rise.below(l), n: SKILLS.rise.amt(l) }) },
+    notdie: { name: 'Not Gonna Die', cost: () => 0, kind: 'passive', need: l => [4, 5, 6, 7, 8][l - 1],
+      text: l => tr('When you are supposed to die or have 1 hp left, roll a 20D. If it is {list} you can not be killed that round and the round after.', { list: rollList(SKILLS.notdie.need(l)) }) },
     giantrange: { name: "Iron giant's range", cost: l => [3, 2, 2, 2, 2][l - 1], kind: 'support',
       text: l => tr('If Iron giant is out of 3 range of Goldenhammer; in 4th range (at turn start): {c} mana is needed for it to act.', { c: SKILLS.giantrange.cost(l) }) },
   };
   const PASSIVES = {
+    bloodrush: { name: 'Berserker', text: () => tr('After killing an enemy, Berserker gains an additional turn. There is no limit to turns he can gain in one round.') },
     ironbond: { name: 'Goldenhammer', text: () => tr('Goldenhammer starts the game with his Iron giant. If Iron giant moves past 3 range of Goldenhammer, it will not move nor attack. If Goldenhammer dies, Iron giant dies too. If Iron giant dies first then it is gone forever.') },
   };
 
@@ -888,7 +945,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const masterOf = u => u && TYPES[u.type].tether ? byId(u.owner) : null;
   function makeUnit(type, c, r) {
     const T = TYPES[type], m = center(c, r);
-    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mana: T.mana || 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0,
+    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mana: T.mana || 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0, chain: false, undying: 0,
       x: m.x, y: m.y, face: T.side === 'hero' ? Math.PI / 2 : -Math.PI / 2, anim: { walk: null, atk: 0, die: 0 }, flash: 0, dead: false };
   }
   function addUnit(type, c, r) {                     // a hero with a companion brings it along on a free tile next to him
@@ -910,6 +967,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       aiM: G ? G.aiM : true, aiH: G ? G.aiH : false, fast: G ? G.fast : false, tool: null };
     if (!empty) {
       addUnit('goldenhammer', 3, 6);
+      addUnit('berserker', 4, 8);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -920,7 +978,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     G.side = side; if (side === 'hero') G.round++;
     G.aim = null; G.sel = null;
     for (const u of living()) if (u.side === side) {
-      u.mv = TYPES[u.type].mv; u.moved = false; u.acted = false; u.bonus = 0;
+      u.mv = TYPES[u.type].mv; u.moved = false; u.acted = false; u.bonus = 0; u.chain = false;
       if (TYPES[u.type].mana) u.mana = Math.min(TYPES[u.type].mana, u.mana + 1);     // +1 mana each turn, up to 4
     }
     if (checkEnd()) return;
@@ -969,7 +1027,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return false;
   }
   const canHit = (u, pos, t) => { const T = TYPES[u.type], d = hexDist(pos, [t.col, t.row]); return d <= T.rng && (T.rng === 1 || los(pos, [t.col, t.row])); };
-  const dmgOf = u => TYPES[u.type].atk + (u.bonus || 0);
+  const hasSkill = (u, id) => (TYPES[u.type].skills || []).includes(id);
+  const riseBonus = u => hasSkill(u, 'rise') && u.hp < SKILLS.rise.below(u.lvl) ? SKILLS.rise.amt(u.lvl) : 0;
+  const dmgOf = u => TYPES[u.type].atk + (u.bonus || 0) + riseBonus(u);
+  const rollList = n => Array.from({ length: n }, (_, i) => i + 1).join(',');
+  const d20 = () => 1 + Math.floor(Math.random() * 20);
   let REACH = null;
   function refreshReach() { const u = selUnit(); REACH = u && playerTurn() && u.side === G.side && !G.busy && canMove(u) && !G.aim ? reach(u) : null; }
 
@@ -1009,10 +1071,25 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       u.anim.atk = 0; await sleep(120);
     }
     while (DYING.size) await sleep(50);
+    if (t.dead && TYPES[u.type].passive === 'bloodrush' && !u.dead) {          // Berserker: a kill gives him a whole new turn
+      u.mv = TYPES[u.type].mv; u.moved = false; u.acted = false; floatText(u.x, headY(u) - 18, tr('Extra turn!'), '#ffd060', 24); toast(tr('Berserker killed an enemy: he gains an additional turn.')); await sleep(250); }
+    else if (u.chain) {                                                       // Go Berserk: after every attack, roll to attack again
+      const need = SKILLS.berserk.need(u.lvl), r = d20(), ok = r <= need;
+      floatText(u.x, headY(u) - 18, '🎲 ' + r, ok ? '#ffd060' : '#c8b8a0', 26);
+      toast(tr('Go Berserk: rolled {r} (needs {list}).', { r, list: rollList(need) }) + ' ' + tr(ok ? 'Attack again!' : 'The frenzy ends.'));
+      if (ok) u.acted = false; else u.chain = false; await sleep(450); }
+    else if (t.dead && u.chain) u.chain = false;
   }
   const DYING = new Set();
   async function hurt(t, dmg) {
-    t.hp = Math.max(0, t.hp - dmg); t.flash = 1; floatText(t.x, headY(t), '-' + dmg, '#ff7058');
+    let nh = t.hp - dmg;
+    if (hasSkill(t, 'notdie')) {                                              // Not Gonna Die: roll when the blow would kill or leave 1 hp
+      if (t.undying >= G.round) nh = Math.max(1, nh);
+      else if (nh <= 1) { const need = SKILLS.notdie.need(t.lvl), r = d20(), ok = r <= need;
+        floatText(t.x, headY(t) - 22, '🎲 ' + r, ok ? '#ffd060' : '#c8b8a0', 26);
+        toast(tr('Not Gonna Die: rolled {r} (needs {list}).', { r, list: rollList(need) }) + ' ' + tr(ok ? 'He can not be killed this round and the next!' : 'No luck.'));
+        if (ok) { t.undying = G.round + 1; nh = Math.max(1, nh); } } }
+    t.hp = Math.max(0, nh); t.flash = 1; floatText(t.x, headY(t), '-' + dmg, '#ff7058');
     if (t.hp <= 0 && !t.dead) await kill(t);
     ui();
   }
@@ -1028,8 +1105,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (u.mana < cost) { toast(tr('Not enough mana.')); return; }
     u.mana -= cost; spend(u); G.aim = null;
     if (t) faceTo(u, t.x, t.y);
-    await tween(380, p => { u.anim.atk = p; }); u.anim.atk = 0;
     floatText(u.x, headY(u) - 18, tr(S.name), '#9fd0ff', 22);
+    if (id !== 'berserk') { await tween(380, p => { u.anim.atk = p; }); u.anim.atk = 0; }
+    if (id === 'berserk') { u.chain = true; await strike(u, t); ui(); return; }
     if (id === 'repair') { const n = Math.min(SKILLS.repair.amt(L), TYPES[t.type].hp - t.hp); t.hp += n; floatText(t.x, headY(t), '+' + n, '#7fe07a'); }
     if (id === 'crush') { const g = giantOf(u); g.bonus += SKILLS.crush.amt(L); floatText(g.x, headY(g), tr('Crushing Iron: +{n} damage this turn', { n: SKILLS.crush.amt(L) }), '#ffb060', 20); }
     await sleep(200); ui();
@@ -1110,7 +1188,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (canAct(u)) {                                   // ranged: only from where it stands; melee: from the nearest tile it can walk to
       let best = null;
       for (const [pos, k, cost] of spots) { if (ranged(u) && cost > 0) continue; if (canHit(u, pos, f) && (!best || cost < best.cost)) best = { k, cost }; }
-      if (best) { await walk(u, pathTo(R, best.k)); await strike(u, f); return; }
+      if (best) { await walk(u, pathTo(R, best.k));
+        if (hasSkill(u, 'berserk') && u.mana >= SKILLS.berserk.cost(u.lvl)) await castSkill(u, 'berserk', f); else await strike(u, f);
+        while (u.chain && canAct(u) && !G.over) { const n = enemiesOf(u).filter(e => canHit(u, [u.col, u.row], e))[0]; if (!n) break; await sleep(200); await strike(u, n); }
+        return; }
     }
     if (!canMove(u)) return;
     // can't hit it yet: walk towards it; archers stop at a spot they can shoot it from next turn, as far back as possible
@@ -1291,10 +1372,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       else { const d = hexDist([u.col, u.row], [m.col, m.row]), ok = tetherOk(u);
         h += `<div class="${ok ? 'state' : 'warn'}">${tr('Distance to Goldenhammer')}: <b>${d}</b> / ${tetherLimit(u)}${ok ? '' : ' — ' + tr('too far: it cannot move or attack')}</div>`; } }
     if (mine) { h += `<div class="state">${isDone(u) ? tr('Done') : `${tr('Moves left')}: <b>${canMove(u) ? u.mv : 0}</b> · ${tr(canAct(u) ? 'Attack ready' : 'Done')}`}</div>`; }
+    if (u.chain) h += `<div class="state" style="color:#ffd060">🪓 ${tr('Go Berserk: attack again!')}</div>`;
+    if (riseBonus(u)) h += `<div class="state" style="color:#ffb060">${tr('Rise')}: +${riseBonus(u)} ${tr('Damage').toLowerCase()}</div>`;
+    if (u.undying >= G.round) h += `<div class="state" style="color:#ffd060">${tr('Can not be killed until the end of round {n}.', { n: u.undying })}</div>`;
     if (T.passive) h += `<div class="card"><b>${tr('Passive')}</b> ${esc(PASSIVES[T.passive].text())}</div>`;
     if (T.skills) { h += `<div class="cards">`;
-      for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && canAct(u) && u.mana >= cost && S.kind !== 'support' && (S.target !== 'none' || S.ok(u));
-        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${pips(cost, cost)}</span>${S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : !mine ? '' : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
+      for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && canAct(u) && u.mana >= cost && !S.kind && (S.target !== 'none' || S.ok(u));
+        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${S.kind === 'passive' ? `<small>${tr('Passive')}</small>` : pips(cost, cost)}</span>${S.kind === 'passive' ? '' : S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : !mine ? '' : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
       h += `</div>`; }
     if (mine || (playerTurn() && !hoverUnit)) h += `<div class="hint">${tr(ranged(u) ? 'Ranged: move OR attack OR use a skill.' : 'Melee: move, then attack or use a skill (that ends its move).')}<br>${tr('Click a lit tile to move, click an enemy to attack. Tab: next unit.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>`;
     if (playerTurn()) h += `<button id="endTurn" ${G.busy ? 'disabled' : ''}>${tr('End turn (Space)')}</button>`;
@@ -1379,7 +1463,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   // ---------- go ----------
   resize(); newRoom(false); fit(); tools(); ui();
   const loop = now => { render(now); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-  window.__dr = { G: () => G, clickTile, endSide, useSkillButton, select, unitAt, byId, center, OX: () => OX, OY: () => OY, z: () => z, off, view: (nz, cx, cy) => { z = nz; off.x = W / 2 - (cx + OX) * z; off.y = H / 2 - (cy + OY) * z; } };
+  window.__dr = { G: () => G, clickTile, endSide, useSkillButton, select, hurt, unitAt, byId, center, OX: () => OX, OY: () => OY, z: () => z, off, view: (nz, cx, cy) => { z = nz; off.x = W / 2 - (cx + OX) * z; off.y = H / 2 - (cy + OY) * z; } };
 })();
 </script>
 </body>
