@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.19-preview</div>
+<div id="ver">MY Dungeon Run v0.20-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -2168,7 +2168,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (off) { ctx.font = 'bold 15px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.75)'; const ty = by - meshOf(x.type).hMax * K * CE - 30;
       ctx.fillRect(bx - 26, ty - 14, 52, 19); ctx.fillStyle = '#ff9a7a'; ctx.fillText('📶✕ ' + tr('OFF'), bx, ty); }
     if (a.die) return;
-    const m = meshOf(x.type), top = by - m.hMax * K * CE - 12 - (T.orbs ? U * 0.32 : 0), w = 46, f = x.hp / T.hp;     // health bar over the head
+    const m = meshOf(x.type), top = by - m.hMax * K * CE - 12 - (T.orbs ? U * 0.78 : 0), w = 46, f = x.hp / T.hp;     // health bar over the head
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(bx - w / 2 - 1.5, top - 1.5, w + 3, 8);
     ctx.fillStyle = f > 0.5 ? '#6fbf4f' : f > 0.25 ? '#d9b040' : '#d0483c'; ctx.fillRect(bx - w / 2, top, w * f, 5);
     if (x.parry) { const px = bx + w / 2 + 12, py = top - 2; ctx.beginPath(); ctx.arc(px, py, 7, Math.PI, 0); ctx.lineTo(px + 7, py + 6); ctx.strokeStyle = '#f4d020'; ctx.lineWidth = 4; ctx.stroke();   // the yellow U-turn arrow
@@ -2182,15 +2182,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   function orbSpots(x, bx, by, t) {                 // 6 blood orbs floating in a ring over her: the filled ones in front
     const T = TYPES[x.type], ms = meshOf(x.type); if (ms.hMax === undefined) ms.hMax = Math.max(1, ...ms.v.map(v => v[1]));
-    const R = U * 0.6, cy = by - ms.hMax * K * CE * 1.07, out = [];
+    const R = U * 0.52, cy = by - ms.hMax * K * CE * 1.0 - U * 0.42, out = [];
     for (let i = 0; i < T.orbs; i++) { const ang = (i < 3 ? Math.PI / 2 : -Math.PI / 2) + ((i % 3) - 1) * 0.8 + Math.sin(t * 0.6) * 0.12, s = Math.sin(ang);
-      out.push({ x: bx + Math.cos(ang) * R, y: cy + s * R * 0.28 + Math.sin(t * 2 + i) * 2, full: i < x.blood, back: s < 0, r: U * 0.115 * (1 + 0.12 * s) }); }
+      out.push({ x: bx + Math.cos(ang) * R, y: cy + s * R * 0.28 + Math.sin(t * 2 + i) * 2, full: i < x.blood, back: s < 0, r: U * 0.15 * (1 + 0.1 * s) }); }
     return out.sort((a, b) => a.y - b.y); }
   function drawOrb(o) {
     const g = ctx.createRadialGradient(o.x - o.r * 0.35, o.y - o.r * 0.4, o.r * 0.1, o.x, o.y, o.r);
     if (o.full) { g.addColorStop(0, '#ffb0b0'); g.addColorStop(0.3, '#e02028'); g.addColorStop(1, '#700810'); }
-    else { g.addColorStop(0, 'rgba(255,255,255,0.85)'); g.addColorStop(0.3, 'rgba(200,180,180,0.4)'); g.addColorStop(1, 'rgba(90,70,70,0.55)'); }
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 7); ctx.fill(); ctx.strokeStyle = o.full ? 'rgba(60,0,0,0.6)' : 'rgba(230,220,220,0.5)'; ctx.lineWidth = 1; ctx.stroke(); }
+    else { g.addColorStop(0, 'rgba(255,255,255,0.85)'); g.addColorStop(0.3, 'rgba(210,195,195,0.55)'); g.addColorStop(1, 'rgba(110,90,90,0.7)'); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 7); ctx.fill(); ctx.strokeStyle = o.full ? 'rgba(60,0,0,0.7)' : 'rgba(245,240,240,0.9)'; ctx.lineWidth = 1.6; ctx.stroke(); }
   function drawShot(s) {
     const x = s.x + OX, y = s.y + OY;
     if (s.kind === 'fire') { const g = ctx.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, 'rgba(255,250,200,1)'); g.addColorStop(0.4, 'rgba(255,150,40,0.9)'); g.addColorStop(1, 'rgba(255,60,0,0)');
