@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.05-preview</div>
+<div id="ver">MY Dungeon Run v0.06-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -759,7 +759,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'Language': 'Dil', 'Waiting…': 'Bekliyor…', 'Skills': 'Beceriler', 'Passive': 'Pasif', 'Use': 'Kullan', 'Pick a target (Esc: cancel).': 'Bir hedef seç (Esc: iptal).',
     'immune to stun': 'sersemlemeye bağışık', 'Nothing to repair there.': 'Orada onarılacak bir şey yok.',
     'Distance to Goldenhammer': "Goldenhammer'a uzaklık", 'too far: it cannot move or attack': 'çok uzak: hareket edemez, saldıramaz',
-    "Goldenhammer can use Iron giant's range ({c} mana): the giant may also use the 4th tile this turn.": "Goldenhammer, Demir devin menzili kartını kullanabilir ({c} mana): dev bu sıra 4. kareyi de kullanabilir.", '4th tile allowed this turn': 'Bu sıra 4. kare serbest',
+    "The 4th tile costs Goldenhammer {c} mana this turn (paid automatically when the giant enters, stays on or comes back from it).": "4. kare bu sıra Goldenhammer'a {c} manaya mal olur (dev oraya girince, orada kalınca veya oradan dönünce otomatik ödenir).",
+    "Iron giant's range: Goldenhammer pays {c} mana so the giant can work on the 4th tile this turn.": "Demir devin menzili: Goldenhammer {c} mana öder, dev bu sıra 4. karede çalışabilir.",
+    'switched off: too far, it cannot move or attack': 'kapandı: çok uzak, hareket edemez ve saldıramaz', 'OFF': 'KAPALI', 'automatic': 'otomatik', 
     'Repair': 'Onar', 'Crushing Iron': 'Ezici Demir', "Iron giant's range": 'Demir devin menzili',
     'Repair a robot unit or a building within 1 range by {n}.': '1 menzildeki bir robot birimi veya binayı {n} onarır.',
     "For the turn this skill's been used, Iron giant's damage is +{n}.": 'Bu becerinin kullanıldığı sıra boyunca Demir devin hasarı +{n}.',
@@ -922,11 +924,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       text: l => tr('When the health goes below {h} you gain +{n} damage.', { h: SKILLS.rise.below(l), n: SKILLS.rise.amt(l) }) },
     notdie: { name: 'Not Gonna Die', cost: () => 0, kind: 'passive', need: l => [4, 5, 6, 7, 8][l - 1],
       text: l => tr('When you are supposed to die or have 1 hp left, roll a 20D. If it is {list} you can not be killed that round and the round after.', { list: rollList(SKILLS.notdie.need(l)) }) },
-    giantrange: { name: "Iron giant's range", target: 'none', free: true,
+    giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
       text: l => tr('If Iron giant is out of 3 range of Goldenhammer; in 4th range (at turn start): {c} mana is needed for it to act.', { c: SKILLS.giantrange.cost(l) }),
-      ok: u => { const g = giantOf(u); return !!g && !g.rangeUp && !g.acted; } },   // the player may pay any time this turn to let the giant use the 4th tile
+      ok: () => false },
   };
   const PASSIVES = {
     bloodrush: { name: 'Berserker', text: () => tr('After killing an enemy, Berserker gains an additional turn. There is no limit to turns he can gain in one round.') },
@@ -982,7 +984,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     G.aim = null; G.sel = null;
     for (const u of living()) if (u.side === side) {
       u.mv = TYPES[u.type].mv; u.moved = false; u.acted = false; u.bonus = 0; u.chain = false;
-      if (TYPES[u.type].tether) { const m = masterOf(u); u.rangeUp = 0; u.startDist = m ? hexDist([u.col, u.row], [m.col, m.row]) : 99; }   // where the giant stands at turn start
+      if (TYPES[u.type].tether) u.rangeUp = 0;
       if (TYPES[u.type].mana) u.mana = Math.min(TYPES[u.type].mana, u.mana + 1);     // +1 mana each turn, up to 4
     }
     if (checkEnd()) return;
@@ -1001,7 +1003,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const enemiesOf = u => living().filter(o => o.side !== u.side);
 
   // the Iron giant only moves and attacks within 3 tiles of Goldenhammer
-  const tetherLimit = u => u.rangeUp || 3;                // 4 for this turn once "Iron giant's range" was paid
+  // Iron giant's range: entering, staying on or coming back from the 4th tile costs Goldenhammer the card's mana, once per turn, paid automatically
+  const rangeCost = g => { const m = masterOf(g); return m && hasSkill(m, 'giantrange') ? SKILLS.giantrange.costs(m.lvl)[4] : undefined; };
+  const canPayRange = g => !!g.rangeUp || (rangeCost(g) !== undefined && masterOf(g).mana >= rangeCost(g));
+  const tetherLimit = u => canPayRange(u) ? 4 : 3;
+  function payRange(g, tiles) {                       // tiles: where the giant stands and where it goes this action
+    const m = masterOf(g); if (!m || g.rangeUp || !tiles.some(([c, r]) => hexDist([c, r], [m.col, m.row]) === 4)) return;
+    const c = rangeCost(g); m.mana -= c; g.rangeUp = 4;
+    floatText(m.x, headY(m), '-' + c + ' ' + tr('Mana').toLowerCase(), '#8fb8ff', 22); floatText(g.x, headY(g) - 18, tr("Iron giant's range"), '#9fd0ff', 20);
+    toast(tr("Iron giant's range: Goldenhammer pays {c} mana so the giant can work on the 4th tile this turn.", { c })); }
   function tetherOk(u) { const m = masterOf(u); if (!TYPES[u.type].tether) return true; if (!m) return false; return hexDist([u.col, u.row], [m.col, m.row]) <= tetherLimit(u); }
   const canMove = u => u && !u.dead && !u.acted && u.mv > 0 && !(ranged(u) && u.moved) && tetherOk(u);
   const canAct = u => u && !u.dead && !u.acted && !(ranged(u) && u.moved) && tetherOk(u);
@@ -1049,7 +1059,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const headY = u => u.y - meshOf(u.type).hMax * K * CE - 20;
 
   async function walk(u, path) {
-    if (path.length) { u.moved = true; u.mv -= path.length; }
+    if (path.length) { u.moved = true; u.mv -= path.length; if (TYPES[u.type].tether) payRange(u, [[u.col, u.row], ...path]); }
     for (const [c, r] of path) {
       const a = { x: u.x, y: u.y }, b = center(c, r); faceTo(u, b.x, b.y);
       const w0 = u.anim.walk || 0;
@@ -1060,6 +1070,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   function spend(u) { u.acted = true; if (!ranged(u)) u.mv = 0; }      // an attack or a skill ends the unit's move
   async function strike(u, t) {
+    if (TYPES[u.type].tether) payRange(u, [[u.col, u.row]]);
     const T = TYPES[u.type], dmg = dmgOf(u); faceTo(u, t.x, t.y); spend(u);
     if (T.rng > 1) {
       await tween(260, p => { u.anim.atk = p; });
@@ -1111,7 +1122,6 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (t) faceTo(u, t.x, t.y);
     floatText(u.x, headY(u) - 18, tr(S.name), '#9fd0ff', 22);
     if (id !== 'berserk') { await tween(380, p => { u.anim.atk = p; }); u.anim.atk = 0; }
-    if (id === 'giantrange') { const g = giantOf(u); g.rangeUp = 4; floatText(g.x, headY(g), tr('4th tile allowed this turn'), '#9fd0ff', 20); refreshReach(); await sleep(200); ui(); return; }
     if (id === 'berserk') { u.chain = true; await strike(u, t); ui(); return; }
     if (id === 'repair') { const n = Math.min(SKILLS.repair.amt(L), TYPES[t.type].hp - t.hp); t.hp += n; floatText(t.x, headY(t), '+' + n, '#7fe07a'); }
     if (id === 'crush') { const g = giantOf(u); g.bonus += SKILLS.crush.amt(L); floatText(g.x, headY(g), tr('Crushing Iron: +{n} damage this turn', { n: SKILLS.crush.amt(L) }), '#ffb060', 20); }
@@ -1177,7 +1187,6 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   async function aiMoves(u) {
     const T = TYPES[u.type];
-    if (T.tether && !tetherOk(u)) { const m = masterOf(u); if (m && SKILLS.giantrange.ok(m) && m.mana >= SKILLS.giantrange.costNow(m)) await castSkill(m, 'giantrange', null); }
     if (!canAct(u) && !canMove(u)) return;
     const foes = enemiesOf(u); if (!foes.length) return;
     await sleep(280);
@@ -1185,7 +1194,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (T.skills && T.skills.includes('repair')) { const g = giantOf(u);
       if (g && u.mana >= SKILLS.repair.cost(u.lvl) && TYPES[g.type].hp - g.hp >= SKILLS.repair.amt(u.lvl) && SKILLS.repair.ok(u, g)) { await castSkill(u, 'repair', g); return; } }
     const R = canMove(u) ? reach(u) : new Map([[key(u.col, u.row), { cost: 0, prev: null }]]), spots = [];
-    for (const [k, v] of R) { if (v.noStop) continue; spots.push([unkey(k), k, v.cost]); }
+    const m0 = masterOf(u), save = T.tether && m0 && !u.rangeUp && hexDist([u.col, u.row], [m0.col, m0.row]) < 4;
+    for (const [k, v] of R) { if (v.noStop) continue; if (save && hexDist(unkey(k), [m0.col, m0.row]) === 4) continue; spots.push([unkey(k), k, v.cost]); }
     // the target is simply the closest enemy (walking distance around walls, then straight distance)
     const mine = new Map([[key(u.col, u.row), 0]]), q0 = [[u.col, u.row]];
     while (q0.length) { const [c, r] = q0.shift(), d = mine.get(key(c, r)); for (const [nc, nr] of nbrs(c, r)) { const k = key(nc, nr); if (mine.has(k) || isWall(nc, nr)) continue; mine.set(k, d + 1); q0.push([nc, nr]); } }
@@ -1303,7 +1313,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     ctx.drawImage(floorCv, 0, 0);
     const u = selUnit(), mine = u && playerTurn() && u.side === G.side && !G.busy;
     if (mine && TYPES[u.type].tether && masterOf(u)) { const m = masterOf(u), L = tetherLimit(u);   // the giant's leash: tiles it may stand on
-      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (!isWall(c, r) && hexDist([c, r], [m.col, m.row]) <= L) hexFill(ctx, c, r, 'rgba(110,170,255,0.07)', null); }
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (!isWall(c, r) && hexDist([c, r], [m.col, m.row]) <= L) hexFill(ctx, c, r, hexDist([c, r], [m.col, m.row]) === 4 && !u.rangeUp ? 'rgba(255,170,60,0.13)' : 'rgba(110,170,255,0.07)', null); }
     if (mine && G.aim) { for (const o of living()) if (SKILLS[G.aim].ok(u, o)) hexFill(ctx, o.col, o.row, 'rgba(90,220,120,0.25)', 'rgba(120,255,150,0.95)', 3); }
     // where the selected unit can go and whom it can hit
     if (mine && !G.aim) {
@@ -1339,7 +1349,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (x === hoverUnit && !active) { ctx.beginPath(); ctx.ellipse(bx, by, U * 0.72, U * 0.72 * SQ, 0, 0, 7); ctx.strokeStyle = 'rgba(255,255,230,0.6)'; ctx.lineWidth = 2; ctx.stroke(); }
     if (x.flash > 0) x.flash = Math.max(0, x.flash - 0.04);
     const a = x.anim, alpha = a.die ? 1 - Math.max(0, a.die - 0.6) / 0.4 : 1;
-    ctx.globalAlpha = alpha; drawMesh(ctx, meshOf(x.type), bx, by, x.face, t, x.flash, 0, a); ctx.globalAlpha = 1;
+    const off = TYPES[x.type].tether && !a.die && !tetherOk(x);           // the giant out of range: switched off like a robot with no signal
+    if (off) ctx.filter = 'grayscale(1) brightness(0.55)';
+    ctx.globalAlpha = alpha; drawMesh(ctx, meshOf(x.type), bx, by, x.face, t, x.flash, 0, a); ctx.globalAlpha = 1; ctx.filter = 'none';
+    if (off) { ctx.font = 'bold 15px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.75)'; const ty = by - meshOf(x.type).hMax * K * CE - 30;
+      ctx.fillRect(bx - 26, ty - 14, 52, 19); ctx.fillStyle = '#ff9a7a'; ctx.fillText('📶✕ ' + tr('OFF'), bx, ty); }
     if (a.die) return;
     const m = meshOf(x.type), top = by - m.hMax * K * CE - 12, w = 46, f = x.hp / T.hp;     // health bar over the head
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(bx - w / 2 - 1.5, top - 1.5, w + 3, 8);
@@ -1376,8 +1390,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (T.tether) { const m = masterOf(u);
       if (!m) h += `<div class="warn">${tr('(no Iron giant)')}</div>`;
       else { const d = hexDist([u.col, u.row], [m.col, m.row]), ok = tetherOk(u);
-        h += `<div class="${ok ? 'state' : 'warn'}">${tr('Distance to Goldenhammer')}: <b>${d}</b> / ${tetherLimit(u)}${ok ? '' : ' — ' + tr('too far: it cannot move or attack')}</div>`;
-        if (SKILLS.giantrange.ok(m)) h += `<div class="state">→ ${tr("Goldenhammer can use Iron giant's range ({c} mana): the giant may also use the 4th tile this turn.", { c: SKILLS.giantrange.costNow(m) })}</div>`; } }
+        h += `<div class="${ok ? 'state' : 'warn'}">${tr('Distance to Goldenhammer')}: <b>${d}</b> / ${tetherLimit(u)}${ok ? '' : ' — ' + tr('switched off: too far, it cannot move or attack')}</div>`;
+        if (rangeCost(u) !== undefined && !u.rangeUp) h += `<div class="state">${tr("The 4th tile costs Goldenhammer {c} mana this turn (paid automatically when the giant enters, stays on or comes back from it).", { c: rangeCost(u) })}</div>`; } }
     if (mine) { h += `<div class="state">${isDone(u) ? tr('Done') : `${tr('Moves left')}: <b>${canMove(u) ? u.mv : 0}</b> · ${tr(canAct(u) ? 'Attack ready' : 'Done')}`}</div>`; }
     if (u.chain) h += `<div class="state" style="color:#ffd060">🪓 ${tr('Go Berserk: attack again!')}</div>`;
     if (riseBonus(u)) h += `<div class="state" style="color:#ffb060">${tr('Rise')}: +${riseBonus(u)} ${tr('Damage').toLowerCase()}</div>`;
@@ -1385,7 +1399,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (T.passive) h += `<div class="card"><b>${tr('Passive')}</b> ${esc(PASSIVES[T.passive].text())}</div>`;
     if (T.skills) { h += `<div class="cards">`;
       for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && (S.free || canAct(u)) && u.mana >= (S.costNow ? S.costNow(u) ?? cost : cost) && !S.kind && (S.target !== 'none' || S.ok(u));
-        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${S.kind === 'passive' ? `<small>${tr('Passive')}</small>` : pips(cost, cost)}</span>${S.kind === 'passive' ? '' : S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : !mine ? '' : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
+        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${S.kind === 'passive' ? `<small>${tr('Passive')}</small>` : pips(cost, cost)}</span>${S.kind === 'passive' ? '' : S.kind === 'auto' ? ` <small>${tr('automatic')}</small>` : S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : !mine ? '' : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
       h += `</div>`; }
     if (mine || (playerTurn() && !hoverUnit)) h += `<div class="hint">${tr(ranged(u) ? 'Ranged: move OR attack OR use a skill.' : 'Melee: move, then attack or use a skill (that ends its move).')}<br>${tr('Click a lit tile to move, click an enemy to attack. Tab: next unit.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>`;
     if (playerTurn()) h += `<button id="endTurn" ${G.busy ? 'disabled' : ''}>${tr('End turn (Space)')}</button>`;
