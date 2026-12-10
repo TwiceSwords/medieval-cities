@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.10-preview</div>
+<div id="ver">MY Dungeon Run v0.11-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -794,6 +794,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'Convert 15 health to fully restore the mana.': '15 canı harcayıp manayı tamamen doldur.', 'Needs more than 15 health and some mana missing.': '15ten fazla can ve eksik mana gerekir.',
     'Choose a tile to shoot fireball within 5 range. The chosen tile gets {a} damage and the surrounding tiles gets {b} damage.': '5 menzilde ateş topu atmak için bir kare seç. Seçilen kare {a} hasar, etrafındaki kareler {b} hasar alır.',
     'You can teleport any empty tile within {n} range.': '{n} menzildeki herhangi bir boş kareye ışınlanabilirsin.', 'Heals an ally within 5 range for {n} hp.': '5 menzildeki bir dostu {n} can iyileştirir.',
+    'Bard': 'Ozan', 'Healing Aura': 'İyileştirme Aurası', 'Speed Aura': 'Hız Aurası', 'Silencing Aura': 'Susturma Aurası',
+    'Basic attack hits every enemy unit within 1 range and heals every ally unit within 1 range.': 'Normal saldırı 1 menzildeki bütün düşmanlara vurur ve 1 menzildeki bütün dostları iyileştirir.',
+    "(This skill doesn't consume turn)": '(Bu beceri sırayı harcamaz)',
+    'The aura has {r} range and {n} heal per turn. Aura consumes "xx" after one turn and heals after one turn.': 'Auranın menzili {r}, her sıra {n} iyileştirir. Aura bir sıra sonra "xx" harcar ve bir sıra sonra iyileştirir.',
+    'One turn after activating this aura, the ally units who has been in {r} range of Bard will have +{n} movement for 1 turn.': "Bu aura açıldıktan bir sıra sonra, Ozan'ın {r} menzilindeki dost birimler 1 sıra boyunca +{n} hareket kazanır.",
+    "One turn after activating this aura, any ally/enemy unit within {r} range of Bard can't use their skills.": "Bu aura açıldıktan bir sıra sonra, Ozan'ın {r} menzilindeki hiçbir dost/düşman birim becerilerini kullanamaz.",
+    "One turn after activating this aura, any enemy unit within {r} range of Bard can't use their skills.": "Bu aura açıldıktan bir sıra sonra, Ozan'ın {r} menzilindeki hiçbir düşman birim becerilerini kullanamaz.",
+    'Silenced: can not use skills this turn.': 'Susturuldu: bu sıra beceri kullanamaz.', 'Silenced': 'Susturuldu', 'Aura off': 'Aura kapandı', 'Stop': 'Durdur',
+    'Starts next turn': 'Sonraki sıra başlar', 'starts next turn': 'sonraki sıra başlar', 'on': 'açık', 'Healing Aura fades: not enough mana.': 'İyileştirme Aurası söndü: mana yetmiyor.',
     '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
@@ -1093,6 +1102,40 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  // Bard: a woman in flowing blue-and-teal robes, teal hair in two big looped tails, playing a long golden zither held in front of her
+  function buildBard(team) {
+    const m = { v: [], f: [] }, BLUE = [44, 92, 168], DBLUE = [30, 62, 120], TEAL = [86, 178, 196], LTEAL = [140, 214, 220], SKIN = [232, 190, 164], HAIR = [96, 196, 200], DHAIR = [60, 150, 160],
+          GOLD = [214, 170, 70], DGOLD = [150, 110, 40], WOOD = [96, 58, 34], STR = [240, 230, 200];
+    part(m, boxG(6.4, 7.0, 4.6, 0.5, 0.55), BLUE, { p: [0, 0, 0] });                                // wide flaring skirt
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.3, x = Math.sin(a), z = Math.cos(a);   // light teal panels flying out from the skirt
+      part(m, boxG(1.7, 4.6, 0.3, 1.7, 1), i % 2 ? TEAL : LTEAL, { r: [-0.7 * z, 0, 0.8 * x], o: [0, -4.6, 0], p: [x * 2.4, 6.4, z * 2.0] }); }
+    part(m, boxG(3.0, 3.6, 2.2, 0.9, 0.9), DBLUE, { p: [0, 6.8, 0] });                             // bodice
+    part(m, boxG(2.5, 1.0, 1.9), SKIN, { p: [0, 10.2, 0.05] });                                     // bare shoulders
+    part(m, boxG(3.4, 0.7, 2.2), TEAL, { p: [0, 9.9, 0] });
+    for (const sx of [-1, 1]) part(m, boxG(1.6, 2.6, 1.8, 1.4, 1.2), TEAL, { r: [0, 0, sx * 0.25], p: [sx * 1.9, 8.4, 0] });   // puffed sleeves
+    part(m, boxG(0.8, 0.8, 0.8), SKIN, { p: [0, 11.0, 0] });
+    part(m, boxG(1.5, 1.8, 1.6), SKIN, { p: [0, 11.6, 0.05] });                                     // head
+    part(m, boxG(1.8, 1.2, 1.9), HAIR, { p: [0, 13.1, -0.05] });                                    // teal hair
+    part(m, boxG(1.7, 2.0, 0.6), HAIR, { p: [0, 11.6, -0.85] });
+    part(m, boxG(1.7, 0.45, 0.35), DHAIR, { p: [0, 13.0, 0.85], bias: 1 });                         // fringe
+    for (const sx of [-1, 1]) {                                                                      // two big looped tails
+      part(m, boxG(0.9, 1.8, 0.9, 1.3, 1.2), HAIR, { r: [0, 0, sx * -1.2], p: [sx * 0.8, 13.3, -0.3] });
+      part(m, boxG(1.2, 4.2, 1.0, 0.6, 0.7), HAIR, { o: [0, -4.2, 0], r: [-0.35, 0, sx * -0.3], p: [sx * 2.3, 14.2, -0.6] });
+      part(m, boxG(0.6, 0.6, 0.6), GOLD, { p: [sx * 1.0, 13.6, -0.2] });
+    }
+    for (const sx of [-1, 1]) arm(m, [sx * 1.7, 10.0, 0.1], [-0.9, 0, sx * 0.25], [-1.5, 0, sx * -0.1], TEAL, SKIN, 2.4, 2.2);   // arms reaching to the strings
+    part(m, boxG(9.0, 0.7, 1.8), WOOD, { p: [0, 8.2, 2.5] });                                        // the golden zither held across her front
+    part(m, boxG(9.4, 0.35, 2.0), GOLD, { p: [0, 7.9, 2.5] });
+    for (const dz of [-0.5, 0, 0.5]) part(m, boxG(8.4, 0.1, 0.08), STR, { p: [0, 8.95, 2.5 + dz], bias: 2 });
+    for (const sx of [-1, 1]) {                                                                      // curling gold ends rising like flames
+      part(m, boxG(0.9, 2.6, 0.9, 0.4, 0.5), GOLD, { r: [0, 0, sx * -0.35], p: [sx * 4.7, 8.2, 2.5] });
+      part(m, boxG(0.5, 2.0, 0.5, 0.2, 0.2), GOLD, { r: [0, 0, sx * 0.45], p: [sx * 5.4, 10.4, 2.5] });
+      part(m, boxG(0.4, 1.6, 0.4, 0.2, 0.2), DGOLD, { r: [0, 0, sx * -0.7], p: [sx * 4.9, 9.6, 2.5] });
+    }
+    part(m, boxG(2.4, 1.8, 0.3, 0.6), GOLD, { p: [0, 6.2, 2.4], bias: 1 });                         // gold ornament hanging below it
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1103,6 +1146,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     wulgraf:      { name: 'Wulgraf', side: 'hero', hp: 45, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildMiner, skills: ['hammerface', 'dazeall', 'raaa'], passive: 'siege' },
     paladin:      { name: 'Paladin', side: 'hero', hp: 40, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildPaladin, skills: ['pchain', 'tank', 'blessing'], passive: 'holyblock' },
     mage:         { name: 'Mage', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildMage, shot: 'bolt', skills: ['convert', 'fireball', 'flash', 'heal'], passive: 'reserve' },
+    bard:         { name: 'Bard', side: 'hero', hp: 30, atk: 1, mv: 2, rng: 1, mana: MANA_MAX, build: buildBard, skills: ['healaura', 'speedaura', 'silenceaura'], passive: 'chorus' },
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
     skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
@@ -1164,6 +1208,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     heal: { name: 'Heal', cost: () => 3, amt: l => [2, 4, 6, 8, 10][l - 1], target: 'friend',
       text: l => tr('Heals an ally within 5 range for {n} hp.', { n: SKILLS.heal.amt(l) }),
       ok: (u, t) => t && t.side === u.side && t.hp < TYPES[t.type].hp && hexDist([u.col, u.row], [t.col, t.row]) <= 5 },
+    healaura: { name: 'Healing Aura', cost: () => 2, payLater: true, freeAt: l => l >= 2, target: 'none', range: l => [1, 1, 2, 2, 3][l - 1], amt: l => [1, 1, 1, 2, 2][l - 1], col: '#38c838',
+      text: l => (l >= 2 ? tr("(This skill doesn't consume turn)") + ' ' : '') + tr('The aura has {r} range and {n} heal per turn. Aura consumes "xx" after one turn and heals after one turn.', { r: SKILLS.healaura.range(l), n: SKILLS.healaura.amt(l) }),
+      ok: u => !u.healAura },
+    speedaura: { name: 'Speed Aura', cost: () => 2, freeAt: l => l >= 2, target: 'none', range: l => [1, 1, 1, 2, 3][l - 1], amt: l => [1, 1, 2, 2, 2][l - 1], col: '#3a6cf0',
+      text: l => (l >= 2 ? tr("(This skill doesn't consume turn)") + ' ' : '') + tr('One turn after activating this aura, the ally units who has been in {r} range of Bard will have +{n} movement for 1 turn.', { r: SKILLS.speedaura.range(l), n: SKILLS.speedaura.amt(l) }),
+      ok: u => !(u.pend || []).some(p => p.kind === 'speedaura') },
+    silenceaura: { name: 'Silencing Aura', cost: () => 2, freeAt: l => l >= 2, target: 'none', range: l => [1, 1, 1, 2, 3][l - 1], foesOnly: l => l >= 3, col: '#c23ad0',
+      text: l => (l >= 2 ? tr("(This skill doesn't consume turn)") + ' ' : '') + tr(SKILLS.silenceaura.foesOnly(l) ? "One turn after activating this aura, any enemy unit within {r} range of Bard can't use their skills." : "One turn after activating this aura, any ally/enemy unit within {r} range of Bard can't use their skills.", { r: SKILLS.silenceaura.range(l) }),
+      ok: u => !(u.pend || []).some(p => p.kind === 'silenceaura') },
     giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
@@ -1171,6 +1224,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    chorus: { name: 'Bard', text: () => tr('Basic attack hits every enemy unit within 1 range and heals every ally unit within 1 range.') },
     reserve: { name: 'Mage', text: () => tr('Mage can convert his 15 health to fully restore his "x" reserve. (This is an active skill)') },
     holyblock: { name: 'Paladin', text: () => tr('%50 chance Paladin blocks the coming direct attack.') },
     siege: { name: 'Wulgraf', text: () => tr('Basic attacks hit buildings 7 more.') },
@@ -1221,6 +1275,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('wulgraf', 2, 7);
       addUnit('paladin', 2, 5);
       addUnit('mage', 1, 6);
+      addUnit('bard', 2, 9);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -1228,7 +1283,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
 
   // ---------- turns: a side moves every unit it has (any order), then the other side ----------
   function startSide(side) {
-    G.side = side; if (side === 'hero') G.round++;
+    G.side = side; if (side === 'hero') G.round++; G.turn = (G.turn || 0) + 1;
     G.aim = null; G.sel = null;
     for (const u of living()) if (u.side === side) {
       u.mv = TYPES[u.type].mv; u.moved = false; u.acted = false; u.bonus = 0; u.chain = false;
@@ -1236,7 +1291,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (TYPES[u.type].mana) u.mana = Math.min(TYPES[u.type].mana, u.mana + 1);     // +1 mana each turn, up to 4
       if (u.stun) { u.stun = false; u.stunNow = true; u.mv = 0; u.acted = true; floatText(u.x, headY(u) - 18, '💫 ' + tr('Stunned'), '#ffd060', 22); }   // a stunned unit loses this turn
     }
-    for (const u of living()) if (u.side !== side) u.stunNow = false;
+    for (const u of living()) { if (u.side !== side) u.stunNow = false; if (u.side === side) u.fast = 0; }
+    for (const b of living().filter(x => x.side === side && x.type === 'bard')) bardAuras(b);
     if (checkEnd()) return;
     if (sideAI(side)) { if (!G.tool) runSideAI(); }
     else { G.sel = (nextReady() || {}).id || null; }
@@ -1291,7 +1347,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return false;
   }
   const canHit = (u, pos, t) => { const T = TYPES[u.type], d = hexDist(pos, [t.col, t.row]); return d <= T.rng && (T.rng === 1 || los(pos, [t.col, t.row])); };
-  const hasSkill = (u, id) => (TYPES[u.type].skills || []).includes(id);
+  const silenced = u => (u.silencedTo || 0) > G.turn;
+  const freeOf = (S, u) => !!(S.free || (S.freeAt && S.freeAt(u.lvl)));
+  const hasSkill = (u, id) => (TYPES[u.type].skills || []).includes(id) && !(silenced(u) && !SKILLS[id].kind);   // silenced: active cards can't be used
   const riseBonus = u => hasSkill(u, 'rise') && u.hp < SKILLS.rise.below(u.lvl) ? SKILLS.rise.amt(u.lvl) : 0;
   const dmgOf = u => TYPES[u.type].atk + (u.bonus || 0) + riseBonus(u);
   const rollList = n => Array.from({ length: n }, (_, i) => i + 1).join(',');
@@ -1334,6 +1392,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       let hit = null;
       await tween(340, p => { u.anim.atk = p; if (p >= 0.5 && !hit) hit = land(u, t, dmg); });
       u.anim.atk = 0; t = await (hit || land(u, t, dmg)); await sleep(120);
+      if (T.passive === 'chorus' && !u.dead) { const t0 = t;
+        for (const e of enemiesOf(u).filter(e => e !== t0 && !DYING.has(e) && hexDist([e.col, e.row], [u.col, u.row]) <= 1)) await land(u, e, dmg);
+        for (const a of living().filter(a => a !== u && a.side === u.side && hexDist([a.col, a.row], [u.col, u.row]) <= 1)) { const n = Math.min(dmg, TYPES[a.type].hp - a.hp); if (n > 0) { a.hp += n; floatText(a.x, headY(a) - 18, '+' + n, '#7fe07a'); } } }
     }
     while (DYING.size) await sleep(50);
     if (T.rng === 1 && !t.dead && hasSkill(t, 'hardshield')) {               // Hard Shield: a melee attacker may get stunned
@@ -1394,6 +1455,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   async function flash(u, c, r) {                     // teleport: fade out, fade in
     BURSTS.push({ x: u.x, y: u.y, t0: performance.now(), blue: true }); await sleep(180);
     const e = center(c, r); u.col = c; u.row = r; u.x = e.x; u.y = e.y; BURSTS.push({ x: e.x, y: e.y, t0: performance.now(), blue: true }); await sleep(250); }
+  function bardAuras(b) {                             // her auras go off one turn after she starts them
+    const L = b.lvl, near = (r, f) => living().filter(x => hexDist([x.col, x.row], [b.col, b.row]) <= r && f(x));
+    if (b.healAura && b.healAura < G.turn) { const S = SKILLS.healaura;
+      if (b.mana < S.cost(L)) { b.healAura = 0; toast(tr('Healing Aura fades: not enough mana.')); }
+      else { b.mana -= S.cost(L); for (const a of near(S.range(L), x => x.side === b.side)) { const n = Math.min(S.amt(L), TYPES[a.type].hp - a.hp); if (n > 0) { a.hp += n; floatText(a.x, headY(a), '+' + n, '#7fe07a'); } } } }
+    for (const p of (b.pend || []).filter(p => p.at <= G.turn)) {
+      if (p.kind === 'speedaura') for (const a of near(SKILLS.speedaura.range(L), x => x.side === b.side)) { const n = SKILLS.speedaura.amt(L); if (!a.stunNow) a.mv += n; a.fast = n; floatText(a.x, headY(a) - 18, '+' + n + ' ' + tr('Move').toLowerCase(), '#8fb8ff', 20); }
+      if (p.kind === 'silenceaura') for (const x of near(SKILLS.silenceaura.range(L), x => x !== b && (!SKILLS.silenceaura.foesOnly(L) || x.side !== b.side))) { x.silencedTo = G.turn + 2; floatText(x.x, headY(x) - 18, '🔇 ' + tr('Silenced'), '#e08af0', 20); } }
+    b.pend = (b.pend || []).filter(p => p.at > G.turn); }
   const DYING = new Set();
   async function hurt(t, dmg) {
     let nh = t.hp - dmg;
@@ -1417,9 +1487,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   async function castSkill(u, id, t, amt) {
     const S = SKILLS[id], L = u.lvl, cost = amt || (S.costNow ? S.costNow(u) : S.cost(L));
     if (u.mana < cost) { toast(tr('Not enough mana.')); return; }
-    u.mana -= cost; if (!S.free) spend(u); G.aim = null;   // Iron giant's range is paid for the giant: it is not his attack
+    if (silenced(u)) { toast(tr('Silenced: can not use skills this turn.')); return; }
+    if (!S.payLater) u.mana -= cost; if (!freeOf(S, u)) spend(u); G.aim = null;   // Iron giant's range is paid for the giant: it is not his attack
     if (t) faceTo(u, t.x, t.y);
     floatText(u.x, headY(u) - 18, tr(S.name), '#9fd0ff', 22);
+    if (id === 'healaura') { u.healAura = G.turn; floatText(u.x, headY(u) - 40, tr('Starts next turn'), '#c8e8c8', 18); ui(); return; }
+    if (id === 'speedaura' || id === 'silenceaura') { (u.pend = u.pend || []).push({ kind: id, at: G.turn + 2 }); floatText(u.x, headY(u) - 40, tr('Starts next turn'), '#c8e8c8', 18); ui(); return; }
     if (id === 'raaa') { await jump(u, t.col, t.row); ui(); return; }
     if (id === 'fireball') { await fireball(u, t.col, t.row); ui(); return; }
     if (id === 'flash') { await flash(u, t.col, t.row); ui(); return; }
@@ -1479,7 +1552,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (v && v.cost > 0 && !v.noStop && !o) { const p = pathTo(REACH, k); act(() => walk(u, p)); }
   }
   function useSkillButton(id, amt) {
-    const u = selUnit(), S = SKILLS[id]; if (!u || G.busy || !playerTurn() || !(S.free || canAct(u))) return;
+    const u = selUnit(), S = SKILLS[id]; if (!u || G.busy || !playerTurn()) return;
+    if (id === 'healaura' && u.healAura) { u.healAura = 0; floatText(u.x, headY(u) - 18, tr('Aura off'), '#c8b8a0', 20); ui(); return; }   // switching it off is free
+    if (!(freeOf(S, u) || canAct(u))) return;
     if (u.mana < (amt || (S.costNow ? S.costNow(u) ?? S.cost(u.lvl) : S.cost(u.lvl)))) { toast(tr('Not enough mana.')); return; }
     if (S.target === 'none') { if (S.ok(u)) act(() => castSkill(u, id, null, amt)); else toast(tr(id === 'convert' ? 'Needs more than 15 health and some mana missing.' : 'Nobody to heal there.')); return; }
     G.aim = G.aim === id ? null : id; if (G.aim) toast(tr('Pick a target (Esc: cancel).')); refreshReach(); ui();
@@ -1507,7 +1582,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const foes = enemiesOf(u); if (!foes.length) return;
     await sleep(280);
     // Goldenhammer: repair a battered giant next to him first
-    if (T.skills && T.skills.includes('repair')) { const g = giantOf(u);
+    if (hasSkill(u, 'repair')) { const g = giantOf(u);
       if (g && u.mana >= SKILLS.repair.cost(u.lvl) && TYPES[g.type].hp - g.hp >= SKILLS.repair.amt(u.lvl) && SKILLS.repair.ok(u, g)) { await castSkill(u, 'repair', g); return; } }
     if (hasSkill(u, 'tank') && canAct(u) && u.mana >= SKILLS.tank.cost(u.lvl) && !G.units.some(x => x.guard && x.guard.by === u.id)) {
       const w = living().filter(a => SKILLS.tank.ok(u, a) && a.hp / TYPES[a.type].hp < 0.6).sort((a, b) => a.hp / TYPES[a.type].hp - b.hp / TYPES[b.type].hp)[0];
@@ -1551,6 +1626,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         const n = foes.filter(e => hexDist([e.col, e.row], [c, r]) === 1).length; if (!n) continue;
         const sc = n * 10 - hexDist([c, r], [f.col, f.row]); if (!jb || sc > jb.sc) jb = { sc, c, r }; }
       if (jb) { await castSkill(u, 'raaa', { col: jb.c, row: jb.r }); return; } }
+    if (u.type === 'bard' && canAct(u)) { const fr = living().filter(a => a !== u && a.side === u.side && hexDist([a.col, a.row], [u.col, u.row]) <= 1);
+      if (!u.healAura && u.mana >= 3 && fr.some(a => TYPES[a.type].hp - a.hp >= 3) && hasSkill(u, 'healaura')) { await castSkill(u, 'healaura', null); return; }
+      if (u.mana >= 3 && fr.length >= 2 && hasSkill(u, 'speedaura') && SKILLS.speedaura.ok(u)) { await castSkill(u, 'speedaura', null); return; } }
     if (!canMove(u)) return;
     // can't hit it yet: walk towards it; archers stop at a spot they can shoot it from next turn, as far back as possible
     const D = new Map([[key(f.col, f.row), 0]]), q = [[f.col, f.row]];
@@ -1694,6 +1772,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const bx = x.x + OX, by = x.y + OY, T = TYPES[x.type], col = x.side === 'hero' ? [90, 150, 255] : [230, 70, 70];
     ctx.beginPath(); ctx.ellipse(bx, by + 2, U * 0.62, U * 0.62 * SQ, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
     const pulse = active ? 0.6 + 0.4 * Math.sin(t * 5) : 0;
+    if (x.type === 'bard') { let k = 0;                  // the coloured aura tokens from the table: green heal, blue speed, purple silence
+      for (const [on, S] of [[x.healAura, SKILLS.healaura], [(x.pend || []).some(p => p.kind === 'speedaura'), SKILLS.speedaura], [(x.pend || []).some(p => p.kind === 'silenceaura'), SKILLS.silenceaura]]) if (on) {
+        const R = U * (0.8 + 0.18 * k++); ctx.beginPath(); ctx.ellipse(bx, by, R, R * SQ, 0, 0, 7); ctx.strokeStyle = S.col; ctx.globalAlpha = 0.85; ctx.lineWidth = 4; ctx.stroke(); ctx.globalAlpha = 1; } }
     ctx.beginPath(); ctx.ellipse(bx, by, U * 0.6, U * 0.6 * SQ, 0, 0, 7);
     ctx.strokeStyle = active ? `rgba(255,${200 + 40 * pulse | 0},90,${0.7 + 0.3 * pulse})` : `rgba(${col},0.85)`; ctx.lineWidth = active ? 4 : 2.5; ctx.stroke();
     if (x === hoverUnit && !active) { ctx.beginPath(); ctx.ellipse(bx, by, U * 0.72, U * 0.72 * SQ, 0, 0, 7); ctx.strokeStyle = 'rgba(255,255,230,0.6)'; ctx.lineWidth = 2; ctx.stroke(); }
@@ -1708,6 +1789,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const m = meshOf(x.type), top = by - m.hMax * K * CE - 12, w = 46, f = x.hp / T.hp;     // health bar over the head
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(bx - w / 2 - 1.5, top - 1.5, w + 3, 8);
     ctx.fillStyle = f > 0.5 ? '#6fbf4f' : f > 0.25 ? '#d9b040' : '#d0483c'; ctx.fillRect(bx - w / 2, top, w * f, 5);
+    if (silenced(x) || x.fast) { ctx.font = 'bold 13px Georgia'; ctx.textAlign = 'left'; ctx.fillStyle = silenced(x) ? '#e08af0' : '#8fb8ff'; ctx.fillText((silenced(x) ? '🔇' : '') + (x.fast ? '»+' + x.fast : ''), bx + w / 2 + 4, top + 6); }
     if (x.guard && byId(x.guard.by)) { const gx = bx - w / 2 - 12, gy = top - 4;      // a green shield token: guarded by the Paladin
       ctx.beginPath(); ctx.moveTo(gx - 7, gy - 6); ctx.lineTo(gx + 7, gy - 6); ctx.lineTo(gx + 7, gy + 1); ctx.quadraticCurveTo(gx + 6, gy + 8, gx, gy + 11); ctx.quadraticCurveTo(gx - 6, gy + 8, gx - 7, gy + 1); ctx.closePath();
       ctx.fillStyle = '#22c21a'; ctx.fill(); ctx.strokeStyle = '#061'; ctx.lineWidth = 2; ctx.stroke(); }
@@ -1748,6 +1830,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         h += `<div class="${ok ? 'state' : 'warn'}">${tr('Distance to Goldenhammer')}: <b>${d}</b> / ${tetherLimit(u)}${ok ? '' : ' — ' + tr('switched off: too far, it cannot move or attack')}</div>`;
         if (rangeCost(u) !== undefined && !u.rangeUp) h += `<div class="state">${tr("The 4th tile costs Goldenhammer {c} mana this turn (paid automatically when the giant enters, stays on or comes back from it).", { c: rangeCost(u) })}</div>`; } }
     if (mine) { h += `<div class="state">${isDone(u) ? tr('Done') : `${tr('Moves left')}: <b>${canMove(u) ? u.mv : 0}</b> · ${tr(canAct(u) ? 'Attack ready' : 'Done')}`}</div>`; }
+    if (silenced(u)) h += `<div class="warn">🔇 ${tr('Silenced: can not use skills this turn.')}</div>`;
+    if (u.fast) h += `<div class="state" style="color:#8fb8ff">${tr('Speed Aura')}: +${u.fast} ${tr('Move').toLowerCase()}</div>`;
+    if (u.healAura) h += `<div class="state" style="color:#7fe07a">${tr('Healing Aura')}: ${tr(u.healAura < G.turn ? 'on' : 'starts next turn')}</div>`;
+    for (const pz of u.pend || []) h += `<div class="state" style="color:${SKILLS[pz.kind].col}">${tr(SKILLS[pz.kind].name)}: ${tr('starts next turn')}</div>`;
     if (u.stun || u.stunNow) h += `<div class="warn">💫 ${tr(u.stunNow ? 'Stunned: it loses this turn.' : 'Stunned: it loses its next turn.')}</div>`;
     if (u.guard && byId(u.guard.by)) h += `<div class="state" style="color:#7fe07a">🛡 ${tr('Guarded by {a}: the next {n} direct damage hits him instead.', { a: tr(TYPES[byId(u.guard.by).type].name), n: u.guard.left })}</div>`;
     if (u.chain) h += `<div class="state" style="color:#ffd060">🪓 ${tr('Go Berserk: attack again!')}</div>`;
@@ -1755,8 +1841,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (u.undying >= G.round) h += `<div class="state" style="color:#ffd060">${tr('Can not be killed until the end of round {n}.', { n: u.undying })}</div>`;
     if (T.passive) h += `<div class="card"><b>${tr('Passive')}</b> ${esc(PASSIVES[T.passive].text())}</div>`;
     if (T.skills) { h += `<div class="cards">`;
-      for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && (S.free || canAct(u)) && u.mana >= (S.costNow ? S.costNow(u) ?? cost : cost) && !S.kind && (S.target !== 'none' || S.ok(u));
-        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${S.kind === 'passive' ? `<small>${tr('Passive')}</small>` : S.pick ? '◆ ' + S.pick.join('/') : S.hpCost ? `<small>${S.hpCost} ${tr('HP')}</small>` : pips(cost, cost)}</span>${S.kind === 'passive' ? '' : S.kind === 'auto' ? ` <small>${tr('automatic')}</small>` : S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : !mine ? '' : S.pick ? ' ' + S.pick.map(n => `<button class="use" data-skill="${id}" data-amt="${n}" ${can && u.mana >= n ? '' : 'disabled'}>${n}</button>`).join('') : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
+      for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && !silenced(u) && (freeOf(S, u) || canAct(u)) && u.mana >= (S.costNow ? S.costNow(u) ?? cost : cost) && !S.kind && (S.target !== 'none' || S.ok(u));
+        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${S.kind === 'passive' ? `<small>${tr('Passive')}</small>` : S.pick ? '◆ ' + S.pick.join('/') : S.hpCost ? `<small>${S.hpCost} ${tr('HP')}</small>` : pips(cost, cost)}</span>${S.kind === 'passive' ? '' : S.kind === 'auto' ? ` <small>${tr('automatic')}</small>` : S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : !mine ? '' : S.pick ? ' ' + S.pick.map(n => `<button class="use" data-skill="${id}" data-amt="${n}" ${can && u.mana >= n ? '' : 'disabled'}>${n}</button>`).join('') : id === 'healaura' && u.healAura ? ` <button class="use" data-skill="${id}" ${!G.busy ? '' : 'disabled'}>${tr('Stop')}</button>` : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
       h += `</div>`; }
     if (mine || (playerTurn() && !hoverUnit)) h += `<div class="hint">${tr(ranged(u) ? 'Ranged: move OR attack OR use a skill.' : 'Melee: move, then attack or use a skill (that ends its move).')}<br>${tr('Click a lit tile to move, click an enemy to attack. Tab: next unit.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>`;
     if (playerTurn()) h += `<button id="endTurn" ${G.busy ? 'disabled' : ''}>${tr('End turn (Space)')}</button>`;
