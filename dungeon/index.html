@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.14-preview</div>
+<div id="ver">MY Dungeon Run v0.15-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -815,6 +815,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'Within 5 range, teleports to 1 range of an enemy unit and does {n} damage + stun.': '5 menzil içinde bir düşmanın 1 menziline ışınlanır ve {n} hasar + sersemletme yapar.',
     'If an enemy within 1 range moves to any direction, that unit will get hit by you by {n} damage.': '1 menzildeki bir düşman herhangi bir yöne hareket ederse senden {n} hasar yer.',
     'Aulmer killed a unit: he gets one more turn.': 'Aulmer bir birim öldürdü: bir sıra daha kazandı.',
+    'Arnold': 'Arnold', 'Duelist Advance': 'Düellocu İlerleyişi', 'Parry': 'Savuşturma', 'Anger': 'Öfke', 'Parry!': 'Savuşturdu!',
+    'Takes double damage from ranged attacks.': 'Menzilli saldırılardan iki kat hasar alır.',
+    'With every attack you get, the attacks will be reduced by {n} after the first one. This effect presist for one turn.': 'Aldığın her saldırıda, ilkinden sonraki saldırılar {n} azalır. Bu etki bir sıra sürer.',
+    'After using this skill, the next melee attack you receive will not hit you and stun the enemy instead.': 'Bu beceriyi kullandıktan sonra aldığın ilk yakın dövüş saldırısı sana isabet etmez, bunun yerine düşmanı sersemletir.',
+    'With every melee attack you get, you will increase your next attack by 1. (This stacks for {n} at max)': 'Aldığın her yakın dövüş saldırısıyla bir sonraki saldırın 1 artar. (En fazla {n} kez birikir)',
+    '{a} parries the blow.': '{a} darbeyi savuşturdu.', 'Parry: the next melee attack on him is stopped and its attacker stunned.': 'Savuşturma: ona gelen ilk yakın dövüş saldırısı durdurulur ve saldıran sersemler.',
+    'Duelist Advance: attacks after the first are reduced by {n}.': 'Düellocu İlerleyişi: ilkinden sonraki saldırılar {n} azalır.',
     '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
@@ -1204,6 +1211,51 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  // Arnold: a black-and-gold armoured warrior — spiked black helm with bat-wing fins, big gold pauldrons with horns, black cloak, a huge greatsword held in both hands
+  function buildArnold(team) {
+    const m = { v: [], f: [] }, BLK = [40, 40, 46], DBLK = [26, 26, 30], GOLD = [212, 168, 52], DGOLD = [150, 112, 30], STEEL = [120, 128, 136], LSTEEL = [170, 180, 186], SKIN = [196, 150, 120], CLOAK = [30, 24, 28];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.7, 1.4, 2.6), STEEL, { p: [sx * 1.1, 0, 0.3] });                                 // sabatons with gold cuffs
+      part(m, boxG(1.8, 0.5, 1.9), GOLD, { p: [sx * 1.1, 1.3, 0.1] });
+      part(m, boxG(1.6, 5.0, 1.7, 0.95, 0.95), BLK, { p: [sx * 1.1, 1.5, 0] });
+      part(m, boxG(1.7, 1.4, 1.2), STEEL, { p: [sx * 1.1, 4.6, 0.5] });                                 // knee plates
+    }
+    part(m, boxG(4.6, 2.8, 3.0, 0.92, 0.92), DBLK, { p: [0, 5.6, 0] });                                // plated skirt with gold bands
+    for (const y of [6.0, 7.2]) part(m, boxG(4.7, 0.35, 3.1), GOLD, { p: [0, y, 0] });
+    part(m, boxG(4.6, 5.0, 3.0, 1.12, 1.0), BLK, { p: [0, 8.0, 0] });                                  // breastplate
+    part(m, flatG([[-1.6, 0], [1.6, 0], [1.2, 2.4], [0, 3.0], [-1.2, 2.4]]), GOLD, { p: [0, 9.8, 1.56], bias: 2 });   // gold chest crest
+    part(m, boxG(5.0, 0.8, 3.3), DGOLD, { p: [0, 7.9, 0] });                                           // belt
+    part(m, boxG(5.4, 9.6, 0.5, 1.2, 1), CLOAK, { o: [0, -9.6, 0], r: [-0.12, 0, 0], p: [0, 12.6, -1.7] });   // black cloak
+    for (const sx of [-1, 1]) {                                                                         // gold pauldrons with horns sweeping up and out
+      part(m, boxG(3.0, 2.2, 3.4, 0.75, 0.9), GOLD, { r: [0, 0, sx * -0.3], p: [sx * 3.0, 11.0, 0] });
+      part(m, boxG(3.2, 0.4, 3.5), DGOLD, { r: [0, 0, sx * -0.3], p: [sx * 3.0, 11.0, 0] });
+      part(m, boxG(1.0, 4.4, 1.0, 0.1, 0.25), GOLD, { r: [0, 0, sx * -0.55], p: [sx * 3.6, 12.6, -0.3] });
+    }
+    part(m, boxG(1.1, 0.8, 1.1), SKIN, { p: [0, 12.7, 0] });
+    part(m, boxG(1.8, 2.0, 1.9), SKIN, { p: [0, 13.3, 0.05] });                                        // stern face
+    part(m, boxG(2.1, 1.3, 2.2, 0.9, 0.9), BLK, { p: [0, 14.4, -0.05] });                              // black helm
+    part(m, boxG(2.0, 0.5, 0.3), BLK, { p: [0, 14.3, 1.0], bias: 2 });                                // brow guard
+    part(m, boxG(0.6, 3.2, 0.6, 0.05, 0.1), BLK, { p: [0, 15.4, 0] });                                // centre spike
+    for (const sx of [-1, 1]) {                                                                         // bat-wing fins
+      part(m, prismG([[0, 0], [1.4, 2.4], [2.2, 4.6], [1.5, 3.4], [1.0, 3.9], [0.6, 2.6]].map(([x, y]) => [x * sx, y]), 0.25), DBLK, { o: [0, 0, -0.12], p: [sx * 0.9, 14.6, 0] });
+      part(m, boxG(0.4, 2.0, 0.4, 0.05, 0.1), BLK, { r: [0, 0, sx * -0.25], p: [sx * 0.55, 15.0, 0.3] });
+    }
+    // the greatsword in both hands: grip at his belly, blade rising up and to his right (screen-left)
+    const n = (v => { const L = Math.hypot(...v); return v.map(x => x / L); })([-0.5, 1, 0.08]), hi = [-1.0, 7.6, 2.7], lo = add(hi, n.map(x => x * -1.4));
+    for (const [S0, Hd, bend] of [[[-2.6, 10.8, 0.2], hi, [-1.0, -0.6, 0.4]], [[2.6, 10.8, 0.2], lo, [0.9, -0.4, 0.6]]]) {
+      const E = [(S0[0] + Hd[0]) / 2 + bend[0], (S0[1] + Hd[1]) / 2 + bend[1], (S0[2] + Hd[2]) / 2 + bend[2]];
+      seg(S0, E, 1.3, BLK); seg(E, Hd, 1.2, STEEL); part(m, boxG(1.15, 1.1, 1.15), DBLK, { p: add(Hd, [0, -0.55, 0]) }); }
+    const pom = add(lo, n.map(x => x * -1.0)), guard = add(hi, n.map(x => x * 0.9)), tipP = add(guard, n.map(x => x * 16));
+    seg(pom, guard, 0.45, [70, 48, 30]);                                                               // long grip
+    part(m, boxG(0.8, 0.8, 0.8), GOLD, { p: add(pom, [0, -0.4, 0]) });                                // pommel
+    const g = dirR(guard, tipP); part(m, boxG(4.2, 0.7, 0.8), GOLD, { r: g.r, p: guard });           // gold crossguard
+    part(m, boxG(1.4, 16, 0.3, 0.3, 1), LSTEEL, { r: g.r, p: guard });                              // the long blade, tapering to the tip
+    part(m, boxG(0.22, 13.5, 0.36, 0.4, 1), STEEL, { r: g.r, p: guard, bias: 1 });                       // fuller
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1217,6 +1269,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     bard:         { name: 'Bard', side: 'hero', hp: 30, atk: 1, mv: 2, rng: 1, mana: MANA_MAX, build: buildBard, skills: ['healaura', 'speedaura', 'silenceaura'], passive: 'chorus' },
     sirknight:    { name: 'Sir Knight', side: 'hero', hp: 45, atk: 2, mv: 4, rng: 1, mana: MANA_MAX, quad: true, build: buildSirKnight, skills: ['charge', 'longlance', 'lanceitem'], passive: 'pierce' },
     aulmer:       { name: 'Aulmer', side: 'hero', hp: 25, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildAulmer, skills: ['agile', 'myblade', 'noescape'], passive: 'reaper' },
+    arnold:       { name: 'Arnold', side: 'hero', hp: 45, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildArnold, skills: ['duelist', 'parry', 'anger'], passive: 'glass' },
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
     skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
@@ -1301,6 +1354,14 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: (u, t) => t && t.side !== u.side && hexDist([u.col, u.row], [t.col, t.row]) <= 5 && !!bladeSpot(u, t) },
     noescape: { name: "Can't Escape My Blade", cost: () => 0, kind: 'passive', amt: l => [2, 4, 6, 8, 10][l - 1],
       text: l => tr('If an enemy within 1 range moves to any direction, that unit will get hit by you by {n} damage.', { n: SKILLS.noescape.amt(l) }) },
+    duelist: { name: 'Duelist Advance', cost: () => 4, red: l => l, target: 'none',
+      text: l => tr('With every attack you get, the attacks will be reduced by {n} after the first one. This effect presist for one turn.', { n: SKILLS.duelist.red(l) }),
+      ok: u => !((u.duelTo || 0) > G.turn) },
+    parry: { name: 'Parry', cost: l => [4, 4, 3, 3, 2][l - 1], target: 'none',
+      text: () => tr('After using this skill, the next melee attack you receive will not hit you and stun the enemy instead.'),
+      ok: u => !u.parry },
+    anger: { name: 'Anger', cost: () => 0, kind: 'passive', max: l => l,
+      text: l => tr('With every melee attack you get, you will increase your next attack by 1. (This stacks for {n} at max)', { n: SKILLS.anger.max(l) }) },
     giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
@@ -1308,6 +1369,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    glass: { name: 'Arnold', text: () => tr('Takes double damage from ranged attacks.') },
     reaper: { name: 'Aulmer', text: () => tr('For every unit you kill, you get "x" without passing max amount. If the unit you killed is stun immune unit, you get "xx". If the unit you killed is a hero you get "xxx". (a hero who is also stun immune still gives "xxx")') },
     pierce: { name: 'Sir Knight', text: () => tr('Basic attacks hit the target behind as well of the main target.') },
     chorus: { name: 'Bard', text: () => tr('Basic attack hits every enemy unit within 1 range and heals every ally unit within 1 range.') },
@@ -1364,6 +1426,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('bard', 2, 9);
       addUnit('sirknight', 1, 4);
       addUnit('aulmer', 3, 3);
+      addUnit('arnold', 2, 3);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -1439,7 +1502,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const freeOf = (S, u) => !!(S.free || (S.freeAt && S.freeAt(u.lvl)));
   const hasSkill = (u, id) => (TYPES[u.type].skills || []).includes(id) && !(silenced(u) && !SKILLS[id].kind);   // silenced: active cards can't be used
   const riseBonus = u => hasSkill(u, 'rise') && u.hp < SKILLS.rise.below(u.lvl) ? SKILLS.rise.amt(u.lvl) : 0;
-  const dmgOf = u => TYPES[u.type].atk + (u.bonus || 0) + riseBonus(u);
+  const dmgOf = u => TYPES[u.type].atk + (u.bonus || 0) + riseBonus(u) + (u.anger || 0);
   const rollList = n => Array.from({ length: n }, (_, i) => i + 1).join(',');
   const d20 = () => 1 + Math.floor(Math.random() * 20);
   let REACH = null;
@@ -1471,7 +1534,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   async function strike(u, t) {
     if (u.dead || t.dead) return;
     if (TYPES[u.type].tether) payRange(u, [[u.col, u.row]]);
-    const T = TYPES[u.type], dmg = dmgOf(u) + (T.passive === 'siege' && TYPES[t.type].building ? 7 : 0); faceTo(u, t.x, t.y); spend(u);
+    const T = TYPES[u.type], dmg = dmgOf(u) + (T.passive === 'siege' && TYPES[t.type].building ? 7 : 0); faceTo(u, t.x, t.y); spend(u); u.anger = 0;   // Anger is spent on this attack
     if (T.rng > 1) {
       await tween(260, p => { u.anim.atk = p; });
       u.anim.atk = 0;
@@ -1510,6 +1573,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (gd) { v = gd; floatText(t.x, headY(t) - 18, '🛡 ' + tr('Guarded'), '#7fe07a', 22); toast(tr('{a} takes the hit for {b}.', { a: tr(TYPES[gd.type].name), b: tr(TYPES[t.type].name) }));
       if (--t.guard.left <= 0) t.guard = null; }
     else t.guard = null;
+    if (!ranged(u) && hasSkill(v, 'anger') && (v.anger || 0) < SKILLS.anger.max(v.lvl)) { v.anger = (v.anger || 0) + 1; floatText(v.x, headY(v) - 40, tr('Anger') + ' +' + v.anger, '#ff8060', 18); }
+    if (!ranged(u) && v.parry) { v.parry = false; floatText(v.x, headY(v), '↶ ' + tr('Parry!'), '#ffe040', 24); toast(tr('{a} parries the blow.', { a: tr(TYPES[v.type].name) })); stun(u); await sleep(300); return v; }
+    if (ranged(u) && TYPES[v.type].passive === 'glass') dmg *= 2;                                          // Arnold: double damage from ranged attacks
+    if ((v.duelTo || 0) > G.turn && ++v.duelHits > 1) dmg = Math.max(0, dmg - SKILLS.duelist.red(v.lvl));    // Duelist Advance: every attack after the first is weaker
     if (ranged(u) && TYPES[v.type].passive === 'ironwall' && normalUnit(u)) { floatText(v.x, headY(v), '🛡 ' + tr('Blocked'), '#c8d8ff', 22); toast(tr('Ranged damage of normal units does nothing to Iron Shield.')); await sleep(200); return v; }
     if (TYPES[v.type].passive === 'holyblock' && Math.random() < 0.5) { floatText(v.x, headY(v), '🛡 ' + tr('Blocked'), '#ffe9a0', 24); toast(tr('Paladin blocks the attack.')); await sleep(200); return v; }
     await hurt(v, dmg, u); return v; }
@@ -1608,6 +1675,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (id === 'charge') { await charge(u, t.col, t.row); ui(); return; }
     if (id === 'myblade') { const [c, r] = bladeSpot(u, t); if (c !== u.col || r !== u.row) await flash(u, c, r); faceTo(u, t.x, t.y);
       await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; await hurt(t, SKILLS.myblade.amt(L), u); while (DYING.size) await sleep(50); if (!t.dead) stun(t); ui(); return; }
+    if (id === 'duelist') { u.duelTo = G.turn + 2; u.duelHits = 0; ui(); return; }
+    if (id === 'parry') { u.parry = true; ui(); return; }
     if (id === 'raaa') { await jump(u, t.col, t.row); ui(); return; }
     if (id === 'fireball') { await fireball(u, t.col, t.row); ui(); return; }
     if (id === 'flash') { await flash(u, t.col, t.row); ui(); return; }
@@ -1763,6 +1832,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (!go || sc > go.sc) go = { sc, k };
     }
     if (go && go.k !== key(u.col, u.row)) await walk(u, pathTo(R, go.k));
+    if (hasSkill(u, 'parry') && !u.dead && canAct(u) && u.mana >= SKILLS.parry.cost(u.lvl) && !u.parry && foes.some(e => hexDist([e.col, e.row], [u.col, u.row]) <= 3)) await castSkill(u, 'parry', null);
   }
 
   // ---------- test ground tools ----------
@@ -1911,6 +1981,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const m = meshOf(x.type), top = by - m.hMax * K * CE - 12, w = 46, f = x.hp / T.hp;     // health bar over the head
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(bx - w / 2 - 1.5, top - 1.5, w + 3, 8);
     ctx.fillStyle = f > 0.5 ? '#6fbf4f' : f > 0.25 ? '#d9b040' : '#d0483c'; ctx.fillRect(bx - w / 2, top, w * f, 5);
+    if (x.parry) { const px = bx + w / 2 + 12, py = top - 2; ctx.beginPath(); ctx.arc(px, py, 7, Math.PI, 0); ctx.lineTo(px + 7, py + 6); ctx.strokeStyle = '#f4d020'; ctx.lineWidth = 4; ctx.stroke();   // the yellow U-turn arrow
+      ctx.beginPath(); ctx.moveTo(px - 12, py); ctx.lineTo(px - 2, py); ctx.lineTo(px - 7, py + 8); ctx.closePath(); ctx.fillStyle = '#f4d020'; ctx.fill(); }
+    if ((x.duelTo || 0) > G.turn) { ctx.font = 'bold 13px Georgia'; ctx.textAlign = 'right'; ctx.fillStyle = '#d8d8e8'; ctx.fillText('⚔', bx - w / 2 - 4, top + 6); }
     if (silenced(x) || x.fast) { ctx.font = 'bold 13px Georgia'; ctx.textAlign = 'left'; ctx.fillStyle = silenced(x) ? '#e08af0' : '#8fb8ff'; ctx.fillText((silenced(x) ? '🔇' : '') + (x.fast ? '»+' + x.fast : ''), bx + w / 2 + 4, top + 6); }
     if (x.guard && byId(x.guard.by)) { const gx = bx - w / 2 - 12, gy = top - 4;      // a green shield token: guarded by the Paladin
       ctx.beginPath(); ctx.moveTo(gx - 7, gy - 6); ctx.lineTo(gx + 7, gy - 6); ctx.lineTo(gx + 7, gy + 1); ctx.quadraticCurveTo(gx + 6, gy + 8, gx, gy + 11); ctx.quadraticCurveTo(gx - 6, gy + 8, gx - 7, gy + 1); ctx.closePath();
@@ -1952,6 +2025,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         h += `<div class="${ok ? 'state' : 'warn'}">${tr('Distance to Goldenhammer')}: <b>${d}</b> / ${tetherLimit(u)}${ok ? '' : ' — ' + tr('switched off: too far, it cannot move or attack')}</div>`;
         if (rangeCost(u) !== undefined && !u.rangeUp) h += `<div class="state">${tr("The 4th tile costs Goldenhammer {c} mana this turn (paid automatically when the giant enters, stays on or comes back from it).", { c: rangeCost(u) })}</div>`; } }
     if (mine) { h += `<div class="state">${isDone(u) ? tr('Done') : `${tr('Moves left')}: <b>${canMove(u) ? u.mv : 0}</b> · ${tr(canAct(u) ? 'Attack ready' : 'Done')}`}</div>`; }
+    if (u.parry) h += `<div class="state" style="color:#f4d020">↶ ${tr('Parry: the next melee attack on him is stopped and its attacker stunned.')}</div>`;
+    if ((u.duelTo || 0) > G.turn) h += `<div class="state" style="color:#d8d8e8">⚔ ${tr('Duelist Advance: attacks after the first are reduced by {n}.', { n: SKILLS.duelist.red(u.lvl) })}</div>`;
+    if (u.anger) h += `<div class="state" style="color:#ff8060">${tr('Anger')}: +${u.anger} ${tr('Damage').toLowerCase()}</div>`;
     if (silenced(u)) h += `<div class="warn">🔇 ${tr('Silenced: can not use skills this turn.')}</div>`;
     if (u.fast) h += `<div class="state" style="color:#8fb8ff">${tr('Speed Aura')}: +${u.fast} ${tr('Move').toLowerCase()}</div>`;
     if (u.healAura) h += `<div class="state" style="color:#7fe07a">${tr('Healing Aura')}: ${tr(u.healAura < G.turn ? 'on' : 'starts next turn')}</div>`;
