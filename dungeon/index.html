@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.28-preview</div>
+<div id="ver">MY Dungeon Run v0.29-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -856,6 +856,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     "Using this skill will put you into concetrating state which will last for the turn you're using this. The turn after you will heal an ally or yourself for {n}. This skill can't be used if you move.": 'Bu beceri seni kullandığın tur boyunca süren odaklanma durumuna sokar. Sonraki turunda bir müttefiki veya kendini {n} iyileştirirsin. Hareket ettiysen kullanılamaz.',
     'Heals every single party member and their living minions for {n} health. There is no range restriction.': 'Her parti üyesini ve yaşayan yardımcılarını {n} can iyileştirir. Menzil sınırı yoktur.',
     'Concentrating: heals {a} for {n} at the start of her next turn.': 'Odaklanıyor: sonraki turunun başında {a} için {n} iyileştirir.', 'The focused heal is lost: the target is gone.': 'Odaklı şifa boşa gitti: hedef yok.',
+    'Big Brother': 'Big Brother', 'Ice Wall': 'Buz Duvarı', 'Cold Taunt': 'Soğuk Kışkırtma', 'Cold Welcome': 'Soğuk Karşılama',
+    'Your basic attacks stack wet effect. When the target hits 3 stacks it will be frozen for 2 turns.': 'Düz saldırıların ıslaklık etkisi yığınlar. Hedef 3 yığına ulaşınca 2 tur donar.',
+    "Hit a tile within 1 range and it creates an ice wall for 1 tile. If a unit was in the way of the wall, that unit will be on top of the wall. The ice wall melts after 5 turns. Ice wall's turn can be reduced by 1 by at least 3 damage dealt.": '1 menzildeki bir kareye vurur ve 1 karelik buz duvarı oluşturur. Duvarın yerinde bir birim varsa o birim duvarın üstünde kalır. Buz duvarı 5 tur sonra erir. En az 3 hasar vurularak duvarın süresi 1 azaltılabilir.',
+    'You gain a 1 taunt token which will force enemies within 3 range to only attack you. 1 taunt token = tanking 1 hit.': '1 kışkırtma jetonu kazanırsın; 3 menzildeki düşmanlar sadece sana saldırabilir. 1 kışkırtma jetonu = 1 vuruş üstlenmek.',
+    'Passive skill. When an enemy hits you, 10D -> {list} that enemy will get slowed by 1 permanently.': 'Pasif yetenek. Bir düşman sana vurduğunda 10D at -> {list} gelirse o düşman kalıcı olarak 1 yavaşlar.',
+    'The ice wall melts.': 'Buz duvarı eriyor.', 'on top of the wall': 'duvarın üstünde', 'Taunt used up': 'Kışkırtma bitti', 'Taunted: it can only attack {a}.': 'Kışkırtıldı: sadece {a} birimine saldırabilir.',
+    'It can not hit the ice wall now.': 'Şu an buz duvarına vuramaz.', 'The ice cracks: -1 turn': 'Buz çatlıyor: -1 tur', 'Too weak to crack it (needs 3).': 'Çatlatmak için zayıf (3 gerekli).',
+    'Taunt: enemies within 3 can only attack him ({n} hit left).': 'Kışkırtma: 3 menzildeki düşmanlar sadece ona saldırabilir ({n} vuruş kaldı).', 'Slowed for good': 'Kalıcı yavaşladı', 'Wet stacks': 'Islaklık yığını', 'frozen at 3.': '3 olunca donar.',
+    'Standing on top of an ice wall': 'Buz duvarının üstünde duruyor',
     'Blade Dancer': 'Blade Dancer', 'Swap Places': 'Yer Değiştir', 'Blade Wind': 'Bıçak Rüzgarı', 'Blade Stack': 'Bıçak Yığılması', 'Blade Dance': 'Bıçak Dansı', 'Blades': 'Bıçaklar', 'Blades!': 'Bıçaklar!',
     'She can swap places with a target she has stacked blades on (if it is in her range). This swap does not use her action.': 'Bıçak yığınladığı bir hedef (menzilindeyse) ile yer değiştirebilir. Bu yer değiştirme hamle harcamaz.',
     'She swaps places with a target she has stacked blades on, if it is in her range. It does not use her action.': 'Bıçak yığınladığı bir hedefle, menzilindeyse, yer değiştirir. Hamle harcamaz.',
@@ -1741,6 +1750,43 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  function buildBigBrother(team) {            // Big Brother: huge bald brawler with a big moustache and tattoos, fur on one shoulder, gold-trimmed straps, a door-sized stone shield with a ram's head on his left
+    const m = { v: [], f: [] }, SKIN = [214, 150, 138], DSKIN = [176, 112, 104], TAT = [150, 84, 90], MOUS = [60, 40, 30], FUR = [196, 190, 160], GOLD = [150, 128, 70], LEATH = [80, 56, 40], PANT = [60, 44, 40], BOOT = [40, 40, 48],
+          SLATE = [70, 72, 92], DSLATE = [46, 48, 64], HORN = [64, 58, 78], GEM = [80, 200, 240];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.5, 1.0, 2.4), BOOT, { p: [sx * 1.4, 0, 0.3] });
+      seg([sx * 1.4, 0.8, 0.1], [sx * 1.35, 4.0, 0.1], 1.45, BOOT); part(m, boxG(1.9, 0.9, 1.9, 1.1, 1.1), FUR, { p: [sx * 1.35, 3.6, 0.1] });   // boots with fur cuffs
+      seg([sx * 1.35, 4.2, 0.1], [sx * 1.1, 7.2, 0], 1.8, PANT); }
+    part(m, boxG(3.8, 1.4, 2.6), LEATH, { p: [0, 6.9, 0] });
+    part(m, boxG(4.0, 0.8, 2.8), GOLD, { p: [0, 7.6, 0] });                                              // belt with the ram buckle
+    part(m, boxG(1.3, 1.3, 0.3), SLATE, { p: [0, 7.4, 1.45], bias: 1 }); part(m, boxG(0.6, 0.5, 0.2), GEM, { p: [0, 7.8, 1.62], bias: 2 });
+    for (const sx of [-1, 1]) part(m, boxG(1.4, 2.0, 0.3, 1, 0.6), SLATE, { p: [sx * 1.3, 5.4, 1.25], bias: 1 });   // armoured flaps
+    part(m, boxG(4.2, 4.6, 2.8, 1.35, 1.1), SKIN, { p: [0, 8.4, 0] });                                   // big bare chest, wider at the shoulders
+    for (const sx of [-1, 1]) part(m, boxG(1.6, 1.6, 0.2), TAT, { r: [0, 0, sx * 0.3], p: [sx * 1.3, 10.6, 1.5], bias: 1 });   // tattoos
+    seg([-2.4, 12.6, 0.6], [2.2, 8.6, 1.4], 0.35, LEATH);                                                 // strap across the chest
+    part(m, boxG(2.6, 1.6, 2.6, 0.8, 0.8), FUR, { p: [2.6, 12.3, -0.2] });                               // fur on the left shoulder over a gold pauldron
+    part(m, boxG(2.4, 1.2, 2.6, 0.9, 0.9), GOLD, { p: [2.8, 11.6, 0] });
+    seg([-2.8, 12.4, 0], [-3.9, 9.8, 0.2], 1.7, SKIN); seg([-3.9, 9.8, 0.2], [-2.4, 8.2, 0.6], 1.4, DSKIN);   // right fist on his hip
+    part(m, boxG(1.5, 1.2, 1.5), GOLD, { p: [-3.5, 9.6, 0.3] });
+    seg([3.0, 12.0, 0], [4.0, 9.6, 0.6], 1.7, SKIN); seg([4.0, 9.6, 0.6], [4.4, 8.6, 1.6], 1.4, DSKIN);       // left hand holds the shield
+    part(m, boxG(1.4, 1.0, 1.0), SKIN, { p: [0, 12.6, 0.3] });                                           // thick neck, small bald head
+    part(m, boxG(1.6, 1.9, 1.6, 0.85, 0.85), SKIN, { p: [0, 13.2, 0.4] });
+    for (const sx of [-1, 1]) seg([sx * 0.15, 13.8, 1.25], [sx * 1.15, 13.2, 1.15], 0.4, MOUS, 0.3);    // big moustache
+    part(m, boxG(0.7, 0.6, 0.3), [60, 170, 160], { p: [0, 11.6, 1.5], bias: 2 });                         // green pendant
+    // the door-sized shield on his left: dark stone slab, gold frame on top, a ram's head with curled horns and a glowing blue gem
+    const SX = 5.4;
+    part(m, boxG(1.4, 11.0, 6.0), DSLATE, { p: [SX, 0, 1.2] });
+    part(m, boxG(1.6, 0.9, 6.8), GOLD, { p: [SX, 11.0, 1.2] }); part(m, boxG(1.6, 0.6, 6.4), GOLD, { p: [SX, 0, 1.2] });
+    for (const dz of [-2.0, 4.4]) part(m, boxG(1.6, 11.0, 0.6), GOLD, { p: [SX, 0, dz] });
+    part(m, boxG(0.4, 4.2, 2.6, 0.8, 0.9), SLATE, { p: [SX + 0.8, 3.0, 1.2] });                         // ram's face on the outer side
+    part(m, boxG(0.3, 0.6, 0.6), GEM, { p: [SX + 1.05, 6.4, 1.2], bias: 2 }); for (const dz of [-0.5, 0.5]) part(m, boxG(0.25, 0.35, 0.45), GEM, { p: [SX + 1.05, 4.6, 1.2 + dz], bias: 2 });
+    for (const sd of [-1, 1]) { let prev = [SX + 0.9, 6.5, 1.2 + sd * 1.0];                              // curled horns
+      for (let i = 1; i <= 6; i++) { const a = i / 6 * Math.PI * 1.4, pt = [SX + 1.1, 5.0 + Math.cos(a) * 2.0, 1.2 + sd * (1.4 + Math.sin(a) * 1.8)]; seg(prev, pt, 0.9 - i * 0.1, HORN); prev = pt; } }
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1765,6 +1811,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     mastermage:   { name: 'Master Mage', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildMasterMage, shot: 'water', skills: ['iceattack', 'firebolt', 'zap'], passive: 'wetter' },
     mystic:       { name: 'Mystic', side: 'hero', hp: 20, atk: 0, mv: 2, rng: 5, mana: MANA_MAX, build: buildMystic, skills: ['mindctrl', 'sleeptime', 'getout'], passive: 'mindlink' },
     bladedancer:  { name: 'Blade Dancer', side: 'hero', hp: 30, atk: 2, mv: 2, rng: 4, mana: MANA_MAX, build: buildBladeDancer, shot: 'blade', skills: ['bladeswap', 'bladewind', 'bladestack', 'bladedance'], passive: 'bladeswapper' },
+    bigbrother:   { name: 'Big Brother', side: 'hero', hp: 60, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildBigBrother, skills: ['icewall', 'coldtaunt', 'coldwelcome'], passive: 'wetstack' },
     frozenbird:   { name: 'Frozen bird', side: 'hero', hp: 5, atk: 0, mv: 4, rng: 1, noAttack: true, light: 1, build: buildFrozenBird, spawnOnly: true },   // light: lights its tile and 1 around (for fog of war later)
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', undead: true, hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
@@ -1905,6 +1952,14 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     heaven: { name: 'Heaven For Everyone', cost: () => 4, amt: () => 1, target: 'none',
       text: l => tr('Heals every single party member and their living minions for {n} health. There is no range restriction.', { n: SKILLS.heaven.amt(l) }),
       ok: u => living().some(a => a.side === u.side && a.hp < TYPES[a.type].hp) },
+    icewall: { name: 'Ice Wall', cost: () => 4, range: () => 1, turns: () => 5, chip: () => 3, target: 'tile', anyTile: true,
+      text: () => tr("Hit a tile within 1 range and it creates an ice wall for 1 tile. If a unit was in the way of the wall, that unit will be on top of the wall. The ice wall melts after 5 turns. Ice wall's turn can be reduced by 1 by at least 3 damage dealt."),
+      okTile: (u, c, r) => hexDist([u.col, u.row], [c, r]) <= 1 && inB(c, r) && !G.walls.has(key(c, r)) && !iceAt(c, r) },
+    coldtaunt: { name: 'Cold Taunt', cost: () => 4, n: () => 1, range: () => 3, target: 'none',
+      text: () => tr('You gain a 1 taunt token which will force enemies within 3 range to only attack you. 1 taunt token = tanking 1 hit.'),
+      ok: () => true },
+    coldwelcome: { name: 'Cold Welcome', cost: () => 0, kind: 'passive', need: () => 6,
+      text: l => tr('Passive skill. When an enemy hits you, 10D -> {list} that enemy will get slowed by 1 permanently.', { list: rollList(SKILLS.coldwelcome.need(l)) }) },
     bladeswap: { name: 'Swap Places', cost: () => 0, free: true, target: 'any',
       text: () => tr('She swaps places with a target she has stacked blades on, if it is in her range. It does not use her action.'),
       ok: (u, t) => t && t !== u && (t.blades || 0) > 0 && hexDist([u.col, u.row], [t.col, t.row]) <= TYPES[u.type].rng },
@@ -1957,6 +2012,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    wetstack: { name: 'Big Brother', text: () => tr('Your basic attacks stack wet effect. When the target hits 3 stacks it will be frozen for 2 turns.') },
     bladeswapper: { name: 'Blade Dancer', text: () => tr('She can swap places with a target she has stacked blades on (if it is in her range). This swap does not use her action.') },
     mindlink: { name: 'Mystic', text: () => tr('Your Mind Is Dulled! [R]: she blinds a target she has made a mind link with. The blinded target rolls a 10D every turn to be able to play its move. On 1,2,3,4,5,6 it can use its move as it wishes, otherwise it can not.') + ' ' + tr('(Her basic action makes the mind link: click an enemy within 5 range. She deals no damage.)') },
     wetter: { name: 'Master Mage', text: () => tr('His basic attack leaves the wet effect on the target. This effect stays on that target for the whole mission.') },
@@ -1984,7 +2040,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   let G = null, nextId = 1;
   const living = () => G.units.filter(u => !u.dead);
   const unitAt = (c, r) => G.units.find(u => !u.dead && u.col === c && u.row === r);
-  const isWall = (c, r) => !inB(c, r) || G.walls.has(key(c, r));
+  const iceAt = (c, r) => (G.ice || []).find(w => w.c === c && w.r === r) || null;
+  const isWall = (c, r) => !inB(c, r) || G.walls.has(key(c, r)) || !!iceAt(c, r);   // Big Brother's ice walls block like walls (a unit on top can step off)
   const byId = id => G.units.find(u => u.id === id && !u.dead) || null;
   const selUnit = () => byId(G.sel);
   const sideAI = side => side === 'monster' ? G.aiM : G.aiH;
@@ -2014,7 +2071,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   function newRoom(empty) {
     setDims(ROOM_C, ROOM_R);
-    G = { units: [], walls: roomWalls(empty), round: 0, side: 'monster', sel: null, aim: null, busy: false, over: null, marks: [], poison: [], glows: [],
+    G = { units: [], walls: roomWalls(empty), round: 0, side: 'monster', sel: null, aim: null, busy: false, over: null, marks: [], poison: [], glows: [], ice: [],
       aiM: G ? G.aiM : true, aiH: G ? G.aiH : false, fast: G ? G.fast : false, tool: null };
     if (!empty) {
       addUnit('goldenhammer', 3, 6);
@@ -2037,6 +2094,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('mastermage', 1, 5);
       addUnit('mystic', 1, 8);
       addUnit('bladedancer', 4, 10);
+      addUnit('bigbrother', 5, 7);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -2060,12 +2118,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (u.linkBy && byId(u.linkBy)) { const r = 1 + Math.floor(Math.random() * 10), ok = r <= 6;
         floatText(u.x, headY(u) - 22, '🎲 ' + r + ' ' + tr(ok ? 'Blind: it can act' : 'Blind: it loses its move'), ok ? '#c8b8a0' : '#d090ff', 18); if (!ok) { u.acted = true; u.mv = 0; } } }
     if (living().some(u => u.side === side && u.fleeing)) G.fleeP = fleeAll(side);
+    for (const u of living()) if (u.side === side && u.slowPerm) u.mv = Math.max(0, u.mv - u.slowPerm);   // Cold Welcome: slowed for good
     for (const u of living()) if (u.side === side && u.slowNext) { u.slowNext = false; u.mv = Math.max(0, u.mv - 1); floatText(u.x, headY(u) - 40, '❄ ' + tr('Glacial Arrow') + ': -1 ' + tr('Move').toLowerCase(), '#9fe0ff', 18); }
     for (const u of living()) if (u.side === side) { u.rooted = (u.rootLeft || 0) > 0; if (u.rooted) { u.rootLeft--; floatText(u.x, headY(u) - 40, tr('Rooted'), '#e070ff', 18); } }   // Curse of Order
     for (const b of living().filter(x => x.side === side && x.type === 'bard')) bardAuras(b);
     if (G.marks.some(k => k.side === side && k.at <= G.turn)) rainFalls(side);
     if (G.poison.length) poisonTick(side);
     if (living().some(u => u.side === side && (u.burns || []).length)) burnTick(side);
+    for (const w of G.ice.filter(w => w.side === side)) w.left--;
+    if (G.ice.some(w => w.left <= 0)) { for (const w of G.ice.filter(w => w.left <= 0)) { const m = center(w.c, w.r); floatText(m.x, m.y - 40, tr('The ice wall melts.'), '#bfe8ff', 18); } G.ice = G.ice.filter(w => w.left > 0); }
     for (const l of living().filter(x => x.side === side && x.focus && x.focus.at <= G.turn)) {   // Luna: the focused heal lands the turn after
       const f = l.focus, t = byId(f.t); l.focus = null; if (t && t.side === l.side) healBy(l, t, f.amt); else toast(tr('The focused heal is lost: the target is gone.')); }
     if (checkEnd()) return;
@@ -2185,7 +2246,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         for (const a of living().filter(a => a !== u && a.side === u.side && hexDist([a.col, a.row], [u.col, u.row]) <= 1)) { const n = Math.min(dmg, TYPES[a.type].hp - a.hp); if (n > 0) { a.hp += n; floatText(a.x, headY(a) - 18, '+' + n, '#7fe07a'); } } }
     }
     while (DYING.size) await sleep(50);
-    if (hasSkill(u, 'bladestack') && !t.dead && t.side !== u.side) await addBlades(u, t, 1);   // Blade Stack
+    if (hasSkill(u, 'bladestack') && !t.dead && t.side !== u.side) await addBlades(u, t, 1);
+    if (T.passive === 'wetstack' && !t.dead && t.side !== u.side) { t.wetN = (t.wetN || 0) + 1; t.wet = true; floatText(t.x, headY(t) - 40, '💧 ' + t.wetN + '/3', '#8fd0ff', 20);   // Big Brother: 3 wet stacks freeze it
+      if (t.wetN >= 3) { t.wetN = 0; t.wet = false; t.rootLeft = 2; t.rootMax = 2; t.rootTex = 'frozen'; t.rooted = false; BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), blue: true }); floatText(t.x, headY(t) - 58, '❄ ' + tr('Frozen'), '#9fe0ff', 22); } }   // Blade Stack
     if (T.passive === 'wetter' && !t.dead && t.side !== u.side && !t.wet) { t.wet = true; floatText(t.x, headY(t) - 22, '💧 ' + tr('Wet'), '#8fd0ff', 20); }   // Master Mage: wet for the whole mission
     if (hasSkill(u, 'glacial') && !t.dead && t.side !== u.side) { t.chillTo = G.turn + 2; t.slowNext = true; floatText(t.x, headY(t) - 22, '❄ -1 ' + tr('Move').toLowerCase(), '#9fe0ff', 20); }   // Glacial Arrow
     if (hasSkill(u, 'sucking') && !u.dead && u.blood < TYPES[u.type].orbs) {         // Sucking: a basic attack may fill one blood orb
@@ -2217,6 +2280,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (ranged(u) && TYPES[v.type].passive === 'ironwall' && normalUnit(u)) { floatText(v.x, headY(v), '🛡 ' + tr('Blocked'), '#c8d8ff', 22); toast(tr('Ranged damage of normal units does nothing to Iron Shield.')); await sleep(200); return v; }
     if (TYPES[v.type].passive === 'holyblock' && Math.random() < 0.5) { floatText(v.x, headY(v), '🛡 ' + tr('Blocked'), '#ffe9a0', 24); toast(tr('Paladin blocks the attack.')); await sleep(200); return v; }
     const h0 = v.hp; await hurt(v, dmg, u);
+    if (v.taunt > 0 && u.side !== v.side) { v.taunt--; if (!v.taunt) floatText(v.x, headY(v) - 40, tr('Taunt used up'), '#9fd8ff', 18); }   // Cold Taunt: 1 token = 1 hit
+    if (hasSkill(v, 'coldwelcome') && !v.dead && !u.dead && u.side !== v.side) { const r = 1 + Math.floor(Math.random() * 10), ok = r <= SKILLS.coldwelcome.need(v.lvl);   // Cold Welcome
+      floatText(u.x, headY(u) - 22, '🎲 ' + r + (ok ? ' ❄ -1 ' + tr('Move').toLowerCase() : ''), ok ? '#9fe0ff' : '#c8b8a0', 20); if (ok) u.slowPerm = (u.slowPerm || 0) + 1; }
     if (TYPES[v.type].plusMax && !v.dead && h0 > v.hp && (v.plus || 0) < TYPES[v.type].plusMax && Math.random() < 0.5) { v.plus = (v.plus || 0) + 1; floatText(v.x, headY(v) - 40, '+1  (' + v.plus + ')', '#4fc04a', 22); }   // Healer: a direct hit may give her a +
     if (TYPES[u.type].lifesteal && !u.dead && h0 > v.hp) { const V = TYPES[v.type];          // Vampire Countess: her basic attacks heal her, but not from undead or robots
       if (V.undead || V.robot) floatText(u.x, headY(u) - 40, tr('No lifesteal'), '#c8b8a0', 18);
@@ -2328,6 +2394,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (t.blades >= bladeCap(t)) { BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), blue: true }); floatText(t.x, headY(t) - 58, tr('Blades!'), '#ffffff', 24); await sleep(250);
       await hurt(t, t.hp, u); while (DYING.size) await sleep(50);
       if (t.dead && !u.dead) { const k = Math.min(SKILLS.bladestack.heal(), TYPES[u.type].hp - u.hp); if (k > 0) { u.hp += k; floatText(u.x, headY(u), '+' + k, '#7fe07a'); } } } }
+  const tauntOf = u => enemiesOf(u).filter(e => e.taunt > 0 && hexDist([e.col, e.row], [u.col, u.row]) <= SKILLS.coldtaunt.range(e.lvl)).sort((a, b) => hexDist([a.col, a.row], [u.col, u.row]) - hexDist([b.col, b.row], [u.col, u.row]))[0] || null;
   function releaseCtrl(x) {                          // Mind Control: back to its own side, then paralyzed
     x.side = x.origSide; x.origSide = null; x.ctrlBy = null; x.acted = true; x.mv = 0; if (x.dead) return;
     if (!TYPES[x.type].stunImmune) { x.stun = true; x.para = true; floatText(x.x, headY(x) - 18, '⚡ ' + tr('Paralyzed'), '#ffe060', 22); } }
@@ -2451,6 +2518,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       BURSTS.push({ x: e.x, y: e.y, t0: performance.now(), dark: true }); await sleep(300); ui(); return; }
     if (id === 'curse') { await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), dark: true });
       await hurt(t, SKILLS.curse.amt(L), u); while (DYING.size) await sleep(50); if (!t.dead) { t.rootLeft = SKILLS.curse.turns(L); t.rootMax = t.rootLeft; t.rootTex = 'rooted'; t.rooted = false; floatText(t.x, headY(t) - 18, tr('Rooted'), '#e070ff', 22); } ui(); return; }
+    if (id === 'icewall') { await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; const top = unitAt(t.col, t.row);
+      G.ice.push({ c: t.col, r: t.row, left: SKILLS.icewall.turns(L), side: u.side, t0: performance.now() }); const m = center(t.col, t.row);
+      BURSTS.push({ x: m.x, y: m.y, t0: performance.now(), blue: true }); floatText(m.x, m.y - 60, '❄ ' + tr('Ice Wall') + (top ? ' — ' + tr('on top of the wall') : ''), '#bfe8ff', 20); refreshReach(); ui(); return; }
+    if (id === 'coldtaunt') { u.taunt = (u.taunt || 0) + SKILLS.coldtaunt.n(L); u.tauntT0 = performance.now(); floatText(u.x, headY(u) - 18, '🛡 ' + tr('Cold Taunt'), '#9fd8ff', 22); await sleep(300); ui(); return; }
     if (id === 'bladeswap') { const a = [u.col, u.row], b = [t.col, t.row], pa = center(...a), pb = center(...b);
       BURSTS.push({ x: u.x, y: u.y, t0: performance.now(), blue: true }, { x: t.x, y: t.y, t0: performance.now(), blue: true });
       await tween(220, p => { u.anim.die = p * 0.5; t.anim.die = p * 0.5; }); u.col = b[0]; u.row = b[1]; u.x = pb.x; u.y = pb.y; t.col = a[0]; t.row = a[1]; t.x = pa.x; t.y = pa.y;
@@ -2546,6 +2617,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (o && o.side !== u.side) {
       if (TYPES[u.type].healer === true) { toast(tr("Healer can't attack: her basic action heals allies.")); return; }
       if (TYPES[u.type].noAttack) { toast(tr('The frozen bird can not attack.')); return; }
+      { const tn = tauntOf(u); if (tn && tn !== o && !TYPES[u.type].healer && TYPES[u.type].passive !== 'mindlink') { toast(tr('Taunted: it can only attack {a}.', { a: tr(TYPES[tn.type].name) })); return; } }
       if (TYPES[u.type].passive === 'mindlink') { if (!canAct(u)) { toast(tr('Already acted this turn.')); return; } if (!canHit(u, [u.col, u.row], o)) { toast(tr('Out of reach.')); return; } if (o.linkBy === u.id) { toast(tr('Already linked.')); return; } act(() => linkShot(u, o)); return; }
       if (!canAct(u)) { toast(tr(shootOnly(u) && u.moved && !u.acted ? 'Ranged units cannot attack after moving.' : 'Already acted this turn.')); return; }
       if (canHit(u, [u.col, u.row], o)) { act(() => strike(u, o)); return; }
@@ -2557,6 +2629,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       act(async () => { await walk(u, pathTo(R, best.k)); await strike(u, o); });
       return;
     }
+    const iw = !o && iceAt(c, r);                     // hitting an ice wall: 3+ damage takes a turn off it
+    if (iw && u.side === G.side) { if (!canAct(u) || TYPES[u.type].healer === true || TYPES[u.type].noAttack || !dmgOf(u)) { toast(tr('It can not hit the ice wall now.')); return; }
+      if (!canHit(u, [u.col, u.row], { col: c, row: r })) { toast(tr('Out of reach.')); return; }
+      act(async () => { spend(u); const m = center(c, r); faceTo(u, m.x, m.y); await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; const d = dmgOf(u);
+        floatText(m.x, m.y - 60, '-' + d, '#bfe8ff'); if (d >= SKILLS.icewall.chip()) { iw.left--; floatText(m.x, m.y - 80, tr('The ice cracks: -1 turn'), '#ffffff', 18); if (iw.left <= 0) G.ice = G.ice.filter(w => w !== iw); } else floatText(m.x, m.y - 80, tr('Too weak to crack it (needs 3).'), '#c8b8a0', 18); ui(); }); return; }
     const k = key(c, r), v = REACH && REACH.get(k);
     if (v && v.cost > 0 && !v.noStop && !o) { const p = pathTo(REACH, k); act(() => walk(u, p)); }
   }
@@ -2668,6 +2745,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         if (!best || sc < best.sc) best = { sc, k }; }
       if (best && best.k !== key(u.col, u.row)) await walk(u, pathTo(R, best.k)); return; }
     if (T.passive === 'mindlink') { await mysticAI(u, foes); return; }
+    if (hasSkill(u, 'coldtaunt') && canAct(u) && u.mana >= MANA_MAX && !u.taunt && foes.filter(e => hexDist([e.col, e.row], [u.col, u.row]) <= 3).length >= 2 && living().some(a => a.side === u.side && a !== u && a.hp < TYPES[a.type].hp * 0.6)) { await castSkill(u, 'coldtaunt', null); return; }   // Big Brother: draw the hits off a hurt friend
     if (hasSkill(u, 'bladedance') && canAct(u) && !u.moved && u.mana >= 3 && foes.filter(e => hexDist([e.col, e.row], [u.col, u.row]) === 1).length >= 2) { await castSkill(u, 'bladedance', null); return; }   // Blade Dancer
     if (hasSkill(u, 'bladewind') && canAct(u) && !u.moved && u.mana >= 3) { let bw = null;
       for (const [c, r] of nbrs(u.col, u.row)) { if (isWall(c, r)) continue; const a = cubeOf(u.col, u.row), b = cubeOf(c, r); let n = 0;
@@ -2702,7 +2780,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     while (q0.length) { const [c, r] = q0.shift(), d = mine.get(key(c, r)); for (const [nc, nr] of nbrs(c, r)) { const k = key(nc, nr); if (mine.has(k) || isWall(nc, nr)) continue; mine.set(k, d + 1); q0.push([nc, nr]); } }
     const far = f => (mine.has(key(f.col, f.row)) ? mine.get(key(f.col, f.row)) : 999) * 100 + hexDist([u.col, u.row], [f.col, f.row]);
     const hurts = f => !(ranged(u) && normalUnit(u) && TYPES[f.type].passive === 'ironwall');   // archers don't waste arrows on Iron Shield
-    const f = foes.slice().sort((a, b) => (hurts(b) - hurts(a)) || far(a) - far(b))[0];
+    const f = tauntOf(u) || foes.slice().sort((a, b) => (hurts(b) - hurts(a)) || far(a) - far(b))[0];   // Cold Taunt forces the target
     if (hasSkill(u, 'myblade') && canAct(u) && u.mana >= SKILLS.myblade.cost(u.lvl)) {
       const amt = SKILLS.myblade.amt(u.lvl), tg = foes.filter(e => SKILLS.myblade.ok(u, e)).sort((a, b) => (b.hp <= amt) - (a.hp <= amt) || TYPES[b.type].atk - TYPES[a.type].atk)[0];
       if (tg && (tg.hp <= amt || !foes.some(e => canHit(u, [u.col, u.row], e)))) { await castSkill(u, 'myblade', tg); return; } }
@@ -2792,6 +2870,20 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     b.globalCompositeOperation = 'source-over';
   }
   const WALL_H = 40;
+  const ICE_H = 34;
+  function drawIce(w, t) {                            // Big Brother's ice wall: a clear blue block of ice with frost on top and the turns left
+    const m = center(w.c, w.r), grow = Math.min(1, (performance.now() - (w.t0 || 0)) / 350), p = corners(m.x + OX, m.y + OY), h = ICE_H * grow, g = ctx;
+    for (const [i, j, sh] of [[5, 0, 0.75], [0, 1, 0.62], [1, 2, 0.5], [2, 3, 0.7]]) {
+      g.beginPath(); g.moveTo(p[i][0], p[i][1]); g.lineTo(p[j][0], p[j][1]); g.lineTo(p[j][0], p[j][1] - h); g.lineTo(p[i][0], p[i][1] - h); g.closePath();
+      const gr = g.createLinearGradient(0, p[i][1] - h, 0, p[i][1]); gr.addColorStop(0, `rgba(${220 * sh + 30 | 0},${245 * sh + 10 | 0},255,0.78)`); gr.addColorStop(1, `rgba(${90 * sh | 0},${150 * sh | 0},${210 * sh | 0},0.7)`);
+      g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(235,250,255,0.85)'; g.lineWidth = 1.2; g.stroke();
+      g.beginPath(); g.moveTo(p[i][0] * 0.7 + p[j][0] * 0.3, p[i][1] * 0.7 + p[j][1] * 0.3 - h * 0.15); g.lineTo(p[i][0] * 0.55 + p[j][0] * 0.45, p[i][1] * 0.55 + p[j][1] * 0.45 - h * 0.8); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 2; g.stroke(); }
+    g.beginPath(); g.moveTo(p[0][0], p[0][1] - h); for (let i = 1; i < 6; i++) g.lineTo(p[i][0], p[i][1] - h); g.closePath();
+    const top = g.createRadialGradient(m.x + OX - 8, m.y + OY - h - 4, 2, m.x + OX, m.y + OY - h, S); top.addColorStop(0, 'rgba(255,255,255,0.95)'); top.addColorStop(1, 'rgba(170,220,250,0.85)');
+    g.fillStyle = top; g.fill(); g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 1.5; g.stroke();
+    g.strokeStyle = 'rgba(150,200,235,0.7)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.4; g.moveTo(m.x + OX, m.y + OY - h); g.lineTo(m.x + OX + Math.cos(a) * S * 0.6, m.y + OY - h + Math.sin(a) * S * 0.6 * SQ); } g.stroke();
+    if (!unitAt(w.c, w.r)) { g.font = 'bold 13px Georgia'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#123'; g.strokeText('❄ ' + w.left, m.x + OX, m.y + OY - h + 5); g.fillStyle = '#eaf8ff'; g.fillText('❄ ' + w.left, m.x + OX, m.y + OY - h + 5); }
+  }
   function drawWall(g, c, r) {
     const m = center(c, r), p = corners(m.x + OX, m.y + OY), h = WALL_H;
     const v = ((c * 7349 + r * 1931) % 100) / 100;
@@ -2878,9 +2970,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     // walls and figures, back to front
     const items = [];
     for (const k of G.walls) { const [c, r] = unkey(k); items.push({ y: center(c, r).y, wall: [c, r] }); }
+    for (const w of G.ice) items.push({ y: center(w.c, w.r).y, ice: w });
     for (const x of G.units) if (!x.dead) items.push({ y: x.y + 0.1, u: x });
     items.sort((a, b) => a.y - b.y);
-    for (const it of items) { if (it.wall) { drawWall(ctx, ...it.wall); continue; } drawUnit(it.u, t, it.u === u); }
+    for (const it of items) { if (it.wall) { drawWall(ctx, ...it.wall); continue; } if (it.ice) { drawIce(it.ice, t); continue; } drawUnit(it.u, t, it.u === u); }
     for (const s of SHOTS) drawShot(s);
     drawZaps(); drawLinks(t); drawSpins();
     for (const l of TLABELS.splice(0)) drawTLabel(l);
@@ -2903,7 +2996,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const isFrozen = x => (x.rooted || x.rootLeft) && x.rootTex === 'frozen';
   function drawStatus(x, bx, by, t, front) {
     const ms = meshOf(x.type); if (ms.hMax === undefined) ms.hMax = Math.max(1, ...ms.v.map(v => v[1]));
-    const H = ms.hMax * K * CE, rr = U * 0.5, fz = isFrozen(x), ch = !fz && chilled(x), burn = (x.burns || []).length, st = x.stun || x.stunNow;
+    const H = ms.hMax * K * CE, rr = U * 0.5, fz = isFrozen(x), ch = !fz && (chilled(x) || x.slowPerm), burn = (x.burns || []).length, st = x.stun || x.stunNow;
     const hash = (i, k) => { const s = Math.sin(x.id * 12.9898 + i * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
     if (!front) {                                                                     // on the ground: frost, puddle, fire glow
       if (fz || ch) { const R = U * (fz ? 0.95 : 0.75), g = ctx.createRadialGradient(bx, by, 0, bx, by, R);
@@ -2994,7 +3087,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         for (let k = 1; k < 9; k++) { const f = k / 9, j = Math.sin(seed * 7.1 + k * 3.7) * 14; ctx.lineTo(z.x1 + (z.x2 - z.x1) * f + OX + j * 0.6, z.y1 + (z.y2 - z.y1) * f + OY + j); }
         ctx.lineTo(z.x2 + OX, z.y2 + OY); ctx.stroke(); } } }
   function drawUnit(x, t, active) {
-    const bx = x.x + OX, by = x.y + OY, T = TYPES[x.type], col = x.side === 'hero' ? [90, 150, 255] : [230, 70, 70];
+    const onIce = !x.anim.walk && iceAt(x.col, x.row), bx = x.x + OX, by = x.y + OY - (onIce ? ICE_H : 0), T = TYPES[x.type], col = x.side === 'hero' ? [90, 150, 255] : [230, 70, 70];
     ctx.beginPath(); ctx.ellipse(bx, by + 2, U * 0.62, U * 0.62 * SQ, 0, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
     const pulse = active ? 0.6 + 0.4 * Math.sin(t * 5) : 0;
     if (x.type === 'bard') { let k = 0;                  // the coloured aura tokens from the table: green heal, blue speed, purple silence
@@ -3020,6 +3113,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const m = meshOf(x.type), top = by - m.hMax * K * CE - 12 - (T.orbs ? U * 0.78 : 0), w = 46, f = x.hp / T.hp;     // health bar over the head
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(bx - w / 2 - 1.5, top - 1.5, w + 3, 8);
     ctx.fillStyle = f > 0.5 ? '#6fbf4f' : f > 0.25 ? '#d9b040' : '#d0483c'; ctx.fillRect(bx - w / 2, top, w * f, 5);
+    if (x.taunt > 0) { const sx = bx, sy = top - 22 - Math.sin(t * 3) * 2;   // Cold Taunt: a frosty blue shield over him, and a cold pulse
+      const k = (t * 0.6) % 1; ctx.beginPath(); ctx.ellipse(bx, by, U * (0.7 + k * 1.4), U * (0.7 + k * 1.4) * SQ, 0, 0, 7); ctx.strokeStyle = `rgba(150,215,255,${0.55 * (1 - k)})`; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx - 11, sy - 9); ctx.quadraticCurveTo(sx, sy - 13, sx + 11, sy - 9); ctx.lineTo(sx + 10, sy + 1); ctx.quadraticCurveTo(sx + 8, sy + 10, sx, sy + 14); ctx.quadraticCurveTo(sx - 8, sy + 10, sx - 10, sy + 1); ctx.closePath();
+      const sg = ctx.createLinearGradient(sx, sy - 12, sx, sy + 14); sg.addColorStop(0, '#9fe4ff'); sg.addColorStop(1, '#1a8fd0'); ctx.fillStyle = sg; ctx.fill(); ctx.strokeStyle = '#0a2a40'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = 'bold 11px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(String(x.taunt), sx, sy + 5); }
+    if (x.wetN) { ctx.font = 'bold 12px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; const ty = by + U * 0.62 * SQ + 14; ctx.strokeText('💧' + x.wetN + '/3', bx + 30, ty); ctx.fillStyle = '#8fd0ff'; ctx.fillText('💧' + x.wetN + '/3', bx + 30, ty); }
     if (x.parry) { const px = bx + w / 2 + 12, py = top - 2; ctx.beginPath(); ctx.arc(px, py, 7, Math.PI, 0); ctx.lineTo(px + 7, py + 6); ctx.strokeStyle = '#f4d020'; ctx.lineWidth = 4; ctx.stroke();   // the yellow U-turn arrow
       ctx.beginPath(); ctx.moveTo(px - 12, py); ctx.lineTo(px - 2, py); ctx.lineTo(px - 7, py + 8); ctx.closePath(); ctx.fillStyle = '#f4d020'; ctx.fill(); }
     if ((x.duelTo || 0) > G.turn) { ctx.font = 'bold 13px Georgia'; ctx.textAlign = 'right'; ctx.fillStyle = '#d8d8e8'; ctx.fillText('⚔', bx - w / 2 - 4, top + 6); }
@@ -3107,6 +3206,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (hasSkill(u, 'glow') || u.glow) h += `<div class="state" style="color:#e0a0ff">✦ ${tr('Glow: {n} / 11', { n: u.glow || 0 })}</div>`;
     if (u.glowAtk) h += `<div class="state" style="color:#e0a0ff">✦ ${tr('Glow')}: +${u.glowAtk} ${tr('Damage').toLowerCase()}</div>`;
     if (u.rooted || u.rootLeft) h += `<div class="warn" style="color:${u.rootTex === 'frozen' ? '#9fe0ff' : '#e070ff'}">${tr(u.rootTex === 'frozen' ? 'Frozen: it can not move.' : 'Rooted: it can not move.')} (${(u.rootLeft || 0) + (u.rooted ? 1 : 0)}/${u.rootMax || 3})</div>`;
+    if (u.taunt) h += `<div class="state" style="color:#9fd8ff">🛡 ${tr('Taunt: enemies within 3 can only attack him ({n} hit left).', { n: u.taunt })}</div>`;
+    if (u.slowPerm) h += `<div class="warn" style="color:#9fe0ff">❄ ${tr('Slowed for good')}: -${u.slowPerm} ${tr('Move').toLowerCase()}</div>`;
+    if (u.wetN) h += `<div class="warn" style="color:#8fd0ff">💧 ${tr('Wet stacks')}: ${u.wetN} / 3 — ${tr('frozen at 3.')}</div>`;
+    if (iceAt(u.col, u.row)) h += `<div class="state" style="color:#bfe8ff">❄ ${tr('Standing on top of an ice wall')} (${iceAt(u.col, u.row).left})</div>`;
     if (u.blades) h += `<div class="warn" style="color:#d8e4ec">🗡 ${tr('Blades')}: ${u.blades} / ${bladeCap(u)} — ${tr('it dies at {n}.', { n: bladeCap(u) })}</div>`;
     if (u.linkBy && byId(u.linkBy)) h += `<div class="warn" style="color:#d090ff">👁 ${tr('Mind link: blind. It rolls a 10D each turn, 1-6 to act.')}</div>`;
     if (u.sleep) h += `<div class="warn" style="color:#c8d0e8">Zzz ${tr('Sleeping: it loses its turns until she puts another one to sleep.')}</div>`;
