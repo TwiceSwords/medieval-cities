@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.29-preview</div>
+<div id="ver">MY Dungeon Run v0.30-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -856,6 +856,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     "Using this skill will put you into concetrating state which will last for the turn you're using this. The turn after you will heal an ally or yourself for {n}. This skill can't be used if you move.": 'Bu beceri seni kullandığın tur boyunca süren odaklanma durumuna sokar. Sonraki turunda bir müttefiki veya kendini {n} iyileştirirsin. Hareket ettiysen kullanılamaz.',
     'Heals every single party member and their living minions for {n} health. There is no range restriction.': 'Her parti üyesini ve yaşayan yardımcılarını {n} can iyileştirir. Menzil sınırı yoktur.',
     'Concentrating: heals {a} for {n} at the start of her next turn.': 'Odaklanıyor: sonraki turunun başında {a} için {n} iyileştirir.', 'The focused heal is lost: the target is gone.': 'Odaklı şifa boşa gitti: hedef yok.',
+    'Golbur': 'Golbur', 'An Arrow For Damage': 'Hasar İçin Bir Ok', 'High Range Arrow': 'Uzun Menzilli Ok', 'Blind Arrow': 'Kör Ok',
+    'Your basic attack range is 6 instead of 5.': 'Düz saldırı menzilin 5 yerine 6.', '{n} damage.': '{n} hasar.', '{a} damage to an enemy within {n} range.': '{n} menzildeki bir düşmana {a} hasar.',
+    'From 1 range, send an arrow to any direction. That arrow will go up to {n} range immediately and hit the first target it reaches for {a} damage.': '1 menzilden herhangi bir yöne bir ok gönder. Ok anında {n} menzile kadar gider ve ulaştığı ilk hedefe {a} hasar verir.',
+    'Missed: nothing in the way.': 'Iska: yolda kimse yok.',
     'Big Brother': 'Big Brother', 'Ice Wall': 'Buz Duvarı', 'Cold Taunt': 'Soğuk Kışkırtma', 'Cold Welcome': 'Soğuk Karşılama',
     'Your basic attacks stack wet effect. When the target hits 3 stacks it will be frozen for 2 turns.': 'Düz saldırıların ıslaklık etkisi yığınlar. Hedef 3 yığına ulaşınca 2 tur donar.',
     "Hit a tile within 1 range and it creates an ice wall for 1 tile. If a unit was in the way of the wall, that unit will be on top of the wall. The ice wall melts after 5 turns. Ice wall's turn can be reduced by 1 by at least 3 damage dealt.": '1 menzildeki bir kareye vurur ve 1 karelik buz duvarı oluşturur. Duvarın yerinde bir birim varsa o birim duvarın üstünde kalır. Buz duvarı 5 tur sonra erir. En az 3 hasar vurularak duvarın süresi 1 azaltılabilir.',
@@ -1787,6 +1791,50 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  function buildGolbur(team) {                // Golbur: elf archer in ornate gold armour, red cape, dark fur collar, gold masked helm with a long black plume, red-and-gold recurve bow with blade tips
+    const m = { v: [], f: [] }, GOLD = [204, 160, 66], DGOLD = [146, 106, 42], COAT = [158, 112, 60], SCALE = [118, 92, 48], RED = [176, 30, 36], DRED = [112, 20, 26],
+          FUR = [74, 66, 86], BLACK = [30, 28, 36], WHITE = [226, 226, 230], SHAFT = [40, 34, 30];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    for (const [sx, fz] of [[-1, 0.8], [1, -0.5]]) {                                                    // stance, red boots with gold cuffs
+      part(m, boxG(1.0, 1.0, 2.1, 1, 0.7), RED, { p: [sx * 1.1, 0, fz + 0.3] });
+      seg([sx * 1.1, 0.8, fz], [sx * 1.0, 3.4, fz * 0.6], 1.1, RED); part(m, boxG(1.4, 0.6, 1.4), GOLD, { p: [sx * 1.0, 3.2, fz * 0.6] });
+      seg([sx * 1.0, 3.6, fz * 0.6], [sx * 0.8, 7.4, 0], 1.25, DGOLD); }
+    part(m, boxG(4.4, 5.6, 3.0, 0.62, 0.7), COAT, { p: [0, 2.4, -0.1] });                               // long gold-brown coat skirt, wide at the hem
+    part(m, boxG(1.0, 5.4, 0.2, 0.5), DRED, { p: [0, 2.6, 1.15], bias: 1 });                             // red split down the front
+    part(m, boxG(2.6, 1.6, 0.25, 0.8), SCALE, { p: [0, 6.4, 1.3], bias: 1 });                            // scale mail at the waist
+    part(m, boxG(3.2, 0.7, 2.2), DGOLD, { p: [0, 7.7, 0] });
+    part(m, boxG(3.0, 4.2, 2.0, 1.12, 1.0), GOLD, { p: [0, 8.2, 0] });                                   // ornate gold cuirass
+    part(m, boxG(0.5, 3.2, 0.2), DGOLD, { p: [0, 8.6, 1.05], bias: 1 });
+    for (const sx of [-1, 1]) { part(m, boxG(1.8, 1.3, 2.2, 0.8, 0.9), GOLD, { p: [sx * 2.0, 11.6, 0] });   // spiky gold pauldrons
+      for (const dz of [-0.6, 0.4]) seg([sx * 2.3, 12.6, dz], [sx * 3.1, 13.9, dz - 0.3], 0.35, DGOLD); }
+    part(m, boxG(3.6, 1.4, 2.6, 0.75, 0.8), FUR, { p: [0, 11.8, -0.5] });                               // dark fur collar
+    part(m, boxG(4.0, 10.0, 0.35, 1.0, 1.25), RED, { o: [0, -10, 0], p: [0, 12.2, -1.55] });             // red cape down the back
+    for (const sx of [-1, 1]) part(m, boxG(0.35, 9.6, 0.2, 1, 1.3), GOLD, { o: [0, -9.6, 0], p: [sx * 1.7, 12.0, -1.8], bias: 1 });   // its gold trim
+    part(m, boxG(0.8, 0.7, 0.8), DGOLD, { p: [0, 12.4, 0] });
+    part(m, boxG(1.5, 1.8, 1.6, 0.85, 0.9), GOLD, { p: [0, 12.9, 0.05] });                               // masked gold helm
+    part(m, boxG(1.0, 0.25, 0.2), BLACK, { p: [0, 13.7, 0.86], bias: 2 });                               // eye slit
+    for (const [dx, h] of [[0, 3.0], [-0.55, 2.0], [0.55, 2.0]]) seg([dx, 14.4, 0.2], [dx * 1.6, 14.4 + h, -0.3], 0.3, GOLD);   // helm spikes
+    let prev = [0, 14.6, -0.4];                                                                          // long plume curving back, black fading to white
+    for (let i = 1; i <= 6; i++) { const t = i / 6, pt = [0, 14.6 + Math.sin(t * 2.4) * 3.2, -0.4 - t * 5.2]; seg(prev, pt, 0.75 - t * 0.35, i < 5 ? BLACK : WHITE, 0.5); prev = pt; }
+    part(m, boxG(1.4, 4.6, 1.2, 0.9, 0.9), [96, 60, 34], { r: [0.25, 0, 0.3], p: [-1.9, 5.6, -1.2] });   // quiver at his right hip
+    for (const dx of [-0.3, 0.2]) seg([-2.6 + dx, 9.4, -2.3], [-3.0 + dx, 10.8, -2.7], 0.16, WHITE);
+    // the bow held low across his body (as in the TTS model): left hand on the grip, right hand on the string, arrow nocked
+    const Gp = [0.4, 8.0, 3.4], rH = [-0.8, 8.4, 1.2];
+    seg([1.9, 11.4, 0.2], [2.5, 9.4, 1.6], 1.0, GOLD); seg([2.5, 9.4, 1.6], Gp, 0.9, DGOLD);
+    seg([-1.9, 11.4, 0.2], [-2.5, 9.4, 0.2], 1.0, GOLD); seg([-2.5, 9.4, 0.2], rH, 0.9, DGOLD);
+    part(m, boxG(0.8, 0.8, 1.2), BLACK, { p: add(Gp, [0, -0.4, 0]) });
+    const tips = [];
+    for (const sx of [-1, 1]) { let q = Gp;
+      for (let i = 1; i <= 6; i++) { const t = i / 6, pt = add(Gp, [sx * 7.2 * t, 0.5 * t, -1.6 * t * t]); seg(q, pt, 0.45 - 0.14 * t, i >= 5 ? GOLD : RED, 0.55 - 0.2 * t); q = pt; }
+      const tip = add(q, [sx * 1.8, 0.5, 1.3]); seg(q, tip, 0.2, GOLD, 0.9); tips.push(tip); }            // gold blade tips flick forward
+    seg(tips[0], rH, 0.08, WHITE); seg(rH, tips[1], 0.08, WHITE);
+    seg(rH, add(Gp, [0, 0, 1.6]), 0.16, SHAFT);
+    part(m, boxG(0.5, 0.9, 0.5, 0.05, 0.05), GOLD, { r: [Math.PI / 2, 0, 0], p: add(Gp, [0, 0, 1.6]) });
+    for (const dx of [-0.22, 0.22]) part(m, boxG(0.08, 0.35, 0.9), RED, { p: add(rH, [dx, 0, 0.5]) });
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1812,6 +1860,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     mystic:       { name: 'Mystic', side: 'hero', hp: 20, atk: 0, mv: 2, rng: 5, mana: MANA_MAX, build: buildMystic, skills: ['mindctrl', 'sleeptime', 'getout'], passive: 'mindlink' },
     bladedancer:  { name: 'Blade Dancer', side: 'hero', hp: 30, atk: 2, mv: 2, rng: 4, mana: MANA_MAX, build: buildBladeDancer, shot: 'blade', skills: ['bladeswap', 'bladewind', 'bladestack', 'bladedance'], passive: 'bladeswapper' },
     bigbrother:   { name: 'Big Brother', side: 'hero', hp: 60, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildBigBrother, skills: ['icewall', 'coldtaunt', 'coldwelcome'], passive: 'wetstack' },
+    golbur:       { name: 'Golbur', side: 'hero', hp: 25, atk: 2, mv: 2, rng: 6, mana: MANA_MAX, build: buildGolbur, shot: 'garrow', skills: ['goldarrow', 'highrange', 'blindarrow'], passive: 'longshot' },
     frozenbird:   { name: 'Frozen bird', side: 'hero', hp: 5, atk: 0, mv: 4, rng: 1, noAttack: true, light: 1, build: buildFrozenBird, spawnOnly: true },   // light: lights its tile and 1 around (for fog of war later)
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', undead: true, hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
@@ -1960,6 +2009,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => true },
     coldwelcome: { name: 'Cold Welcome', cost: () => 0, kind: 'passive', need: () => 6,
       text: l => tr('Passive skill. When an enemy hits you, 10D -> {list} that enemy will get slowed by 1 permanently.', { list: rollList(SKILLS.coldwelcome.need(l)) }) },
+    goldarrow: { name: 'An Arrow For Damage', cost: () => 3, amt: () => 4, target: 'enemy',
+      text: l => tr('{n} damage.', { n: SKILLS.goldarrow.amt(l) }),
+      ok: (u, t) => t && t.side !== u.side && canHit(u, [u.col, u.row], t) },
+    highrange: { name: 'High Range Arrow', cost: () => 4, amt: () => 1, range: () => 8, target: 'enemy',
+      text: l => tr('{a} damage to an enemy within {n} range.', { a: SKILLS.highrange.amt(l), n: SKILLS.highrange.range(l) }),
+      ok: (u, t) => t && t.side !== u.side && hexDist([u.col, u.row], [t.col, t.row]) <= SKILLS.highrange.range(u.lvl) && los([u.col, u.row], [t.col, t.row]) },
+    blindarrow: { name: 'Blind Arrow', cost: () => 4, amt: () => 1, len: () => 10, target: 'tile', anyTile: true,
+      text: l => tr('From 1 range, send an arrow to any direction. That arrow will go up to {n} range immediately and hit the first target it reaches for {a} damage.', { n: SKILLS.blindarrow.len(l), a: SKILLS.blindarrow.amt(l) }),
+      okTile: (u, c, r) => hexDist([u.col, u.row], [c, r]) === 1 && !isWall(c, r) },
     bladeswap: { name: 'Swap Places', cost: () => 0, free: true, target: 'any',
       text: () => tr('She swaps places with a target she has stacked blades on, if it is in her range. It does not use her action.'),
       ok: (u, t) => t && t !== u && (t.blades || 0) > 0 && hexDist([u.col, u.row], [t.col, t.row]) <= TYPES[u.type].rng },
@@ -2012,6 +2070,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    longshot: { name: 'Golbur', text: () => tr('Your basic attack range is 6 instead of 5.') },
     wetstack: { name: 'Big Brother', text: () => tr('Your basic attacks stack wet effect. When the target hits 3 stacks it will be frozen for 2 turns.') },
     bladeswapper: { name: 'Blade Dancer', text: () => tr('She can swap places with a target she has stacked blades on (if it is in her range). This swap does not use her action.') },
     mindlink: { name: 'Mystic', text: () => tr('Your Mind Is Dulled! [R]: she blinds a target she has made a mind link with. The blinded target rolls a 10D every turn to be able to play its move. On 1,2,3,4,5,6 it can use its move as it wishes, otherwise it can not.') + ' ' + tr('(Her basic action makes the mind link: click an enemy within 5 range. She deals no damage.)') },
@@ -2095,6 +2154,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('mystic', 1, 8);
       addUnit('bladedancer', 4, 10);
       addUnit('bigbrother', 5, 7);
+      addUnit('golbur', 5, 4);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -2418,6 +2478,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (t.linkBy === u.id) { toast(tr('Already linked.')); return; }
     spend(u); faceTo(u, t.x, t.y); await tween(260, p => { u.anim.atk = p; }); u.anim.atk = 0; t.linkBy = u.id; t.linkT0 = performance.now();
     BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), dark: true }); floatText(t.x, headY(t) - 18, '👁 ' + tr('Mind link: blinded'), '#d090ff', 20); await sleep(300); ui(); }
+  async function arrowFly(u, ex, ey, kind, arc, speed = 0.55) {   // Golbur's arrows: a drawn bow, then the arrow flies with a trail (high lob for High Range Arrow)
+    await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0;
+    const sx = u.x, sy = u.y - 50, d = Math.hypot(ex - sx, (ey - sy) / SQ), s = { kind, x: sx, y: sy, ang: 0, trail: [] }; SHOTS.push(s);
+    const at = p => [sx + (ex - sx) * p, sy + (ey - sy) * p - Math.sin(Math.PI * p) * d * arc];
+    await tween(Math.max(180, d * speed * (arc > 0.2 ? 2 : 1)), p => { const [x, y] = at(p), [x2, y2] = at(Math.min(1, p + 0.01)); s.trail.push([s.x, s.y]); if (s.trail.length > 14) s.trail.shift();
+      s.x = x; s.y = y; s.ang = Math.atan2(y2 - y, x2 - x) || s.ang; });
+    SHOTS.splice(SHOTS.indexOf(s), 1); }
   async function bolt(u, t, kind) {                   // a spell flying from the caster to the target
     faceTo(u, t.x, t.y); await tween(240, p => { u.anim.atk = p; }); u.anim.atk = 0;
     const sx = u.x, sy = u.y - 50, ex = t.x, ey = t.y - 40, sh = { kind, x: sx, y: sy, ang: Math.atan2(ey - sy, ex - sx) }; SHOTS.push(sh);
@@ -2527,6 +2594,16 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       await tween(220, p => { u.anim.die = p * 0.5; t.anim.die = p * 0.5; }); u.col = b[0]; u.row = b[1]; u.x = pb.x; u.y = pb.y; t.col = a[0]; t.row = a[1]; t.x = pa.x; t.y = pa.y;
       BURSTS.push({ x: u.x, y: u.y, t0: performance.now(), blue: true }, { x: t.x, y: t.y, t0: performance.now(), blue: true });
       await tween(220, p => { u.anim.die = 0.5 * (1 - p); t.anim.die = 0.5 * (1 - p); }); u.anim.die = 0; t.anim.die = 0; refreshReach(); ui(); return; }
+    if (id === 'goldarrow' || id === 'highrange') { const hi = id === 'highrange';
+      await arrowFly(u, t.x, t.y - 40, hi ? 'harrow' : 'gfarrow', hi ? 0.3 : 0.06); BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), gold: true });
+      await hurt(t, SKILLS[id].amt(L), u); while (DYING.size) await sleep(50); ui(); return; }
+    if (id === 'blindarrow') { const a = cubeOf(u.col, u.row), b = cubeOf(t.col, t.row), d = [b[0] - a[0], b[1] - a[1]]; let end = null, hit = null;
+      for (let k = 1; k <= SKILLS.blindarrow.len(L); k++) { const [c, r] = fromCube(a[0] + d[0] * k, a[1] + d[1] * k); if (!inB(c, r) || isWall(c, r)) break; end = [c, r]; const o = unitAt(c, r); if (o && o !== u) { hit = o; break; } }
+      const e = end ? center(...end) : center(t.col, t.row);
+      await arrowFly(u, e.x, e.y - 40, 'barrow', 0, 0.25);
+      if (hit) { BURSTS.push({ x: hit.x, y: hit.y, t0: performance.now(), gold: true }); await hurt(hit, SKILLS.blindarrow.amt(L), u); while (DYING.size) await sleep(50); }
+      else floatText(e.x, e.y - 60, tr('Missed: nothing in the way.'), '#c8b8a0', 20);
+      ui(); return; }
     if (id === 'bladewind') { const S2 = SKILLS.bladewind, a = cubeOf(u.col, u.row), b = cubeOf(t.col, t.row), d = [b[0] - a[0], b[1] - a[1]], line = [];
       for (let k = 1; k <= S2.len(L); k++) { const [c, r] = fromCube(a[0] + d[0] * k, a[1] + d[1] * k); if (isWall(c, r)) break; line.push([c, r]); }
       faceTo(u, center(t.col, t.row).x, center(t.col, t.row).y); await tween(240, p => { u.anim.atk = p; }); u.anim.atk = 0;
@@ -2746,6 +2823,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (best && best.k !== key(u.col, u.row)) await walk(u, pathTo(R, best.k)); return; }
     if (T.passive === 'mindlink') { await mysticAI(u, foes); return; }
     if (hasSkill(u, 'coldtaunt') && canAct(u) && u.mana >= MANA_MAX && !u.taunt && foes.filter(e => hexDist([e.col, e.row], [u.col, u.row]) <= 3).length >= 2 && living().some(a => a.side === u.side && a !== u && a.hp < TYPES[a.type].hp * 0.6)) { await castSkill(u, 'coldtaunt', null); return; }   // Big Brother: draw the hits off a hurt friend
+    if (hasSkill(u, 'goldarrow') && canAct(u) && !u.moved) {   // Golbur: a heavy arrow on the best target in range, the long arrow on anything out of reach
+      const big = (a, b) => TYPES[b.type].atk - TYPES[a.type].atk, inR = foes.filter(e => canHit(u, [u.col, u.row], e));
+      if (u.mana >= 3 && inR.length) { const t = inR.filter(e => e.hp > dmgOf(u) && e.hp <= 4).sort(big)[0] || (u.mana >= MANA_MAX ? inR.sort(big)[0] : null); if (t) { await castSkill(u, 'goldarrow', t); return; } }
+      if (u.mana >= MANA_MAX && !inR.length) { const far = foes.filter(e => SKILLS.highrange.ok(u, e)).sort((a, b) => a.hp - b.hp)[0]; if (far && !foes.some(e => hexDist([e.col, e.row], [u.col, u.row]) <= 3)) { await castSkill(u, 'highrange', far); return; } } }
     if (hasSkill(u, 'bladedance') && canAct(u) && !u.moved && u.mana >= 3 && foes.filter(e => hexDist([e.col, e.row], [u.col, u.row]) === 1).length >= 2) { await castSkill(u, 'bladedance', null); return; }   // Blade Dancer
     if (hasSkill(u, 'bladewind') && canAct(u) && !u.moved && u.mana >= 3) { let bw = null;
       for (const [c, r] of nbrs(u.col, u.row)) { if (isWall(c, r)) continue; const a = cubeOf(u.col, u.row), b = cubeOf(c, r); let n = 0;
@@ -2985,8 +3066,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         ctx.strokeStyle = g; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(rx, y0); ctx.lineTo(rx, y0 - h - a * 30); ctx.stroke();
         ctx.fillStyle = `rgba(255,255,200,${k})`; ctx.beginPath(); ctx.arc(rx + Math.sin(j + a * 6) * 4, y0 - a * (h + 20) * (0.4 + (j % 3) * 0.3), 2.5, 0, 7); ctx.fill(); } }
     for (let i = BURSTS.length - 1; i >= 0; i--) { const b = BURSTS[i], a = (performance.now() - b.t0) / (b.blue ? 450 : 650); if (a >= 1) { BURSTS.splice(i, 1); continue; }
-      const R = (b.blue ? 30 : 30 + S * 1.6 * a), g = ctx.createRadialGradient(b.x + OX, b.y + OY - 10, 0, b.x + OX, b.y + OY - 10, R);
-      g.addColorStop(0, b.dark ? `rgba(240,170,255,${1 - a})` : b.blood ? `rgba(255,170,170,${1 - a})` : b.blue ? `rgba(200,230,255,${1 - a})` : `rgba(255,240,170,${1 - a})`); g.addColorStop(0.5, b.dark ? `rgba(150,40,200,${0.75 * (1 - a)})` : b.blood ? `rgba(220,20,40,${0.7 * (1 - a)})` : b.blue ? `rgba(90,150,255,${0.7 * (1 - a)})` : `rgba(255,120,30,${0.8 * (1 - a)})`); g.addColorStop(1, 'rgba(255,60,0,0)');
+      const R = (b.blue ? 30 : b.gold ? 18 + 26 * a : 30 + S * 1.6 * a), g = ctx.createRadialGradient(b.x + OX, b.y + OY - 10, 0, b.x + OX, b.y + OY - 10, R);
+      g.addColorStop(0, b.gold ? `rgba(255,250,210,${1 - a})` : b.dark ? `rgba(240,170,255,${1 - a})` : b.blood ? `rgba(255,170,170,${1 - a})` : b.blue ? `rgba(200,230,255,${1 - a})` : `rgba(255,240,170,${1 - a})`); g.addColorStop(0.5, b.gold ? `rgba(240,180,40,${0.8 * (1 - a)})` : b.dark ? `rgba(150,40,200,${0.75 * (1 - a)})` : b.blood ? `rgba(220,20,40,${0.7 * (1 - a)})` : b.blue ? `rgba(90,150,255,${0.7 * (1 - a)})` : `rgba(255,120,30,${0.8 * (1 - a)})`); g.addColorStop(1, 'rgba(255,60,0,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(b.x + OX, b.y + OY - 10, R, R * (b.blue ? 1.6 : 0.8), 0, 0, 7); ctx.fill(); }
     for (let i = FLOATS.length - 1; i >= 0; i--) { const f = FLOATS[i], a = (performance.now() - f.t0) / 1100; if (a >= 1) { FLOATS.splice(i, 1); continue; }
       ctx.font = `bold ${f.size || 30}px Georgia`; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = `rgba(0,0,0,${1 - a})`; ctx.fillStyle = f.col; ctx.globalAlpha = 1 - a * a;
@@ -3162,6 +3243,14 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (s.kind === 'ice') { ctx.save(); ctx.translate(x, y); ctx.rotate(s.ang); ctx.fillStyle = 'rgba(200,240,255,0.95)'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(0, -5); ctx.lineTo(-16, 0); ctx.lineTo(0, 5); ctx.closePath(); ctx.fill(); ctx.stroke();
       for (let k = 1; k < 4; k++) { ctx.fillStyle = `rgba(220,245,255,${0.6 - k * 0.15})`; ctx.beginPath(); ctx.arc(-16 - k * 7, Math.sin(k * 2 + x) * 3, 2.2, 0, 7); ctx.fill(); } ctx.restore(); return; }
+    if (s.kind === 'garrow' || s.kind === 'gfarrow' || s.kind === 'harrow' || s.kind === 'barrow') {   // Golbur: black shaft, gold head, red fletching, a glowing trail
+      const tc = { garrow: '255,220,120', gfarrow: '255,190,60', harrow: '255,240,190', barrow: '150,120,200' }[s.kind], tr2 = s.trail || [];
+      for (let i = 1; i < tr2.length; i++) { const a = i / tr2.length; ctx.strokeStyle = `rgba(${tc},${a * (s.kind === 'garrow' ? 0.35 : 0.75)})`; ctx.lineWidth = (s.kind === 'gfarrow' ? 7 : 4) * a;
+        ctx.beginPath(); ctx.moveTo(tr2[i - 1][0] + OX, tr2[i - 1][1] + OY); ctx.lineTo(tr2[i][0] + OX, tr2[i][1] + OY); ctx.stroke(); }
+      if (s.kind === 'gfarrow') { const g = ctx.createRadialGradient(x, y, 0, x, y, 16); g.addColorStop(0, 'rgba(255,240,170,0.9)'); g.addColorStop(1, 'rgba(255,150,30,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill(); }
+      ctx.save(); ctx.translate(x, y); ctx.rotate(s.ang); ctx.strokeStyle = '#2a2420'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(10, 0); ctx.stroke();
+      ctx.fillStyle = '#f0c850'; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(8, -4.5); ctx.lineTo(8, 4.5); ctx.fill();
+      ctx.fillStyle = '#c02a30'; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-25, -4); ctx.lineTo(-15, 0); ctx.lineTo(-25, 4); ctx.fill(); ctx.restore(); return; }
     if (s.kind === 'bolt') { const g = ctx.createRadialGradient(x, y, 0, x, y, 16); g.addColorStop(0, 'rgba(220,250,255,1)'); g.addColorStop(0.4, 'rgba(120,210,255,0.8)'); g.addColorStop(1, 'rgba(60,140,255,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill(); return; }
     ctx.save(); ctx.translate(x, y); ctx.rotate(s.ang); ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(10, 0); ctx.stroke();
