@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.07-preview</div>
+<div id="ver">MY Dungeon Run v0.08-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -776,6 +776,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'Hard Shield: rolled {r} (needs {list}).': 'Sert Kalkan: zar {r} (gereken {list}).', 'The attacker gets stunned!': 'Saldıran sersemledi!',
     'Stunned': 'Sersemledi', 'Blocked': 'Engellendi', 'No room to push.': 'İtecek yer yok.',
     'Stunned: it loses this turn.': 'Sersemledi: bu sırasını kaybeder.', 'Stunned: it loses its next turn.': 'Sersemledi: sonraki sırasını kaybeder.',
+    'Wulgraf': 'Wulgraf', 'Feel My Hammer On Your Face': 'Çekicimi Suratında Hisset', 'Daze Them All': 'Hepsini Sersemlet', 'RAAA': 'RAAA',
+    'Basic attacks hit buildings 7 more.': 'Normal saldırılar binalara 7 fazla vurur.', '{n} damage and stun.': '{n} hasar ve sersemletme.',
+    'When you use RAAA skill, roll 10D. If it is {list} you stun all the enemies around you where you land.': 'RAAA becerisini kullandığında 10 yüzlü zar at. {list} gelirse indiğin yerde etrafındaki bütün düşmanları sersemletirsin.',
+    'Jumps to an empty tile within {n} range.': '{n} menzil içindeki boş bir kareye zıplar.', 'Pick an empty tile in range.': 'Menzilde boş bir kare seç.',
+    'Daze Them All: rolled {r} on 10D (needs {list}).': 'Hepsini Sersemlet: 10 yüzlü zar {r} (gereken {list}).', 'Everyone around him is stunned!': 'Etrafındaki herkes sersemledi!',
     '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
@@ -947,6 +952,51 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  // Wulgraf: a dwarf miner — horned leather-and-iron helm with a lit candle on one horn, huge dark brown beard, bronze mail, a long war pick held across his body
+  function buildMiner(team) {
+    const m = { v: [], f: [] }, LEATH = [112, 72, 42], DLEATH = [74, 46, 28], MAIL = [128, 104, 70], DMAIL = [92, 74, 50], HELM = [96, 62, 40], HORN = [196, 168, 118],
+          BEARD = [70, 44, 28], DBEARD = [52, 32, 20], SKIN = [214, 160, 124], WAX = [236, 230, 210], FLAME = [255, 206, 90], STEEL = [150, 140, 136], WOOD = [70, 44, 30], BRASS = [190, 140, 70];
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.9, 1.6, 2.9), LEATH, { p: [sx * 1.1, 0, 0.3] });                       // big round boots with cuffs
+      part(m, boxG(2.0, 0.5, 2.2), DLEATH, { p: [sx * 1.1, 1.5, 0.1] });
+      part(m, boxG(1.5, 2.0, 1.6), DLEATH, { p: [sx * 1.1, 1.6, 0] });
+    }
+    part(m, boxG(4.9, 2.7, 3.7, 0.92, 0.92), MAIL, { p: [0, 2.9, 0] });                       // mail skirt
+    part(m, boxG(2.2, 2.6, 0.2, 1.1), LEATH, { p: [-0.8, 2.3, 1.8], bias: 1 });                // leather apron flaps
+    part(m, boxG(1.6, 2.2, 0.2, 1.1), team, { p: [1.3, 2.6, 1.8], bias: 1 });
+    part(m, boxG(5.1, 3.9, 3.6, 1.05, 1.0), MAIL, { p: [0, 5.0, 0] });                        // mail coat
+    part(m, boxG(5.5, 0.85, 3.9), DLEATH, { p: [0, 4.9, 0] });                                // belt and buckle
+    part(m, boxG(1.0, 0.85, 0.3), BRASS, { p: [0, 4.9, 1.98], bias: 3 });
+    part(m, boxG(1.2, 1.4, 0.8), LEATH, { p: [-2.1, 4.4, 1.4] });                               // pouch
+    for (const sx of [-1, 1]) part(m, boxG(2.2, 1.6, 3.4, 0.75, 0.9), DMAIL, { p: [sx * 2.75, 7.5, 0] });
+    part(m, boxG(1.8, 1.9, 1.8), SKIN, { p: [0, 8.9, 0.1] });                                  // head
+    part(m, boxG(3.2, 5.4, 1.4, 0.5, 0.8), BEARD, { o: [0, -5.4, 0], p: [0, 10.0, 1.0], bias: 2 });   // huge dark beard down to the belt
+    part(m, boxG(2.3, 0.5, 0.4), DBEARD, { p: [0, 9.55, 1.05], bias: 2 });                     // moustache
+    part(m, cylG(1.35, 1.5, 10, 1.15), HELM, { p: [0, 10.1, 0.1] });                            // round helm with an iron rim
+    part(m, cylG(1.45, 0.4, 10), STEEL, { p: [0, 10.1, 0.1] });
+    part(m, boxG(0.3, 1.3, 0.25), STEEL, { p: [0, 9.3, 1.25], bias: 3 });
+    for (const sx of [-1, 1]) {                                                                 // horns: out, then up
+      part(m, boxG(0.65, 1.8, 0.65, 0.7, 0.7), HORN, { r: [0, 0, sx * -1.35], p: [sx * 1.2, 11.0, 0.1] });
+      part(m, boxG(0.45, 1.5, 0.45, 0.2, 0.2), HORN, { r: [0, 0, sx * -0.25], p: [sx * 2.85, 11.35, 0.1] });
+    }
+    part(m, cylG(0.32, 1.1, 6), WAX, { p: [3.25, 12.4, 0.1] });                                 // the candle on his left horn
+    part(m, boxG(0.32, 0.6, 0.32, 0.1, 0.1), FLAME, { p: [3.25, 13.55, 0.1] });
+    // the war pick, held across the body: right hand high (screen-left), left hand low
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, w), col, { r, p: A }); };
+    const limb = (S0, Hd, bend) => { const E = [(S0[0] + Hd[0]) / 2 + bend[0], (S0[1] + Hd[1]) / 2 + bend[1], (S0[2] + Hd[2]) / 2 + bend[2]];
+      seg(S0, E, 1.15, DMAIL); seg(E, Hd, 1.05, LEATH); part(m, boxG(1.05, 1.0, 1.05), DLEATH, { p: add(Hd, [0, -0.5, 0]) }); };
+    const hi = [-2.5, 9.7, 1.9], lo = [2.4, 4.8, 2.0];
+    limb([-2.8, 8.0, 0.1], hi, [-1.3, -0.6, 0.2]); limb([2.8, 8.0, 0.1], lo, [1.0, 0.2, 0.3]);
+    const { L, n, r: pr } = dirR(lo, hi), base = add(lo, n.map(x => x * -2.0)), len = L + 5.0;
+    part(m, boxG(0.42, len, 0.42), WOOD, { r: pr, p: base });
+    const top = add(base, n.map(x => x * len));
+    const cres = [[-4.2, -2.0], [-2.6, -0.2], [-1.0, 0.5], [1.0, 0.5], [2.6, -0.2], [4.2, -2.0], [2.4, -0.9], [0.8, -0.4], [-0.8, -0.4], [-2.4, -0.9]];
+    part(m, prismG(cres, 0.5), STEEL, { o: [0, 0, -0.25], r: pr, p: top });                   // curved pick head
+    part(m, boxG(1.0, 1.4, 1.0), DMAIL, { o: [0, -0.9, 0], r: pr, p: top });
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -954,6 +1004,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     goldenhammer: { name: 'Goldenhammer', side: 'hero', hp: 10, atk: 1, mv: 2, rng: 1, mana: MANA_MAX, build: buildDwarf, skills: ['repair', 'crush', 'giantrange'], passive: 'ironbond', companion: 'irongiant' },
     berserker:    { name: 'Berserker', side: 'hero', hp: 40, atk: 3, mv: 2, rng: 1, mana: MANA_MAX, build: buildViking, skills: ['berserk', 'rise', 'notdie'], passive: 'bloodrush' },
     ironshield:   { name: 'Iron Shield', side: 'hero', hp: 55, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildShieldDwarf, skills: ['hardshield', 'shieldhit', 'stunlock'], passive: 'ironwall' },
+    wulgraf:      { name: 'Wulgraf', side: 'hero', hp: 45, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildMiner, skills: ['hammerface', 'dazeall', 'raaa'], passive: 'siege' },
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
     skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
@@ -986,6 +1037,14 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     stunlock: { name: 'Stun Lock', cost: l => [4, 4, 3, 2, 2][l - 1], target: 'enemy', range: 1,
       text: () => tr('Stuns the target without any damage.'),
       ok: (u, t) => t && t.side !== u.side && !TYPES[t.type].stunImmune && hexDist([u.col, u.row], [t.col, t.row]) <= 1 },
+    hammerface: { name: 'Feel My Hammer On Your Face', cost: () => 3, amt: l => [3, 4, 5, 6, 7][l - 1], target: 'enemy', range: 1,
+      text: l => tr('{n} damage and stun.', { n: SKILLS.hammerface.amt(l) }),
+      ok: (u, t) => t && t.side !== u.side && hexDist([u.col, u.row], [t.col, t.row]) <= 1 },
+    dazeall: { name: 'Daze Them All', cost: () => 0, kind: 'passive', need: l => l,
+      text: l => tr('When you use RAAA skill, roll 10D. If it is {list} you stun all the enemies around you where you land.', { list: rollList(SKILLS.dazeall.need(l)) }) },
+    raaa: { name: 'RAAA', cost: () => 4, range: l => [3, 4, 4, 4, 5][l - 1], target: 'tile',
+      text: l => tr('Jumps to an empty tile within {n} range.', { n: SKILLS.raaa.range(l) }),
+      okTile: (u, c, r) => !isWall(c, r) && !unitAt(c, r) && hexDist([u.col, u.row], [c, r]) <= SKILLS.raaa.range(u.lvl) && hexDist([u.col, u.row], [c, r]) > 0 },
     giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
@@ -993,6 +1052,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    siege: { name: 'Wulgraf', text: () => tr('Basic attacks hit buildings 7 more.') },
     ironwall: { name: 'Iron Shield', text: () => tr('Ranged damage of normal units does nothing to Iron Shield.') },
     bloodrush: { name: 'Berserker', text: () => tr('After killing an enemy, Berserker gains an additional turn. There is no limit to turns he can gain in one round.') },
     ironbond: { name: 'Goldenhammer', text: () => tr('Goldenhammer starts the game with his Iron giant. If Iron giant moves past 3 range of Goldenhammer, it will not move nor attack. If Goldenhammer dies, Iron giant dies too. If Iron giant dies first then it is gone forever.') },
@@ -1037,6 +1097,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('goldenhammer', 3, 6);
       addUnit('berserker', 4, 8);
       addUnit('ironshield', 4, 5);
+      addUnit('wulgraf', 2, 7);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -1137,7 +1198,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   function spend(u) { u.acted = true; if (!ranged(u)) u.mv = 0; }      // an attack or a skill ends the unit's move
   async function strike(u, t) {
     if (TYPES[u.type].tether) payRange(u, [[u.col, u.row]]);
-    const T = TYPES[u.type], dmg = dmgOf(u); faceTo(u, t.x, t.y); spend(u);
+    const T = TYPES[u.type], dmg = dmgOf(u) + (T.passive === 'siege' && TYPES[t.type].building ? 7 : 0); faceTo(u, t.x, t.y); spend(u);
     if (T.rng > 1) {
       await tween(260, p => { u.anim.atk = p; });
       u.anim.atk = 0;
@@ -1179,6 +1240,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     for (const [c, rr] of path) { const s0 = { x: t.x, y: t.y }, e = center(c, rr);
       await tween(150, p => { t.x = s0.x + (e.x - s0.x) * p; t.y = s0.y + (e.y - s0.y) * p; }); t.col = c; t.row = rr; }
     const e = center(t.col, t.row); t.x = e.x; t.y = e.y; }
+  async function jump(u, c, r) {                       // RAAA: a leap through the air, then Daze Them All
+    const a = { x: u.x, y: u.y }, b = center(c, r), d = Math.hypot(b.x - a.x, (b.y - a.y) / SQ); faceTo(u, b.x, b.y);
+    await tween(260 + d * 1.2, p => { u.x = a.x + (b.x - a.x) * p; u.y = a.y + (b.y - a.y) * p - Math.sin(Math.PI * p) * (40 + d * 0.35); });
+    u.col = c; u.row = r; u.x = b.x; u.y = b.y; floatText(u.x, headY(u) - 18, 'RAAA!', '#ffb060', 28); await sleep(150);
+    if (hasSkill(u, 'dazeall')) { const near = enemiesOf(u).filter(e => hexDist([e.col, e.row], [c, r]) === 1);
+      if (near.length) { const need = SKILLS.dazeall.need(u.lvl), roll = 1 + Math.floor(Math.random() * 10), ok = roll <= need;
+        floatText(u.x, headY(u) - 44, '🎲 ' + roll, ok ? '#ffd060' : '#c8b8a0', 26);
+        toast(tr('Daze Them All: rolled {r} on 10D (needs {list}).', { r: roll, list: rollList(need) }) + ' ' + tr(ok ? 'Everyone around him is stunned!' : 'No luck.'));
+        if (ok) for (const e of near) stun(e); await sleep(400); } } }
   const DYING = new Set();
   async function hurt(t, dmg) {
     let nh = t.hp - dmg;
@@ -1205,10 +1275,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     u.mana -= cost; if (!S.free) spend(u); G.aim = null;   // Iron giant's range is paid for the giant: it is not his attack
     if (t) faceTo(u, t.x, t.y);
     floatText(u.x, headY(u) - 18, tr(S.name), '#9fd0ff', 22);
+    if (id === 'raaa') { await jump(u, t.col, t.row); ui(); return; }
     if (id !== 'berserk' && id !== 'shieldhit') { await tween(380, p => { u.anim.atk = p; }); u.anim.atk = 0; }
     if (id === 'berserk') { u.chain = true; await strike(u, t); ui(); return; }
     if (id === 'shieldhit') { await strike(u, t); if (!t.dead) await push(u, t, SKILLS.shieldhit.tiles(L)); ui(); return; }
     if (id === 'stunlock') stun(t);
+    if (id === 'hammerface') { await hurt(t, SKILLS.hammerface.amt(L)); while (DYING.size) await sleep(50); if (!t.dead) stun(t); }
     if (id === 'repair') { const n = Math.min(SKILLS.repair.amt(L), TYPES[t.type].hp - t.hp); t.hp += n; floatText(t.x, headY(t), '+' + n, '#7fe07a'); }
     if (id === 'crush') { const g = giantOf(u); g.bonus += SKILLS.crush.amt(L); floatText(g.x, headY(g), tr('Crushing Iron: +{n} damage this turn', { n: SKILLS.crush.amt(L) }), '#ffb060', 20); }
     await sleep(200); ui();
@@ -1229,6 +1301,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const u = selUnit(), o = hitUnit || unitAt(c, r);
     if (G.aim && u) {                                  // a skill waiting for its target
       const S = SKILLS[G.aim];
+      if (S.target === 'tile') { if (!o && S.okTile(u, c, r)) { act(() => castSkill(u, G.aim, { col: c, row: r })); return; } G.aim = null; toast(tr('Pick an empty tile in range.')); refreshReach(); ui(); return; }
       if (o && S.ok(u, o)) { act(() => castSkill(u, G.aim, o)); return; }
       G.aim = null; toast(tr(S.target === 'enemy' ? 'Out of reach.' : 'Nothing to repair there.')); refreshReach(); ui(); return;
     }
@@ -1293,12 +1366,19 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       for (const [pos, k, cost] of spots) { if (ranged(u) && cost > 0) continue; if (canHit(u, pos, f) && (!best || cost < best.cost)) best = { k, cost }; }
       if (best) { await walk(u, pathTo(R, best.k));
         if (hasSkill(u, 'berserk') && u.mana >= SKILLS.berserk.cost(u.lvl)) await castSkill(u, 'berserk', f);
+        else if (hasSkill(u, 'hammerface') && u.mana >= SKILLS.hammerface.cost(u.lvl)) await castSkill(u, 'hammerface', f);
         else if (hasSkill(u, 'stunlock') && u.mana >= SKILLS.stunlock.cost(u.lvl) && TYPES[f.type].atk >= 4 && SKILLS.stunlock.ok(u, f)) await castSkill(u, 'stunlock', f);   // stun the big hitters
         else if (hasSkill(u, 'shieldhit') && u.mana >= SKILLS.shieldhit.cost(u.lvl)) await castSkill(u, 'shieldhit', f);
         else await strike(u, f);
         while (u.chain && canAct(u) && !G.over) { const n = enemiesOf(u).filter(e => canHit(u, [u.col, u.row], e))[0]; if (!n) break; await sleep(200); await strike(u, n); }
         return; }
     }
+    if (hasSkill(u, 'raaa') && canAct(u) && u.mana >= SKILLS.raaa.cost(u.lvl)) {   // Wulgraf: leap into the thick of them (most enemies around the landing tile)
+      let jb = null;
+      for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { if (!SKILLS.raaa.okTile(u, c, r)) continue;
+        const n = foes.filter(e => hexDist([e.col, e.row], [c, r]) === 1).length; if (!n) continue;
+        const sc = n * 10 - hexDist([c, r], [f.col, f.row]); if (!jb || sc > jb.sc) jb = { sc, c, r }; }
+      if (jb) { await castSkill(u, 'raaa', { col: jb.c, row: jb.r }); return; } }
     if (!canMove(u)) return;
     // can't hit it yet: walk towards it; archers stop at a spot they can shoot it from next turn, as far back as possible
     const D = new Map([[key(f.col, f.row), 0]]), q = [[f.col, f.row]];
@@ -1404,7 +1484,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const u = selUnit(), mine = u && playerTurn() && u.side === G.side && !G.busy;
     if (mine && TYPES[u.type].tether && masterOf(u)) { const m = masterOf(u), L = tetherLimit(u);   // the giant's leash: tiles it may stand on
       for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (!isWall(c, r) && hexDist([c, r], [m.col, m.row]) <= L) hexFill(ctx, c, r, hexDist([c, r], [m.col, m.row]) === 4 && !u.rangeUp ? 'rgba(255,170,60,0.13)' : 'rgba(110,170,255,0.07)', null); }
-    if (mine && G.aim) { for (const o of living()) if (SKILLS[G.aim].ok(u, o)) hexFill(ctx, o.col, o.row, 'rgba(90,220,120,0.25)', 'rgba(120,255,150,0.95)', 3); }
+    if (mine && G.aim && SKILLS[G.aim].target === 'tile') { for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (SKILLS[G.aim].okTile(u, c, r)) hexFill(ctx, c, r, 'rgba(255,170,60,0.16)', 'rgba(255,190,90,0.7)', 2); }
+    else if (mine && G.aim) { for (const o of living()) if (SKILLS[G.aim].ok(u, o)) hexFill(ctx, o.col, o.row, 'rgba(90,220,120,0.25)', 'rgba(120,255,150,0.95)', 3); }
     // where the selected unit can go and whom it can hit
     if (mine && !G.aim) {
       if (REACH) {
