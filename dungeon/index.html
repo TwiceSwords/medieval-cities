@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.27-preview</div>
+<div id="ver">MY Dungeon Run v0.28-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -856,6 +856,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     "Using this skill will put you into concetrating state which will last for the turn you're using this. The turn after you will heal an ally or yourself for {n}. This skill can't be used if you move.": 'Bu beceri seni kullandığın tur boyunca süren odaklanma durumuna sokar. Sonraki turunda bir müttefiki veya kendini {n} iyileştirirsin. Hareket ettiysen kullanılamaz.',
     'Heals every single party member and their living minions for {n} health. There is no range restriction.': 'Her parti üyesini ve yaşayan yardımcılarını {n} can iyileştirir. Menzil sınırı yoktur.',
     'Concentrating: heals {a} for {n} at the start of her next turn.': 'Odaklanıyor: sonraki turunun başında {a} için {n} iyileştirir.', 'The focused heal is lost: the target is gone.': 'Odaklı şifa boşa gitti: hedef yok.',
+    'Blade Dancer': 'Blade Dancer', 'Swap Places': 'Yer Değiştir', 'Blade Wind': 'Bıçak Rüzgarı', 'Blade Stack': 'Bıçak Yığılması', 'Blade Dance': 'Bıçak Dansı', 'Blades': 'Bıçaklar', 'Blades!': 'Bıçaklar!',
+    'She can swap places with a target she has stacked blades on (if it is in her range). This swap does not use her action.': 'Bıçak yığınladığı bir hedef (menzilindeyse) ile yer değiştirebilir. Bu yer değiştirme hamle harcamaz.',
+    'She swaps places with a target she has stacked blades on, if it is in her range. It does not use her action.': 'Bıçak yığınladığı bir hedefle, menzilindeyse, yer değiştirir. Hamle harcamaz.',
+    'From the unit next to her, blades fly on in a dead straight line up to 4 tiles and deal 3 damage to every unit they pass through. Stacks 2 blades on the units hit.': 'Dibindeki bir birimden devamına doğru dümdüz yönde bıçak yollar 4 br menzile kadar ve bu bıçaklar içinden geçtiği her birime 3\'er hasar verir. Vurduğu hedeflerde 2 bıçak yığınlar.',
+    'Passive skill. Put a blade token under every target she hits with her basic attack. When it reaches 7 for normal units, 11 for strong targets, the target dies. When she kills a target with blades she heals 1.': 'Pasif yetenek. Her düz saldırı yaptığı hedefin altına bıçak sembolü koy. Bu etki normal birimler için 7, güçlü hedefler için 11 olduğu anda hedef ölür. Hedefi bıçaklarla öldürünce canın 1 iyileşir.',
+    'Deals 4 damage to three units right next to her. Stacks 2 blades on the targets hit.': 'Dibindeki bitişik üç birime 4\'er hasar verir. Vurduğu hedeflerde 2 bıçak yığınlar.',
+    'it dies at {n}.': '{n} olunca ölür.',
     'Mystic': 'Mistik', 'Mind Control': 'Zihin Ele Geçirme', 'Sleep Time': 'Uyku Vakti', "You're Hurt, Get Out": 'Yaralandın Çık', 'Paralyzed': 'Felç', 'Sleeping': 'Uyuyor',
     'Your Mind Is Dulled! [R]: she blinds a target she has made a mind link with. The blinded target rolls a 10D every turn to be able to play its move. On 1,2,3,4,5,6 it can use its move as it wishes, otherwise it can not.': 'Zihnin Körelmiş! [R]: Zihin bağı kurduğu bir hedefi kör eder. Körleşmiş hedef her tur hamlesini oynayabilmek için 10D zar atar. 1,2,3,4,5,6 gelirse dilediği şekilde hamlesini kullanabilir yoksa hamlesini kullanamaz.',
     '(Her basic action makes the mind link: click an enemy within 5 range. She deals no damage.)': '(Normal hamlesi zihin bağı kurar: 5 menzildeki bir düşmana tıkla. Hasar vermez.)',
@@ -1698,6 +1705,42 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  function buildBladeDancer(team) {           // Blade Dancer: wide stance, crimson bodysuit, silver armour, dark blue hair with a red ribbon, one hand raised to her face, curved blades floating round her
+    const m = { v: [], f: [] }, RED = [150, 26, 52], DRED = [100, 18, 38], DARK = [36, 30, 52], SIL = [176, 182, 192], DSIL = [120, 126, 138], SKIN = [226, 178, 150], HAIR = [44, 40, 96], BL = [150, 186, 190], DBL = [96, 132, 140];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    for (const sx of [-1, 1]) {                                                                           // wide stance: crimson boots with silver knee guards, dark leggings
+      const ft = [sx * 2.4, 0, 0.3], kn = [sx * 1.9, 4.2, 0.4], hp = [sx * 0.9, 7.6, 0];
+      part(m, boxG(1.1, 0.9, 2.0), DRED, { p: ft }); seg(add(ft, [0, 0.4, 0]), kn, 1.05, RED);
+      part(m, boxG(1.3, 1.1, 1.2, 0.8, 0.8), SIL, { p: add(kn, [0, -0.4, 0.3]) }); seg(kn, hp, 1.2, DARK); }
+    part(m, boxG(2.6, 1.6, 1.8, 1.0, 0.95), DARK, { p: [0, 7.0, 0] });
+    part(m, boxG(2.4, 3.8, 1.7, 1.15, 1.0), RED, { p: [0, 8.2, 0] });                                    // crimson bodysuit
+    part(m, boxG(0.8, 3.0, 0.2, 0.4), DRED, { p: [0, 7.0, 0.88], bias: 1 });
+    part(m, boxG(2.8, 0.9, 2.0, 1.1, 1.0), SIL, { p: [0, 7.4, 0] });                                     // silver waist plates
+    part(m, boxG(1.8, 0.4, 0.2), SIL, { p: [0, 11.0, 0.88], bias: 1 });
+    for (const sx of [-1, 1]) { part(m, boxG(1.6, 1.3, 1.9, 0.8, 0.9), SIL, { p: [sx * 1.7, 11.0, 0] });   // spiked silver pauldrons
+      seg([sx * 2.0, 12.2, 0.2], [sx * 2.9, 13.4, 0.5], 0.4, DSIL); }
+    seg([-1.7, 11.4, 0], [-1.9, 10.6, 1.6], 0.75, RED); seg([-1.9, 10.6, 1.6], [-0.4, 12.4, 1.4], 0.6, SIL);   // her right hand raised to her face
+    part(m, boxG(0.45, 1.0, 0.7), SKIN, { r: [0, 0, -0.3], p: [-0.35, 12.3, 1.45] });
+    seg([1.7, 11.4, 0], [3.1, 9.4, 0.3], 0.75, RED); seg([3.1, 9.4, 0.3], [4.3, 8.6, 0.8], 0.6, SIL);      // left hand out to the side
+    part(m, boxG(0.9, 0.4, 0.8), SKIN, { p: [4.7, 8.4, 0.9] });
+    part(m, boxG(0.7, 0.8, 0.7), SKIN, { p: [0, 11.8, 0] });
+    part(m, boxG(1.3, 1.6, 1.4, 0.9, 0.9), SKIN, { p: [0, 12.3, 0.05] });                                // face
+    part(m, boxG(1.6, 1.0, 1.7, 0.9, 0.9), HAIR, { p: [0, 13.4, -0.15] });
+    part(m, boxG(0.35, 1.5, 1.3, 0.3, 1), SIL, { p: [0, 14.0, 0.1] });                                   // silver crest
+    for (const sx of [-1, 1]) part(m, boxG(0.5, 2.4, 1.0), HAIR, { p: [sx * 0.8, 11.4, 0.1] });          // hair framing her face
+    part(m, boxG(2.0, 7.4, 0.8, 0.8, 0.9), HAIR, { o: [0, -7.4, 0], r: [-0.1, 0, 0], p: [0, 13.7, -1.1] });   // long hair down her back
+    part(m, boxG(1.0, 5.8, 0.3, 0.6), RED, { o: [0, -5.8, 0], r: [-0.1, 0, 0], p: [0, 13.6, -1.6], bias: 1 });   // red ribbon
+    const blade = (P0, P1, P2) => {                                                                       // a floating crescent blade: thick in the middle, sharp at both ends
+      let prev = null; const N = 9;
+      for (let i = 0; i <= N; i++) { const t = i / N, q = [0, 1, 2].map(k => (1 - t) * (1 - t) * P0[k] + 2 * (1 - t) * t * P1[k] + t * t * P2[k]), w = 0.25 + 1.0 * Math.sin(Math.PI * t);
+        if (prev) seg(prev, q, w, i % 2 ? BL : DBL, 0.22); prev = q; } };
+    blade([-1.2, 10.4, -1.5], [-3.6, 15.5, -2.2], [-0.8, 20.0, -1.6]);                                 // big one rising behind her right shoulder
+    blade([-3.2, 8.4, -0.6], [-8.0, 6.6, -0.8], [-12.6, 9.4, -0.4]);                                   // long one out to her right
+    blade([3.2, 8.4, -0.6], [8.0, 6.6, -0.8], [12.6, 9.4, -0.4]);                                      // long one out to her left
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1721,6 +1764,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     buried:       { name: 'Buried Sword', side: 'hero', hp: 30, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildBuriedSword, skills: ['selfkill', 'buriedstrike', 'strongrise', 'comeback'], passive: 'suicide' },
     mastermage:   { name: 'Master Mage', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildMasterMage, shot: 'water', skills: ['iceattack', 'firebolt', 'zap'], passive: 'wetter' },
     mystic:       { name: 'Mystic', side: 'hero', hp: 20, atk: 0, mv: 2, rng: 5, mana: MANA_MAX, build: buildMystic, skills: ['mindctrl', 'sleeptime', 'getout'], passive: 'mindlink' },
+    bladedancer:  { name: 'Blade Dancer', side: 'hero', hp: 30, atk: 2, mv: 2, rng: 4, mana: MANA_MAX, build: buildBladeDancer, shot: 'blade', skills: ['bladeswap', 'bladewind', 'bladestack', 'bladedance'], passive: 'bladeswapper' },
     frozenbird:   { name: 'Frozen bird', side: 'hero', hp: 5, atk: 0, mv: 4, rng: 1, noAttack: true, light: 1, build: buildFrozenBird, spawnOnly: true },   // light: lights its tile and 1 around (for fog of war later)
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', undead: true, hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
@@ -1861,6 +1905,17 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     heaven: { name: 'Heaven For Everyone', cost: () => 4, amt: () => 1, target: 'none',
       text: l => tr('Heals every single party member and their living minions for {n} health. There is no range restriction.', { n: SKILLS.heaven.amt(l) }),
       ok: u => living().some(a => a.side === u.side && a.hp < TYPES[a.type].hp) },
+    bladeswap: { name: 'Swap Places', cost: () => 0, free: true, target: 'any',
+      text: () => tr('She swaps places with a target she has stacked blades on, if it is in her range. It does not use her action.'),
+      ok: (u, t) => t && t !== u && (t.blades || 0) > 0 && hexDist([u.col, u.row], [t.col, t.row]) <= TYPES[u.type].rng },
+    bladewind: { name: 'Blade Wind', cost: () => 3, amt: () => 3, len: () => 4, stack: () => 2, target: 'tile', anyTile: true,
+      text: () => tr('From the unit next to her, blades fly on in a dead straight line up to 4 tiles and deal 3 damage to every unit they pass through. Stacks 2 blades on the units hit.'),
+      okTile: (u, c, r) => hexDist([u.col, u.row], [c, r]) === 1 && !isWall(c, r) },
+    bladestack: { name: 'Blade Stack', cost: () => 0, kind: 'passive', normal: () => 7, strong: () => 11, heal: () => 1,
+      text: () => tr('Passive skill. Put a blade token under every target she hits with her basic attack. When it reaches 7 for normal units, 11 for strong targets, the target dies. When she kills a target with blades she heals 1.') },
+    bladedance: { name: 'Blade Dance', cost: () => 3, amt: () => 4, n: () => 3, stack: () => 2, target: 'none',
+      text: () => tr('Deals 4 damage to three units right next to her. Stacks 2 blades on the targets hit.'),
+      ok: u => enemiesOf(u).some(e => hexDist([e.col, e.row], [u.col, u.row]) === 1) },
     mindctrl: { name: 'Mind Control', cost: () => 3, need: () => 6, target: 'enemy',
       text: l => tr('She plays the move of the target she has a mind link with instead of it; when its move ends the target becomes paralyzed. Roll 10D for the success of this skill: {list} is a success. If it fails you only pay the cost.', { list: rollList(SKILLS.mindctrl.need(l)) }),
       ok: (u, t) => t && t.side !== u.side && t.linkBy === u.id },
@@ -1902,6 +1957,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    bladeswapper: { name: 'Blade Dancer', text: () => tr('She can swap places with a target she has stacked blades on (if it is in her range). This swap does not use her action.') },
     mindlink: { name: 'Mystic', text: () => tr('Your Mind Is Dulled! [R]: she blinds a target she has made a mind link with. The blinded target rolls a 10D every turn to be able to play its move. On 1,2,3,4,5,6 it can use its move as it wishes, otherwise it can not.') + ' ' + tr('(Her basic action makes the mind link: click an enemy within 5 range. She deals no damage.)') },
     wetter: { name: 'Master Mage', text: () => tr('His basic attack leaves the wet effect on the target. This effect stays on that target for the whole mission.') },
     suicide: { name: 'Buried Sword', text: () => tr('He can kill himself if he wants.') + ' ' + tr('(Kill Himself button: free, it does not use his action.)') },
@@ -1980,6 +2036,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('buried', 4, 3);
       addUnit('mastermage', 1, 5);
       addUnit('mystic', 1, 8);
+      addUnit('bladedancer', 4, 10);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -2128,6 +2185,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         for (const a of living().filter(a => a !== u && a.side === u.side && hexDist([a.col, a.row], [u.col, u.row]) <= 1)) { const n = Math.min(dmg, TYPES[a.type].hp - a.hp); if (n > 0) { a.hp += n; floatText(a.x, headY(a) - 18, '+' + n, '#7fe07a'); } } }
     }
     while (DYING.size) await sleep(50);
+    if (hasSkill(u, 'bladestack') && !t.dead && t.side !== u.side) await addBlades(u, t, 1);   // Blade Stack
     if (T.passive === 'wetter' && !t.dead && t.side !== u.side && !t.wet) { t.wet = true; floatText(t.x, headY(t) - 22, '💧 ' + tr('Wet'), '#8fd0ff', 20); }   // Master Mage: wet for the whole mission
     if (hasSkill(u, 'glacial') && !t.dead && t.side !== u.side) { t.chillTo = G.turn + 2; t.slowNext = true; floatText(t.x, headY(t) - 22, '❄ -1 ' + tr('Move').toLowerCase(), '#9fe0ff', 20); }   // Glacial Arrow
     if (hasSkill(u, 'sucking') && !u.dead && u.blood < TYPES[u.type].orbs) {         // Sucking: a basic attack may fill one blood orb
@@ -2263,6 +2321,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const [c, r] = illusionSpot(t), k = illusionType(t.type), x = makeUnit(k, c, r); x.madeBy = u.id; x.face = t.face; x.acted = true; x.mv = 0;
     if (t.glowAtk) x.glowAtk = t.glowAtk;
     G.units.push(x); BURSTS.push({ x: x.x, y: x.y, t0: performance.now(), blue: true }); await sleep(300); }
+  const bladeCap = t => normalUnit(t) ? SKILLS.bladestack.normal() : SKILLS.bladestack.strong();
+  async function addBlades(u, t, n) {                 // Blade Stack: 7 blades kill a normal unit, 11 a strong one; a blade kill heals her 1
+    if (t.dead || !hasSkill(u, 'bladestack')) return; t.blades = (t.blades || 0) + n; t.bladeT0 = performance.now();
+    floatText(t.x, headY(t) - 40, '🗡 ' + t.blades + '/' + bladeCap(t), '#d8e4ec', 18);
+    if (t.blades >= bladeCap(t)) { BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), blue: true }); floatText(t.x, headY(t) - 58, tr('Blades!'), '#ffffff', 24); await sleep(250);
+      await hurt(t, t.hp, u); while (DYING.size) await sleep(50);
+      if (t.dead && !u.dead) { const k = Math.min(SKILLS.bladestack.heal(), TYPES[u.type].hp - u.hp); if (k > 0) { u.hp += k; floatText(u.x, headY(u), '+' + k, '#7fe07a'); } } } }
   function releaseCtrl(x) {                          // Mind Control: back to its own side, then paralyzed
     x.side = x.origSide; x.origSide = null; x.ctrlBy = null; x.acted = true; x.mv = 0; if (x.dead) return;
     if (!TYPES[x.type].stunImmune) { x.stun = true; x.para = true; floatText(x.x, headY(x) - 18, '⚡ ' + tr('Paralyzed'), '#ffe060', 22); } }
@@ -2386,6 +2451,24 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       BURSTS.push({ x: e.x, y: e.y, t0: performance.now(), dark: true }); await sleep(300); ui(); return; }
     if (id === 'curse') { await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), dark: true });
       await hurt(t, SKILLS.curse.amt(L), u); while (DYING.size) await sleep(50); if (!t.dead) { t.rootLeft = SKILLS.curse.turns(L); t.rootMax = t.rootLeft; t.rootTex = 'rooted'; t.rooted = false; floatText(t.x, headY(t) - 18, tr('Rooted'), '#e070ff', 22); } ui(); return; }
+    if (id === 'bladeswap') { const a = [u.col, u.row], b = [t.col, t.row], pa = center(...a), pb = center(...b);
+      BURSTS.push({ x: u.x, y: u.y, t0: performance.now(), blue: true }, { x: t.x, y: t.y, t0: performance.now(), blue: true });
+      await tween(220, p => { u.anim.die = p * 0.5; t.anim.die = p * 0.5; }); u.col = b[0]; u.row = b[1]; u.x = pb.x; u.y = pb.y; t.col = a[0]; t.row = a[1]; t.x = pa.x; t.y = pa.y;
+      BURSTS.push({ x: u.x, y: u.y, t0: performance.now(), blue: true }, { x: t.x, y: t.y, t0: performance.now(), blue: true });
+      await tween(220, p => { u.anim.die = 0.5 * (1 - p); t.anim.die = 0.5 * (1 - p); }); u.anim.die = 0; t.anim.die = 0; refreshReach(); ui(); return; }
+    if (id === 'bladewind') { const S2 = SKILLS.bladewind, a = cubeOf(u.col, u.row), b = cubeOf(t.col, t.row), d = [b[0] - a[0], b[1] - a[1]], line = [];
+      for (let k = 1; k <= S2.len(L); k++) { const [c, r] = fromCube(a[0] + d[0] * k, a[1] + d[1] * k); if (isWall(c, r)) break; line.push([c, r]); }
+      faceTo(u, center(t.col, t.row).x, center(t.col, t.row).y); await tween(240, p => { u.anim.atk = p; }); u.anim.atk = 0;
+      const end = center(...(line.length ? line[line.length - 1] : [t.col, t.row])), sx = u.x, sy = u.y - 40, shots = [0, 1, 2].map(i => ({ kind: 'blade', x: sx, y: sy, ang: 0, spin: i * 2 }));
+      SHOTS.push(...shots); const hit = new Set();
+      await tween(Math.max(260, Math.hypot(end.x - sx, end.y - sy) * 1.2), p => { shots.forEach((sh, i) => { const q = Math.max(0, p - i * 0.06); sh.x = sx + (end.x - sx) * q; sh.y = sy + (end.y - 30 - sy) * q; }); });
+      for (const sh of shots) SHOTS.splice(SHOTS.indexOf(sh), 1);
+      for (const [c, r] of line) { const o = unitAt(c, r); if (o && o.side !== u.side && !hit.has(o)) { hit.add(o); await hurt(o, S2.amt(L), u); while (DYING.size) await sleep(50); if (!o.dead) await addBlades(u, o, S2.stack(L)); } }
+      ui(); return; }
+    if (id === 'bladedance') { const S2 = SKILLS.bladedance, adj = enemiesOf(u).filter(e => hexDist([e.col, e.row], [u.col, u.row]) === 1).sort((a, b) => (b.blades || 0) - (a.blades || 0) || a.hp - b.hp).slice(0, S2.n(L));
+      SPINS.push({ u, t0: performance.now() }); await tween(480, p => { u.anim.atk = Math.sin(p * Math.PI); u.face += 0.4; }); u.anim.atk = 0;
+      for (const e of adj) { await hurt(e, S2.amt(L), u); while (DYING.size) await sleep(50); if (!e.dead) await addBlades(u, e, S2.stack(L)); }
+      ui(); return; }
     if (id === 'mindctrl' || id === 'sleeptime' || id === 'getout') {
       const r = 1 + Math.floor(Math.random() * 10), ok = r <= S.need(L); BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), dark: true });
       floatText(t.x, headY(t) - 22, '🎲 ' + r, ok ? '#e0a0ff' : '#c8b8a0', 26); toast(tr(S.name) + ': ' + tr('Rolled {r} (needs {list}).', { r, list: rollList(S.need(L)) }) + ' ' + tr(ok ? 'Success!' : 'It failed, only the cost is paid.'));
@@ -2585,6 +2668,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         if (!best || sc < best.sc) best = { sc, k }; }
       if (best && best.k !== key(u.col, u.row)) await walk(u, pathTo(R, best.k)); return; }
     if (T.passive === 'mindlink') { await mysticAI(u, foes); return; }
+    if (hasSkill(u, 'bladedance') && canAct(u) && !u.moved && u.mana >= 3 && foes.filter(e => hexDist([e.col, e.row], [u.col, u.row]) === 1).length >= 2) { await castSkill(u, 'bladedance', null); return; }   // Blade Dancer
+    if (hasSkill(u, 'bladewind') && canAct(u) && !u.moved && u.mana >= 3) { let bw = null;
+      for (const [c, r] of nbrs(u.col, u.row)) { if (isWall(c, r)) continue; const a = cubeOf(u.col, u.row), b = cubeOf(c, r); let n = 0;
+        for (let k = 1; k <= 4; k++) { const [cc, rr] = fromCube(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k); if (isWall(cc, rr)) break; const o = unitAt(cc, rr); if (o && o.side !== u.side) n++; }
+        if (n >= 2 && (!bw || n > bw.n)) bw = { n, c, r }; }
+      if (bw) { await castSkill(u, 'bladewind', { col: bw.c, row: bw.r }); return; } }
     if (hasSkill(u, 'zap') && canAct(u) && !u.moved && u.mana >= 3) {   // Master Mage: shock the wet, burn the burning, finish the weak; full mana starts a fire on the strongest
       const inR = foes.filter(e => canHit(u, [u.col, u.row], e)), big = (a, b) => TYPES[b.type].atk - TYPES[a.type].atk;
       const w = inR.filter(e => e.wet && !e.stun && !TYPES[e.type].stunImmune).sort(big)[0]; if (w) { await castSkill(u, 'zap', w); return; }
@@ -2793,7 +2882,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     items.sort((a, b) => a.y - b.y);
     for (const it of items) { if (it.wall) { drawWall(ctx, ...it.wall); continue; } drawUnit(it.u, t, it.u === u); }
     for (const s of SHOTS) drawShot(s);
-    drawZaps(); drawLinks(t);
+    drawZaps(); drawLinks(t); drawSpins();
     for (const l of TLABELS.splice(0)) drawTLabel(l);
     for (let i = HEALFX.length - 1; i >= 0; i--) { const f = HEALFX[i], a = (performance.now() - f.t0) / 1100; if (a >= 1) { HEALFX.splice(i, 1); continue; }   // the golden healing circle with rising light
       const m = center(f.c, f.r), x = m.x + OX, y = m.y + OY, k = 1 - a; hexFill(ctx, f.c, f.r, `rgba(255,225,90,${0.32 * k})`, `rgba(255,240,150,${0.95 * k})`, 3);
@@ -2882,6 +2971,21 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ctx.setLineDash([]); const f = (t * 0.6 + x.id * 0.37) % 1, px = (1 - f) * (1 - f) * x1 + 2 * (1 - f) * f * mx + f * f * x2, py = (1 - f) * (1 - f) * y1 + 2 * (1 - f) * f * my + f * f * y2;
       const g = ctx.createRadialGradient(px, py, 0, px, py, 9); g.addColorStop(0, 'rgba(255,220,255,0.95)'); g.addColorStop(1, 'rgba(160,60,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 9, 0, 7); ctx.fill();
       ctx.restore(); } }
+  const SPINS = [];
+  function drawSpins() {                              // Blade Dance: silver slashes sweeping round her
+    for (let i = SPINS.length - 1; i >= 0; i--) { const f = SPINS[i], a = (performance.now() - f.t0) / 600; if (a >= 1) { SPINS.splice(i, 1); continue; }
+      const bx = f.u.x + OX, by = f.u.y + OY - 30; ctx.save(); ctx.translate(bx, by); ctx.scale(1, 0.55);
+      for (let k = 0; k < 3; k++) { const a0 = a * 9 + k * 2.094; ctx.strokeStyle = `rgba(225,240,250,${0.9 * (1 - a)})`; ctx.lineWidth = 5 - k; ctx.beginPath(); ctx.arc(0, 0, S * (0.75 + 0.35 * a), a0, a0 + 1.4); ctx.stroke();
+        ctx.strokeStyle = `rgba(150,200,215,${0.5 * (1 - a)})`; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(0, 0, S * (0.68 + 0.35 * a), a0 + 0.2, a0 + 1.2); ctx.stroke(); }
+      ctx.restore(); } }
+  function drawBladeTokens(x, bx, by, t, front) {      // Blade Stack: the blades stuck in the floor round its feet, and the count
+    const n = Math.min(x.blades || 0, 11); if (!n) return; const cap = bladeCap(x), pop = Math.max(0, 1 - (performance.now() - (x.bladeT0 || 0)) / 300);
+    for (let i = 0; i < n; i++) { const a = i / Math.max(n, 5) * 6.283 + 0.5, s2 = Math.sin(a); if ((s2 > 0) !== front) continue;
+      const px = bx + Math.cos(a) * U * 0.62, py = by + s2 * U * 0.62 * SQ, h = 15 + (i === n - 1 ? pop * 10 : 0), lean = Math.cos(a) * 4;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(px + lean - 6, py - h * 0.5, px + lean, py - h); ctx.quadraticCurveTo(px + lean + 2, py - h * 0.45, px + 3, py); ctx.closePath();
+      ctx.fillStyle = '#d0dce2'; ctx.fill(); ctx.strokeStyle = '#4c6670'; ctx.lineWidth = 1; ctx.stroke(); }
+    if (front) { const near = x.blades >= cap - 2; ctx.font = 'bold 12px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; const ty = by + U * 0.62 * SQ + 14;
+      ctx.strokeText('🗡' + x.blades + '/' + cap, bx, ty); ctx.fillStyle = near ? '#ff9a7a' : '#d8e4ec'; ctx.fillText('🗡' + x.blades + '/' + cap, bx, ty); } }
   const ZAPS = [];
   function drawZaps() {                                                                 // Electric Current: a jagged bolt that crackles for a moment
     for (let i = ZAPS.length - 1; i >= 0; i--) { const z = ZAPS[i], a = (performance.now() - z.t0) / 450; if (a >= 1) { ZAPS.splice(i, 1); continue; }
@@ -2905,11 +3009,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (off) ctx.filter = 'grayscale(1) brightness(0.55)';
     else if (T.illusion) ctx.filter = 'sepia(1) hue-rotate(235deg) saturate(2.2) brightness(1.1)';
     const orbs = T.orbs && !a.die ? orbSpots(x, bx, by, t) : null;
-    if (!a.die) drawStatus(x, bx, by, t, false);
+    if (!a.die) { drawStatus(x, bx, by, t, false); drawBladeTokens(x, bx, by, t, false); }
     if (orbs) for (const o of orbs) if (o.back) drawOrb(o);
     ctx.globalAlpha = alpha * (T.illusion ? 0.72 : 1); drawMesh(ctx, meshOf(x.type), bx, by, x.face, t, x.flash, x.stun || x.stunNow || x.sleep ? 1 : 0, a); ctx.globalAlpha = 1; ctx.filter = 'none';
     if (orbs) for (const o of orbs) if (!o.back) drawOrb(o);
-    if (!a.die) drawStatus(x, bx, by, t, true);
+    if (!a.die) { drawStatus(x, bx, by, t, true); drawBladeTokens(x, bx, by, t, true); }
     if (off) { ctx.font = 'bold 15px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.75)'; const ty = by - meshOf(x.type).hMax * K * CE - 30;
       ctx.fillRect(bx - 26, ty - 14, 52, 19); ctx.fillStyle = '#ff9a7a'; ctx.fillText('📶✕ ' + tr('OFF'), bx, ty); }
     if (a.die) return;
@@ -2952,6 +3056,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill(); return; }
     if (s.kind === 'blood') { const g = ctx.createRadialGradient(x - 3, y - 3, 1, x, y, 11); g.addColorStop(0, '#ffb0b0'); g.addColorStop(0.35, '#e02028'); g.addColorStop(1, 'rgba(110,0,10,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); return; }
+    if (s.kind === 'blade') { ctx.save(); ctx.translate(x, y); ctx.rotate(performance.now() / 45 + (s.spin || 0)); ctx.fillStyle = '#d4e2e8'; ctx.strokeStyle = '#5a7880'; ctx.lineWidth = 1.2;   // a spinning crescent blade
+      ctx.beginPath(); ctx.arc(0, 0, 13, 0.2, Math.PI - 0.2); ctx.arc(0, -5, 10, Math.PI - 0.5, 0.5, true); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); return; }
     if (s.kind === 'water') { ctx.save(); ctx.translate(x, y); ctx.rotate(s.ang); const g = ctx.createLinearGradient(-26, 0, 8, 0); g.addColorStop(0, 'rgba(80,160,255,0)'); g.addColorStop(1, 'rgba(150,215,255,0.9)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-26, 0); ctx.quadraticCurveTo(0, -7, 9, 0); ctx.quadraticCurveTo(0, 7, -26, 0); ctx.fill(); ctx.fillStyle = 'rgba(235,248,255,0.95)'; ctx.beginPath(); ctx.arc(4, -1.5, 2.5, 0, 7); ctx.fill(); ctx.restore(); return; }
     if (s.kind === 'ice') { ctx.save(); ctx.translate(x, y); ctx.rotate(s.ang); ctx.fillStyle = 'rgba(200,240,255,0.95)'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2;
@@ -3001,6 +3107,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (hasSkill(u, 'glow') || u.glow) h += `<div class="state" style="color:#e0a0ff">✦ ${tr('Glow: {n} / 11', { n: u.glow || 0 })}</div>`;
     if (u.glowAtk) h += `<div class="state" style="color:#e0a0ff">✦ ${tr('Glow')}: +${u.glowAtk} ${tr('Damage').toLowerCase()}</div>`;
     if (u.rooted || u.rootLeft) h += `<div class="warn" style="color:${u.rootTex === 'frozen' ? '#9fe0ff' : '#e070ff'}">${tr(u.rootTex === 'frozen' ? 'Frozen: it can not move.' : 'Rooted: it can not move.')} (${(u.rootLeft || 0) + (u.rooted ? 1 : 0)}/${u.rootMax || 3})</div>`;
+    if (u.blades) h += `<div class="warn" style="color:#d8e4ec">🗡 ${tr('Blades')}: ${u.blades} / ${bladeCap(u)} — ${tr('it dies at {n}.', { n: bladeCap(u) })}</div>`;
     if (u.linkBy && byId(u.linkBy)) h += `<div class="warn" style="color:#d090ff">👁 ${tr('Mind link: blind. It rolls a 10D each turn, 1-6 to act.')}</div>`;
     if (u.sleep) h += `<div class="warn" style="color:#c8d0e8">Zzz ${tr('Sleeping: it loses its turns until she puts another one to sleep.')}</div>`;
     if (u.fleeing) h += `<div class="warn" style="color:#ffd0a0">😱 ${tr('Running away to the edge of the room.')}</div>`;
