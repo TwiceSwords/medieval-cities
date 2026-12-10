@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.24-preview</div>
+<div id="ver">MY Dungeon Run v0.25-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -856,6 +856,14 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     "Using this skill will put you into concetrating state which will last for the turn you're using this. The turn after you will heal an ally or yourself for {n}. This skill can't be used if you move.": 'Bu beceri seni kullandığın tur boyunca süren odaklanma durumuna sokar. Sonraki turunda bir müttefiki veya kendini {n} iyileştirirsin. Hareket ettiysen kullanılamaz.',
     'Heals every single party member and their living minions for {n} health. There is no range restriction.': 'Her parti üyesini ve yaşayan yardımcılarını {n} can iyileştirir. Menzil sınırı yoktur.',
     'Concentrating: heals {a} for {n} at the start of her next turn.': 'Odaklanıyor: sonraki turunun başında {a} için {n} iyileştirir.', 'The focused heal is lost: the target is gone.': 'Odaklı şifa boşa gitti: hedef yok.',
+    'Buried Sword': 'Gömülü Kılıç', 'Kill Himself': 'Kendini Öldür', 'Buried Sword Strike': 'Gömülü Kılıç Darbesi', 'Powerful Revival': 'Güçlü Dirilme',
+    'Did You Think Killing Me Would Be Enough To Kill Me?': 'Beni Öldürmenin Beni Öldürmeye Yeteceğini mi Sandın?',
+    'He can kill himself if he wants.': 'Dilerse kendisini öldürebilir.', '(Kill Himself button: free, it does not use his action.)': '(Kendini Öldür düğmesi: bedava, hamlesini harcamaz.)',
+    'He kills himself (free, it does not use his action). Then his passives may bring him back.': 'Kendini öldürür (bedava, hamlesini harcamaz). Sonra pasifleri onu geri getirebilir.',
+    'Deals {n} damage.': '{n} hasar verir.',
+    'Passive skill. If he somehow dies and comes back to life, his health goes up by 6 and his basic and skill attacks go up by 1, for good.': 'Pasif yetenek. Başarılı bir şekilde ölüp dirilirse; canı 6, düz ve yetenek saldırıları kalıcı olarak 1 artar.',
+    'Passive skill. When the character dies, roll a 10D. If it is {list} the character comes back to life at his starting point.': 'Pasif yetenek. Karakter ölürse 10D zar at. {list} gelirse karakter başlangıç noktasında dirilir.',
+    'Rolled {r} (needs {list}).': '{r} geldi (gereken {list}).', 'He comes back to life!': 'Diriliyor!',
     'Aymola': 'Aymola', 'Frozen bird': 'Donmuş kuş', 'Glacial Arrow': 'Buzul Ok', 'Frozen Solid': 'Buza Girmiş Buz', 'Frozen Bird': 'Donmuş Kuş', 'Frozen': 'Dondu',
     'She can use her basic attack after her move.': 'Düz vuruşunu hareket hamlesinden sonra kullanabilir.',
     'Passive skill. Her basic attack gives the enemy -1 move speed for 1 turn. To show it, the ice token goes under the target.': 'Pasif yetenek. Düz vuruşu rakibe 1 turluğuna -1 hareket hızı verir. Bunu göstermek için buz sembolü hedefin altına konur.',
@@ -1555,6 +1563,51 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  function buildBuriedSword(team) {           // Buried Sword: old king, tall dark spiked crown, huge white mane and beard, green feather collar, ragged dark-green robe, hands resting on a greatsword planted point-down
+    const m = { v: [], f: [] }, ROBE = [44, 58, 50], DROBE = [30, 38, 34], DARK = [40, 30, 26], LEATH = [104, 70, 50], DLEATH = [70, 48, 34], MANE = [214, 210, 200], DMANE = [168, 164, 154],
+          FEATH = [62, 84, 70], CROWN = [64, 50, 42], CREAM = [196, 186, 160], SKIN = [150, 120, 104], BLADE = [128, 128, 112], DBLADE = [96, 96, 84], BOOT = [92, 84, 60];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    for (const sx of [-1, 1]) {
+      part(m, boxG(1.4, 1.1, 2.2), BOOT, { p: [sx * 1.1, 0, 0.2] });                                   // worn boots with banded wraps
+      part(m, boxG(1.25, 1.6, 1.3), BOOT, { p: [sx * 1.1, 1.0, 0] });
+      for (const y of [1.3, 2.0]) part(m, boxG(1.35, 0.3, 1.4), CREAM, { p: [sx * 1.1, y, 0] });
+      part(m, boxG(1.3, 2.6, 1.3), DARK, { p: [sx * 1.0, 2.5, 0] });                                   // dark trousers
+    }
+    part(m, boxG(4.4, 6.8, 3.2, 0.78, 0.8), ROBE, { p: [0, 3.6, 0] });                                   // long ragged robe
+    for (const [x, z, h] of [[-1.9, 1.2, 1.3], [-0.6, 1.6, 0.9], [0.8, 1.5, 1.5], [1.9, 0.9, 1.0], [-1.7, -1.3, 1.6], [0.3, -1.6, 1.2], [1.8, -1.0, 1.8]])
+      part(m, boxG(1.0, h, 0.3), DROBE, { r: [0, Math.atan2(x, z), 0], p: [x, 3.6 - h, z] });          // torn hem strips
+    part(m, boxG(3.6, 3.6, 2.6, 1.15, 1.05), DARK, { p: [0, 10.0, 0] });                                 // dark chest armour
+    part(m, boxG(3.8, 0.9, 2.8), CREAM, { p: [0, 9.6, 0] });                                             // wide pale belt
+    for (const [y, sag] of [[9.0, 0.5], [8.2, 0.9]]) for (let i = -2; i <= 2; i++) part(m, boxG(0.5, 0.45, 0.25), LEATH, { p: [i * 0.75, y - Math.abs(i) * -0.1 - (2 - Math.abs(i)) * sag * 0.25, 1.45], bias: 1 });   // hanging chain loops
+    part(m, boxG(5.6, 1.0, 3.6, 0.8, 0.8), FEATH, { p: [0, 12.6, -0.1] });                               // green feather collar
+    for (const sx of [-1, 1]) for (const [dz, dy] of [[0.9, 0], [-0.5, 0.1], [-1.4, -0.2]]) seg([sx * 2.0, 13.2, dz], [sx * 3.4, 12.0 + dy, dz * 1.2], 0.9, FEATH, 0.25);
+    // arms bent, both hands resting on the pommel in front of him
+    const P = [0, 9.8, 3.1];
+    for (const sx of [-1, 1]) { const sh = [sx * 2.1, 12.6, 0], el = [sx * 2.5, 10.2, 1.3];
+      part(m, boxG(1.6, 1.4, 1.7, 0.9, 0.9), DARK, { p: [sx * 2.1, 11.6, 0] });
+      seg(sh, el, 1.0, DARK); seg(el, add(P, [sx * 0.5, 0.5, 0]), 0.95, LEATH);                          // leather bracers
+      part(m, boxG(1.05, 0.35, 1.05), CREAM, { p: add(el, [sx * -0.4, -0.2, 0.4]) });
+      part(m, boxG(0.8, 0.8, 0.9), DLEATH, { p: add(P, [sx * 0.45, 0.35, 0]) }); }                    // gloved hands
+    // the greatsword planted point-down in front
+    part(m, boxG(0.6, 0.6, 0.6), DBLADE, { p: add(P, [0, 0.9, 0]) });                                  // pommel
+    seg(add(P, [0, 0.9, 0]), add(P, [0, -1.0, 0]), 0.38, DLEATH);                                         // grip
+    part(m, boxG(3.0, 0.45, 0.6), DBLADE, { p: add(P, [0, -1.4, 0]) });                                  // crossguard
+    part(m, boxG(0.25, 8.6, 1.1, 1, 0.3), BLADE, { r: [Math.PI, 0, 0], p: add(P, [0, -1.4, 0]) });      // long blade down to the floor
+    part(m, boxG(0.3, 8.2, 0.2), DBLADE, { r: [Math.PI, 0, 0], p: add(P, [0, -1.5, 0.05]), bias: 1 });
+    // head: dark face under the mane, long white beard, white hair spread wide
+    part(m, boxG(1.3, 1.6, 1.4), SKIN, { p: [0, 13.4, 0.2] });
+    for (const dy of [0, 0.35, 0.7]) part(m, boxG(0.9, 0.12, 0.1), DARK, { p: [0, 14.1 + dy * 0.6, 0.92], bias: 2 });   // the dark slits of the helm-like face
+    part(m, boxG(2.2, 3.4, 1.0, 0.5, 0.6), MANE, { r: [Math.PI, 0, 0], p: [0, 13.7, 0.95] });            // long white beard
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);        // the mane spreads all round, like a lion
+      seg([c * 0.6, 14.2 + s * 0.6 * 0, s * 0.5], [c * 2.9, 13.2 + (s > 0 ? 0.4 : -0.2), s * 2.2 - 0.2], 0.75, i % 2 ? MANE : DMANE, 0.4); }
+    part(m, boxG(2.6, 1.6, 2.4, 0.8, 0.8), MANE, { p: [0, 14.3, -0.3] });
+    part(m, boxG(1.8, 0.7, 1.8), CROWN, { p: [0, 15.2, 0] });                                            // dark spiked crown, the middle spikes tallest
+    for (const [x, z, h, lean] of [[0, 0.75, 5.2, -0.05], [-0.55, 0.6, 3.8, 0.15], [0.55, 0.6, 4.2, -0.15], [-0.85, 0, 3.0, 0.3], [0.85, 0, 3.3, -0.3], [-0.5, -0.7, 2.5, 0.25], [0.5, -0.7, 2.7, -0.25], [0, -0.8, 3.6, 0]])
+      part(m, boxG(0.42, h, 0.42, 0.1, 0.1), CROWN, { r: [z * -0.12, 0, lean], p: [x, 15.7, z] });
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1575,6 +1628,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     mori:         { name: 'Mori', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildMori, shot: 'dark', skills: ['illusion', 'glow', 'darkpoison', 'curse'], passive: 'illusioncopy' },
     vampire:      { name: 'Vampire Countess', side: 'hero', hp: 20, atk: 1, mv: 2, rng: 5, orbs: 6, lifesteal: true, build: buildVampire, shot: 'blood', skills: ['blood', 'bloodbath', 'sucking'], passive: 'bloodorbs' },
     aymola:       { name: 'Aymola', side: 'hero', hp: 25, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, moveShoot: true, build: buildAymola, shot: 'arrow', skills: ['glacial', 'icelock', 'frozenbird'], passive: 'moveshot', companion: 'frozenbird' },
+    buried:       { name: 'Buried Sword', side: 'hero', hp: 30, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildBuriedSword, skills: ['selfkill', 'buriedstrike', 'strongrise', 'comeback'], passive: 'suicide' },
     frozenbird:   { name: 'Frozen bird', side: 'hero', hp: 5, atk: 0, mv: 4, rng: 1, noAttack: true, light: 1, build: buildFrozenBird, spawnOnly: true },   // light: lights its tile and 1 around (for fog of war later)
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', undead: true, hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
@@ -1715,6 +1769,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     heaven: { name: 'Heaven For Everyone', cost: () => 4, amt: () => 1, target: 'none',
       text: l => tr('Heals every single party member and their living minions for {n} health. There is no range restriction.', { n: SKILLS.heaven.amt(l) }),
       ok: u => living().some(a => a.side === u.side && a.hp < TYPES[a.type].hp) },
+    selfkill: { name: 'Kill Himself', cost: () => 0, free: true, target: 'none',
+      text: () => tr('He kills himself (free, it does not use his action). Then his passives may bring him back.'), ok: () => true },
+    buriedstrike: { name: 'Buried Sword Strike', cost: () => 3, amt: () => 4, target: 'enemy', range: 1,
+      text: l => tr('Deals {n} damage.', { n: SKILLS.buriedstrike.amt(l) }),
+      ok: (u, t) => t && t.side !== u.side && canHit(u, [u.col, u.row], t) },
+    strongrise: { name: 'Powerful Revival', cost: () => 0, kind: 'passive', hp: () => 6, atk: () => 1,
+      text: () => tr('Passive skill. If he somehow dies and comes back to life, his health goes up by 6 and his basic and skill attacks go up by 1, for good.') },
+    comeback: { name: 'Did You Think Killing Me Would Be Enough To Kill Me?', cost: () => 0, kind: 'passive', need: () => 7,
+      text: l => tr('Passive skill. When the character dies, roll a 10D. If it is {list} the character comes back to life at his starting point.', { list: rollList(SKILLS.comeback.need(l)) }) },
     glacial: { name: 'Glacial Arrow', cost: () => 0, kind: 'passive', amt: () => 1,
       text: () => tr('Passive skill. Her basic attack gives the enemy -1 move speed for 1 turn. To show it, the ice token goes under the target.') },
     icelock: { name: 'Frozen Solid', cost: () => 4, turns: () => 1, target: 'enemy',
@@ -1729,6 +1792,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    suicide: { name: 'Buried Sword', text: () => tr('He can kill himself if he wants.') + ' ' + tr('(Kill Himself button: free, it does not use his action.)') },
     moveshot: { name: 'Aymola', text: () => tr('She can use her basic attack after her move.') },
     choice: { name: 'Luna', text: () => tr('She can use her basics as attacks or heals on choice.') },
     pluses: { name: 'Healer', text: () => tr('Everytime you get hit with a direct damage, %50 chance you get +1. This +numbers can be used in a skill. This can be stacked max to 10.') + ' ' + tr('Her basic action heals: click a hurt ally (or herself) within 5 range to heal them by her damage. She can not attack.') },
@@ -1764,7 +1828,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const masterOf = u => u && TYPES[u.type].tether ? byId(u.owner) : null;
   function makeUnit(type, c, r) {
     const T = TYPES[type], m = center(c, r);
-    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mana: T.mana || 0, blood: T.orbs ? 3 : 0, plus: 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0, chain: false, undying: 0, stun: false, stunNow: false, guard: null,
+    return { id: nextId++, type, side: T.side, col: c, row: r, home: [c, r], hp: T.hp, mana: T.mana || 0, blood: T.orbs ? 3 : 0, plus: 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0, chain: false, undying: 0, stun: false, stunNow: false, guard: null,
       x: m.x, y: m.y, face: T.side === 'hero' ? Math.PI / 2 : -Math.PI / 2, anim: { walk: null, atk: 0, die: 0, quad: !!T.quad }, flash: 0, dead: false };
   }
   function addUnit(type, c, r) {                     // a hero with a companion brings it along on a free tile next to him
@@ -1801,6 +1865,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('healer', 2, 11);
       addUnit('luna', 1, 11);
       addUnit('aymola', 3, 8);
+      addUnit('buried', 4, 3);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -2100,8 +2165,30 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         toast(tr('Not Gonna Die: rolled {r} (needs {list}).', { r, list: rollList(need) }) + ' ' + tr(ok ? 'He can not be killed this round and the next!' : 'No luck.'));
         if (ok) { t.undying = G.round + 1; nh = Math.max(1, nh); } } }
     t.hp = Math.max(0, nh); t.flash = 1; floatText(t.x, headY(t), '-' + dmg, '#ff7058');
+    if (t.hp <= 0 && !t.dead && await revive(t)) { ui(); return; }
     if (t.hp <= 0 && !t.dead) { await kill(t); if (by && !by.dead) await killedBy(by, t); }
     ui();
+  }
+  function revivedType(base, n) {                    // Powerful Revival: every comeback makes him +6 health and +1 damage for good
+    const k = base + '_r' + n; if (!TYPES[k]) { const T = TYPES[base], S = SKILLS.strongrise; TYPES[k] = { ...T, hp: T.hp + S.hp() * n, atk: T.atk + S.atk() * n, spawnOnly: true, baseType: base }; MESH[k] = meshOf(base); } return k; }
+  async function revive(t) {                          // Did You Think Killing Me Would Be Enough To Kill Me?: roll 10D, back at his starting point
+    if (!hasSkill(t, 'comeback')) return false;
+    const need = SKILLS.comeback.need(t.lvl), r = 1 + Math.floor(Math.random() * 10), ok = r <= need;
+    floatText(t.x, headY(t) - 22, '🎲 ' + r, ok ? '#ffd060' : '#c8b8a0', 26);
+    toast(tr('Did You Think Killing Me Would Be Enough To Kill Me?') + ' ' + tr('Rolled {r} (needs {list}).', { r, list: rollList(need) }) + ' ' + tr(ok ? 'He comes back to life!' : 'No luck.'));
+    if (!ok) return false;
+    DYING.add(t); await tween(650, p => { t.anim.die = p; });
+    const [hc, hr] = t.home || [t.col, t.row], seen = new Set([key(hc, hr)]), q = [[hc, hr]]; let spot = null;
+    while (q.length && !spot) { const [c, r2] = q.shift(); if (!isWall(c, r2) && (!unitAt(c, r2) || unitAt(c, r2) === t)) { spot = [c, r2]; break; }
+      for (const [nc, nr] of nbrs(c, r2)) if (inB(nc, nr) && !seen.has(key(nc, nr))) { seen.add(key(nc, nr)); q.push([nc, nr]); } }
+    if (spot) { const e = center(...spot); t.col = spot[0]; t.row = spot[1]; t.x = e.x; t.y = e.y; }
+    if (hasSkill(t, 'strongrise')) { t.rev = (t.rev || 0) + 1; t.type = revivedType(TYPES[t.type].baseType || t.type, t.rev); }
+    t.hp = TYPES[t.type].hp; t.stun = false; t.stunNow = false; t.rootLeft = 0; t.rooted = false; t.chillTo = 0; t.slowNext = false; t.guard = null;
+    t.acted = true; t.mv = 0; t.moved = true;
+    await tween(500, p => { t.anim.die = 1 - p; }); t.anim.die = 0; DYING.delete(t);
+    HEALFX.push({ c: t.col, r: t.row, t0: performance.now() });
+    floatText(t.x, headY(t) - 18, tr('He comes back to life!') + (t.rev ? ` (+${SKILLS.strongrise.hp()} ${tr('HP')}, +${SKILLS.strongrise.atk()} ${tr('Damage').toLowerCase()})` : ''), '#ffd060', 22);
+    return true;
   }
   async function kill(t) {
     if (t.dead || DYING.has(t)) return; DYING.add(t);
@@ -2147,6 +2234,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       BURSTS.push({ x: e.x, y: e.y, t0: performance.now(), dark: true }); await sleep(300); ui(); return; }
     if (id === 'curse') { await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), dark: true });
       await hurt(t, SKILLS.curse.amt(L), u); while (DYING.size) await sleep(50); if (!t.dead) { t.rootLeft = SKILLS.curse.turns(L); t.rootMax = t.rootLeft; t.rootTex = 'rooted'; t.rooted = false; floatText(t.x, headY(t) - 18, tr('Rooted'), '#e070ff', 22); } ui(); return; }
+    if (id === 'selfkill') { await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; await hurt(u, u.hp, null); while (DYING.size) await sleep(50); ui(); return; }
+    if (id === 'buriedstrike') { await tween(340, p => { u.anim.atk = p; }); u.anim.atk = 0; await hurt(t, SKILLS.buriedstrike.amt(L) + (u.rev || 0), u); while (DYING.size) await sleep(50); ui(); return; }
     if (id === 'icelock') { await strike(u, t); if (!t.dead) { t.rootLeft = SKILLS.icelock.turns(L); t.rootMax = t.rootLeft; t.rootTex = 'frozen'; t.rooted = false; t.chillTo = 0; t.slowNext = false;
       BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), blue: true }); floatText(t.x, headY(t) - 18, '❄ ' + tr('Frozen'), '#9fe0ff', 22); } ui(); return; }
     if (id === 'bloodbath') { const n = Math.min(amt * SKILLS.bloodbath.per(L), TYPES[t.type].hp - t.hp); t.hp += n; floatText(t.x, headY(t), '+' + n, '#7fe07a');
@@ -2310,6 +2399,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       for (const [k, v] of R) { if (v.noStop) continue; const p = unkey(k), fd = Math.min(6, ...foes.map(e => hexDist(p, [e.col, e.row]))), sc = (o ? Math.abs(hexDist(p, [o.col, o.row]) - 1) * 10 : 0) - fd * 3 + v.cost * 0.1;
         if (!best || sc < best.sc) best = { sc, k }; }
       if (best && best.k !== key(u.col, u.row)) await walk(u, pathTo(R, best.k)); return; }
+    if (hasSkill(u, 'selfkill') && hasSkill(u, 'comeback') && u.hp <= 4 && foes.some(e => hexDist([e.col, e.row], [u.col, u.row]) <= 1)) {   // Buried Sword: nearly dead, hit once more, then gamble on coming back
+      const e = foes.find(e => canHit(u, [u.col, u.row], e)); if (e && canAct(u)) await strike(u, e); if (!u.dead && u.hp <= 4) await castSkill(u, 'selfkill', null); return; }
     if (hasSkill(u, 'icelock') && canAct(u) && !u.moved && u.mana >= SKILLS.icelock.cost(u.lvl)) {   // Aymola: freeze the strongest chilled enemy
       const tg = foes.filter(e => SKILLS.icelock.ok(u, e)).sort((a, b) => TYPES[b.type].atk - TYPES[a.type].atk)[0]; if (tg) { await castSkill(u, 'icelock', tg); return; } }
     if (T.healer === true) { await healerAI(u, foes); return; }
@@ -2345,6 +2436,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         else if (hasSkill(u, 'pchain') && u.mana >= SKILLS.pchain.cost(u.lvl) && TYPES[f.type].atk >= 4 && SKILLS.pchain.ok(u, f)) await castSkill(u, 'pchain', f);
         else if (hasSkill(u, 'stunlock') && u.mana >= SKILLS.stunlock.cost(u.lvl) && TYPES[f.type].atk >= 4 && SKILLS.stunlock.ok(u, f)) await castSkill(u, 'stunlock', f);   // stun the big hitters
         else if (hasSkill(u, 'shieldhit') && u.mana >= SKILLS.shieldhit.cost(u.lvl)) await castSkill(u, 'shieldhit', f);
+        else if (hasSkill(u, 'buriedstrike') && u.mana >= MANA_MAX && SKILLS.buriedstrike.ok(u, f)) await castSkill(u, 'buriedstrike', f);   // full mana: the skill, else the basic
         else await strike(u, f);
         while (u.chain && canAct(u) && !G.over) { const n = enemiesOf(u).filter(e => canHit(u, [u.col, u.row], e))[0]; if (!n) break; await sleep(200); await strike(u, n); }
         return; }
