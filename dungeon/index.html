@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.30-preview</div>
+<div id="ver">MY Dungeon Run v0.31-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -856,6 +856,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     "Using this skill will put you into concetrating state which will last for the turn you're using this. The turn after you will heal an ally or yourself for {n}. This skill can't be used if you move.": 'Bu beceri seni kullandığın tur boyunca süren odaklanma durumuna sokar. Sonraki turunda bir müttefiki veya kendini {n} iyileştirirsin. Hareket ettiysen kullanılamaz.',
     'Heals every single party member and their living minions for {n} health. There is no range restriction.': 'Her parti üyesini ve yaşayan yardımcılarını {n} can iyileştirir. Menzil sınırı yoktur.',
     'Concentrating: heals {a} for {n} at the start of her next turn.': 'Odaklanıyor: sonraki turunun başında {a} için {n} iyileştirir.', 'The focused heal is lost: the target is gone.': 'Odaklı şifa boşa gitti: hedef yok.',
+    'Davina': 'Davina', 'Shield': 'Kalkan', 'Melt The Shield': 'Kalkanı Erit', 'Spikey Shield': 'Dikenli Kalkan', 'Madorin': 'Madorin', 'Burning Melee': 'Yakıcı Yakın Saldırı', 'Fireshot': 'Ateş Atışı', 'Jet Flame': 'Jet Alev', 'Blue burning': 'Mavi yanma',
+    'Every turn your shield will lose 1 damage from its damage pool.': 'Her tur kalkanının hasar havuzundan 1 hasar silinir.',
+    'Passive skill. You will have a shield token under you at all times which will take all types of damage onto itself first till it gets filled. The capacity is {n} damage.': 'Pasif yetenek. Altında her zaman bir kalkan jetonu olur; dolana kadar her tür hasarı önce o alır. Kapasitesi {n} hasar.',
+    'Remove {n} damage from the shield.': 'Kalkandan {n} hasar sil.', '{n} damage from the shield can be dealt as damage to an enemy within 1 range.': 'Kalkandaki {n} hasar, 1 menzildeki bir düşmana hasar olarak verilebilir.',
+    "You can choose to attack melee which will take all the red burning token's DOT damage and apply them instantly to the same target.": 'İstersen yakın saldırı yapabilirsin; bu saldırı kırmızı yanma jetonlarının kalan tüm hasarını alır ve aynı hedefe anında uygular.',
+    "Melee attack on a burning enemy next to him: all the damage its red burning tokens would still do lands at once, on top of his attack, and the tokens are gone.": 'Yanındaki yanan bir düşmana yakın saldırı: kırmızı yanma jetonlarının kalan tüm hasarı saldırısına ek olarak anında vurur ve jetonlar gider.',
+    '{a} damage to a target within 5 range and burns the target for {n} turns (1 damage every turn). This effect can be stacked.': '5 menzildeki bir hedefe {a} hasar verir ve hedefi {n} tur yakar (her tur 1 hasar). Bu etki yığılabilir.',
+    'A directional blue flame attack which deals {a} damage to all allies/enemies up to {n} range and applies a blue burning token for 1 damage every turn. This token is infinite and can not be removed with effects such as wet.': '{n} menzile kadar yöndeki tüm dost/düşmanlara {a} hasar veren mavi alev saldırısı; her tur 1 hasar veren mavi yanma jetonu bırakır. Bu jeton sonsuzdur ve ıslaklık gibi etkilerle silinemez.',
+    'All the burning at once!': 'Tüm yanma bir anda!', 'damage stored (takes the damage first, loses 1 every turn).': 'hasar dolu (hasarı önce o alır, her tur 1 azalır).', 'takes {n} at the start of its turn, it never goes out.': 'turunun başında {n} hasar alır, hiç sönmez.',
     'Golbur': 'Golbur', 'An Arrow For Damage': 'Hasar İçin Bir Ok', 'High Range Arrow': 'Uzun Menzilli Ok', 'Blind Arrow': 'Kör Ok',
     'Your basic attack range is 6 instead of 5.': 'Düz saldırı menzilin 5 yerine 6.', '{n} damage.': '{n} hasar.', '{a} damage to an enemy within {n} range.': '{n} menzildeki bir düşmana {a} hasar.',
     'From 1 range, send an arrow to any direction. That arrow will go up to {n} range immediately and hit the first target it reaches for {a} damage.': '1 menzilden herhangi bir yöne bir ok gönder. Ok anında {n} menzile kadar gider ve ulaştığı ilk hedefe {a} hasar verir.',
@@ -1835,6 +1844,78 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  function buildDavina(team) {                // Davina: blonde knight, slicked short hair, white plate with gold trim, blue tabard with an orange cross, kite shield, long spear
+    const m = { v: [], f: [] }, SIL = [206, 210, 216], DSIL = [146, 150, 160], GOLD = [204, 176, 104], BLUE = [36, 74, 146], DBLUE = [24, 46, 96], ORANGE = [226, 128, 44],
+          LEATH = [72, 44, 30], DLEATH = [48, 30, 22], SKIN = [226, 178, 150], HAIR = [232, 200, 124], DHAIR = [170, 140, 80], NAVY = [26, 34, 62], WHITE = [232, 232, 236], SHAFT = [36, 34, 38];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    for (const [sx, fz] of [[-1, 1.1], [1, -0.8]]) {                                                    // wide fighting stance, tall dark leather boots
+      part(m, boxG(1.1, 1.0, 2.2, 1, 0.8), DLEATH, { p: [sx * 1.3, 0, fz + 0.3] });
+      seg([sx * 1.3, 0.8, fz], [sx * 1.15, 4.4, fz * 0.6], 1.25, LEATH); part(m, boxG(1.4, 1.0, 1.4), SIL, { p: [sx * 1.15, 4.2, fz * 0.6 + 0.2] });
+      seg([sx * 1.15, 4.6, fz * 0.6], [sx * 0.8, 7.4, 0], 1.3, SIL); }
+    part(m, boxG(3.0, 1.4, 2.1, 1, 1), DSIL, { p: [0, 6.4, 0] });                                        // plated hips
+    part(m, boxG(1.5, 7.0, 0.2, 0.8), BLUE, { p: [0, 1.8, 1.2], bias: 1 });                              // long blue tabard front and back
+    part(m, boxG(1.6, 7.0, 0.2, 0.8), BLUE, { p: [0, 1.8, -1.2], bias: 1 });
+    for (const y of [3.0, 4.6]) part(m, flatG([[-0.35, 0], [0.35, 0], [0.35, 0.7], [0, 0.95], [-0.35, 0.7]]), WHITE, { p: [0, y, 1.32], bias: 2 });   // little white crosses
+    part(m, boxG(3.4, 0.6, 2.3), LEATH, { p: [0, 7.6, 0] });                                             // belt
+    part(m, boxG(3.0, 4.2, 2.0, 1.12, 1.0), SIL, { p: [0, 8.0, 0] });                                    // white plate cuirass
+    part(m, boxG(1.8, 3.6, 0.2, 0.9), BLUE, { p: [0, 8.3, 1.06], bias: 1 });                             // blue chest with an orange cross
+    part(m, boxG(0.35, 2.4, 0.1), ORANGE, { p: [0, 9.0, 1.2], bias: 2 }); part(m, boxG(1.3, 0.35, 0.1), ORANGE, { p: [0, 10.5, 1.2], bias: 2 });
+    for (const sx of [-1, 1]) { part(m, boxG(2.1, 1.5, 2.4, 0.85, 0.9), SIL, { p: [sx * 2.0, 11.4, 0] });   // big pauldrons with gold trim
+      part(m, boxG(2.2, 0.3, 2.5), GOLD, { p: [sx * 2.0, 11.35, 0] }); }
+    part(m, boxG(0.75, 0.7, 0.75), SKIN, { p: [0, 12.3, 0] });
+    part(m, boxG(1.35, 1.7, 1.5), SKIN, { p: [0, 12.8, 0.05] });                                         // face
+    part(m, boxG(1.45, 0.6, 1.6), DHAIR, { p: [0, 13.9, -0.05] });                                       // shaved sides
+    part(m, boxG(1.0, 1.1, 1.9, 0.8, 0.9), HAIR, { r: [-0.25, 0, 0], p: [0, 14.2, -0.1] });              // blonde hair slicked back on top
+    // right hand: a long spear pointed forward and a little down; left hand: the kite shield in front of her left side
+    const rH = [-2.1, 10.2, 2.4], dS = (() => { const d = [-0.08, -0.1, 1], L = Math.hypot(...d); return d.map(x => x / L); })(), at = k => add(rH, dS.map(x => x * k));
+    seg([-1.9, 11.4, 0.2], [-2.9, 9.8, 1.0], 1.0, SIL); seg([-2.9, 9.8, 1.0], rH, 0.9, DSIL);
+    seg(at(-6), at(9.5), 0.3, SHAFT); seg(at(9.5), at(11.0), 0.3, GOLD);
+    seg(add(at(10.2), [-1.0, 0, 0]), add(at(10.2), [1.0, 0, 0]), 0.25, GOLD);                            // crossguard under the head
+    part(m, boxG(0.5, 3.0, 0.25, 0.05, 0.05), SIL, { r: dirR(at(11), at(14)).r, p: at(11) });            // long spear head
+    seg([1.9, 11.4, 0.2], [3.0, 9.6, 0.6], 1.0, SIL); seg([3.0, 9.6, 0.6], [2.7, 8.6, 2.0], 0.9, DSIL);
+    const sh = [[-2.3, 7.4], [2.3, 7.4], [2.4, 3.6], [0, -1.0], [-2.4, 3.6]], shr = [0, 0.45, 0], shp = [2.6, 4.8, 2.6];
+    part(m, prismG(sh, 0.45), GOLD, { r: shr, p: shp });                                                 // gold-framed navy kite shield
+    part(m, flatG(sh.map(([x, y]) => [x * 0.85, 0.3 + y * 0.88])), NAVY, { r: shr, p: add(shp, rot([0, 0, 0.5], shr)), bias: 2 });
+    part(m, flatG([[-0.2, 0.6], [0.2, 0.6], [0.2, 6.2], [-0.2, 6.2]]), WHITE, { r: shr, p: add(shp, rot([0, 0, 0.55], shr)), bias: 3 });   // white sword emblem
+    part(m, flatG([[-1.2, 4.6], [1.2, 4.6], [1.2, 5.0], [-1.2, 5.0]]), WHITE, { r: shr, p: add(shp, rot([0, 0, 0.55], shr)), bias: 3 });
+    for (const [dx, dy] of [[-1.2, 3.0], [1.2, 3.0]]) part(m, flatG([[dx - 0.12, dy - 0.5], [dx + 0.12, dy - 0.5], [dx + 0.12, dy + 0.5], [dx - 0.12, dy + 0.5]]), WHITE, { r: shr, p: add(shp, rot([0, 0, 0.55], shr)), bias: 3 });
+    return m;
+  }
+
+  function buildMadorin(team) {               // Madorin: fire mage, flaming hair and beard, black iron cage crown, orange-gold robe with chains, gold cape with a red inside, trident staff, thin sword
+    const m = { v: [], f: [] }, ROBE = [214, 122, 42], DROBE = [150, 72, 28], GOLD = [236, 176, 64], RED = [178, 48, 30], IRON = [38, 32, 30], SKIN = [222, 150, 108],
+          FIRE = [255, 118, 28], FIRE2 = [255, 196, 70], LEATH = [96, 62, 40], SIL = [210, 206, 196];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    for (const sx of [-1, 1]) { part(m, boxG(1.1, 1.0, 2.0), LEATH, { p: [sx * 0.9, 0, 0.3] }); seg([sx * 0.9, 0.8, 0.1], [sx * 0.85, 2.6, 0], 1.1, LEATH); }
+    part(m, boxG(4.0, 6.6, 2.8, 0.62, 0.72), ROBE, { p: [0, 1.0, 0] });                                  // long orange robe, ragged at the hem
+    for (const dx of [-1.4, -0.4, 0.7, 1.5]) part(m, boxG(0.7, 1.0, 0.25), DROBE, { p: [dx, 0.8, 1.35], bias: 1 });
+    part(m, boxG(1.0, 5.6, 0.2, 0.6), DROBE, { p: [0, 1.6, 1.3], bias: 1 });
+    part(m, boxG(3.2, 0.6, 2.2), LEATH, { p: [0, 7.4, 0] });
+    part(m, boxG(2.9, 4.4, 1.9, 1.15, 1.0), ROBE, { p: [0, 7.8, 0] });                                   // chest
+    for (const [y0, y1] of [[8.2, 10.6], [10.4, 8.0], [9.0, 11.0]]) seg([-1.5, y0, 1.0], [1.5, y1, 1.0], 0.22, IRON, 0.22);   // chains across the chest
+    for (const sx of [-1, 1]) part(m, boxG(1.6, 1.2, 2.0, 0.8, 0.9), GOLD, { p: [sx * 1.9, 11.3, 0] });
+    part(m, boxG(4.0, 10.6, 0.35, 1.0, 1.3), GOLD, { o: [0, -10.6, 0], p: [0, 12.0, -1.45] });          // gold cape, red inside
+    part(m, boxG(3.6, 10.0, 0.2, 1.0, 1.25), RED, { o: [0, -10.0, 0], p: [0, 11.8, -1.2], bias: 1 });
+    seg([-1.9, 11.3, 0.1], [-2.8, 9.2, 0.4], 0.95, ROBE); seg([-2.8, 9.2, 0.4], [-2.6, 7.4, 1.2], 0.85, IRON);   // right hand: a thin sword pointing down
+    seg([-2.6, 7.4, 1.4], [-4.0, 0.6, 3.6], 0.18, SIL); part(m, boxG(1.2, 0.25, 0.3), GOLD, { p: [-2.6, 7.2, 1.4] });
+    seg([1.9, 11.3, 0.1], [3.0, 10.0, 0.8], 0.95, ROBE); seg([3.0, 10.0, 0.8], [2.9, 9.0, 1.8], 0.85, IRON);    // left hand on the staff
+    const SX = 3.0, SZ = 1.9;
+    seg([SX, -0.6, SZ], [SX, 18.0, SZ], 0.36, IRON); part(m, boxG(0.5, 1.0, 0.5, 0.1, 1), IRON, { p: [SX, -1.4, SZ] });   // staff with a spiked foot
+    seg([SX - 1.1, 17.8, SZ], [SX + 1.1, 17.8, SZ], 0.3, IRON);                                          // the iron trident that holds the fire
+    for (const dx of [-1.1, 0, 1.1]) seg([SX + dx, 17.8, SZ], [SX + dx * 1.1, 20.0, SZ], 0.22, IRON);
+    part(m, boxG(0.8, 0.7, 0.8), SKIN, { p: [0, 12.2, 0] });
+    part(m, boxG(1.4, 1.7, 1.5), SKIN, { p: [0, 12.7, 0.05] });                                          // face
+    part(m, boxG(1.2, 1.4, 0.5, 0.5, 1), FIRE, { p: [0, 11.6, 0.8] });                                   // fiery beard
+    for (const [dx, dz, h, c] of [[0, -0.2, 3.2, FIRE], [-0.45, 0, 2.4, FIRE2], [0.45, -0.1, 2.6, FIRE2], [0, 0.45, 2.0, FIRE], [0, -0.7, 2.2, FIRE2]])   // flame-shaped hair
+      part(m, boxG(0.8, h, 0.8, 0.15, 0.15), c, { p: [dx, 14.0, dz] });
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, px = Math.cos(a) * 1.05, pz = Math.sin(a) * 1.05, h = pz < 0 ? 3.4 : 2.4;   // black iron cage crown with spikes
+      seg([px, 13.3, pz], [px * 1.15, 13.3 + h, pz * 1.15], 0.16, IRON, 0.16); }
+    part(m, boxG(2.3, 0.25, 2.3), IRON, { p: [0, 13.4, 0] });
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1860,6 +1941,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     mystic:       { name: 'Mystic', side: 'hero', hp: 20, atk: 0, mv: 2, rng: 5, mana: MANA_MAX, build: buildMystic, skills: ['mindctrl', 'sleeptime', 'getout'], passive: 'mindlink' },
     bladedancer:  { name: 'Blade Dancer', side: 'hero', hp: 30, atk: 2, mv: 2, rng: 4, mana: MANA_MAX, build: buildBladeDancer, shot: 'blade', skills: ['bladeswap', 'bladewind', 'bladestack', 'bladedance'], passive: 'bladeswapper' },
     bigbrother:   { name: 'Big Brother', side: 'hero', hp: 60, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildBigBrother, skills: ['icewall', 'coldtaunt', 'coldwelcome'], passive: 'wetstack' },
+    davina:       { name: 'Davina', side: 'hero', hp: 45, atk: 2, mv: 2, rng: 1, mana: MANA_MAX, build: buildDavina, skills: ['shieldpool', 'meltshield', 'spikeshield'], passive: 'shielddecay' },
+    madorin:      { name: 'Madorin', side: 'hero', hp: 30, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildMadorin, shot: 'fire', fireGlow: true, skills: ['burnmelee', 'fireball', 'fireshot', 'jetflame'], passive: 'burnmeleep' },
     golbur:       { name: 'Golbur', side: 'hero', hp: 25, atk: 2, mv: 2, rng: 6, mana: MANA_MAX, build: buildGolbur, shot: 'garrow', skills: ['goldarrow', 'highrange', 'blindarrow'], passive: 'longshot' },
     frozenbird:   { name: 'Frozen bird', side: 'hero', hp: 5, atk: 0, mv: 4, rng: 1, noAttack: true, light: 1, build: buildFrozenBird, spawnOnly: true },   // light: lights its tile and 1 around (for fog of war later)
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
@@ -2009,6 +2092,22 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => true },
     coldwelcome: { name: 'Cold Welcome', cost: () => 0, kind: 'passive', need: () => 6,
       text: l => tr('Passive skill. When an enemy hits you, 10D -> {list} that enemy will get slowed by 1 permanently.', { list: rollList(SKILLS.coldwelcome.need(l)) }) },
+    shieldpool: { name: 'Shield', cost: () => 0, kind: 'passive', cap: () => 12,
+      text: l => tr('Passive skill. You will have a shield token under you at all times which will take all types of damage onto itself first till it gets filled. The capacity is {n} damage.', { n: SKILLS.shieldpool.cap(l) }) },
+    meltshield: { name: 'Melt The Shield', cost: () => 2, amt: () => 1, target: 'none',
+      text: l => tr('Remove {n} damage from the shield.', { n: SKILLS.meltshield.amt(l) }), ok: u => (u.sp || 0) > 0 },
+    spikeshield: { name: 'Spikey Shield', cost: () => 4, amt: () => 2, target: 'enemy', range: 1,
+      text: l => tr('{n} damage from the shield can be dealt as damage to an enemy within 1 range.', { n: SKILLS.spikeshield.amt(l) }),
+      ok: (u, t) => t && t.side !== u.side && hexDist([u.col, u.row], [t.col, t.row]) === 1 && (u.sp || 0) >= SKILLS.spikeshield.amt(u.lvl) },
+    burnmelee: { name: 'Burning Melee', cost: () => 0, target: 'enemy', range: 1,
+      text: () => tr("Melee attack on a burning enemy next to him: all the damage its red burning tokens would still do lands at once, on top of his attack, and the tokens are gone."),
+      ok: (u, t) => t && t.side !== u.side && hexDist([u.col, u.row], [t.col, t.row]) === 1 && (t.burns || []).length > 0 },
+    fireshot: { name: 'Fireshot', cost: () => 2, amt: () => 2, turns: () => 3, target: 'enemy',
+      text: l => tr('{a} damage to a target within 5 range and burns the target for {n} turns (1 damage every turn). This effect can be stacked.', { a: SKILLS.fireshot.amt(l), n: SKILLS.fireshot.turns(l) }),
+      ok: (u, t) => t && t.side !== u.side && canHit(u, [u.col, u.row], t) },
+    jetflame: { name: 'Jet Flame', cost: () => 3, amt: () => 1, len: () => 5, target: 'tile', anyTile: true,
+      text: l => tr('A directional blue flame attack which deals {a} damage to all allies/enemies up to {n} range and applies a blue burning token for 1 damage every turn. This token is infinite and can not be removed with effects such as wet.', { a: SKILLS.jetflame.amt(l), n: SKILLS.jetflame.len(l) }),
+      okTile: (u, c, r) => hexDist([u.col, u.row], [c, r]) === 1 && !isWall(c, r) },
     goldarrow: { name: 'An Arrow For Damage', cost: () => 3, amt: () => 4, target: 'enemy',
       text: l => tr('{n} damage.', { n: SKILLS.goldarrow.amt(l) }),
       ok: (u, t) => t && t.side !== u.side && canHit(u, [u.col, u.row], t) },
@@ -2070,6 +2169,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    shielddecay: { name: 'Davina', text: () => tr('Every turn your shield will lose 1 damage from its damage pool.') },
+    burnmeleep: { name: 'Madorin', text: () => tr("You can choose to attack melee which will take all the red burning token's DOT damage and apply them instantly to the same target.") },
     longshot: { name: 'Golbur', text: () => tr('Your basic attack range is 6 instead of 5.') },
     wetstack: { name: 'Big Brother', text: () => tr('Your basic attacks stack wet effect. When the target hits 3 stacks it will be frozen for 2 turns.') },
     bladeswapper: { name: 'Blade Dancer', text: () => tr('She can swap places with a target she has stacked blades on (if it is in her range). This swap does not use her action.') },
@@ -2155,6 +2256,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('bladedancer', 4, 10);
       addUnit('bigbrother', 5, 7);
       addUnit('golbur', 5, 4);
+      addUnit('davina', 5, 9);
+      addUnit('madorin', 3, 5);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -2184,7 +2287,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     for (const b of living().filter(x => x.side === side && x.type === 'bard')) bardAuras(b);
     if (G.marks.some(k => k.side === side && k.at <= G.turn)) rainFalls(side);
     if (G.poison.length) poisonTick(side);
-    if (living().some(u => u.side === side && (u.burns || []).length)) burnTick(side);
+    for (const u of living()) if (u.side === side && u.sp > 0 && TYPES[u.type].passive === 'shielddecay') { u.sp--; floatText(u.x, headY(u) - 40, '🛡 -1', '#ffd0a0', 18); }   // Davina's shield loses 1 every turn
+    if (living().some(u => u.side === side && ((u.burns || []).length || u.blueBurn))) burnTick(side);
     for (const w of G.ice.filter(w => w.side === side)) w.left--;
     if (G.ice.some(w => w.left <= 0)) { for (const w of G.ice.filter(w => w.left <= 0)) { const m = center(w.c, w.r); floatText(m.x, m.y - 40, tr('The ice wall melts.'), '#bfe8ff', 18); } G.ice = G.ice.filter(w => w.left > 0); }
     for (const l of living().filter(x => x.side === side && x.focus && x.focus.at <= G.turn)) {   // Luna: the focused heal lands the turn after
@@ -2471,8 +2575,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (!u.dead && edge([u.col, u.row])) { floatText(u.x, headY(u) - 18, tr('It got away!'), '#ffd0a0', 22); u.fled = true; await kill(u); } }
     checkEnd(); ui(); }
   async function burnTick(side) {                     // Fire Bolt: every burning stack does 1 at the start of the unit's side's turn, for 2 turns
-    for (const u of living().filter(u => u.side === side && (u.burns || []).length)) { const n = u.burns.length; u.burns = u.burns.map(l => l - 1).filter(l => l > 0);
-      floatText(u.x, headY(u) - 40, '🔥 ' + tr('Burning'), '#ffa040', 18); await hurt(u, n, byId(u.burnBy)); }
+    for (const u of living().filter(u => u.side === side && ((u.burns || []).length || u.blueBurn))) { const n = (u.burns || []).length + (u.blueBurn || 0); u.burns = (u.burns || []).map(l => l - 1).filter(l => l > 0);
+      floatText(u.x, headY(u) - 40, '🔥 ' + tr('Burning'), u.blueBurn ? '#80c0ff' : '#ffa040', 18); await hurt(u, n, byId(u.burnBy || u.blueBy)); }   // Jet Flame's blue burning never goes out
     while (DYING.size) await sleep(50); checkEnd(); ui(); }
   async function linkShot(u, t) {                     // Mystic's basic action: the mind link (blinds the target)
     if (t.linkBy === u.id) { toast(tr('Already linked.')); return; }
@@ -2507,6 +2611,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     healBy(u, t, dmgOf(u)); await sleep(350); }
   const DYING = new Set();
   async function hurt(t, dmg, by) {
+    if (dmg > 0 && hasSkill(t, 'shieldpool')) { const k = Math.min(dmg, SKILLS.shieldpool.cap(t.lvl) - (t.sp || 0));   // Davina: the shield takes it first
+      if (k > 0) { t.sp = (t.sp || 0) + k; dmg -= k; t.shT0 = performance.now(); floatText(t.x, headY(t) - 22, '🛡 ' + k + ' (' + t.sp + '/' + SKILLS.shieldpool.cap(t.lvl) + ')', '#ffb0a0', 20); if (!dmg) { ui(); return; } } }
     let nh = t.hp - dmg;
     if (hasSkill(t, 'notdie')) {                                              // Not Gonna Die: roll when the blow would kill or leave 1 hp
       if (t.undying >= G.round) nh = Math.max(1, nh);
@@ -2594,6 +2700,21 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       await tween(220, p => { u.anim.die = p * 0.5; t.anim.die = p * 0.5; }); u.col = b[0]; u.row = b[1]; u.x = pb.x; u.y = pb.y; t.col = a[0]; t.row = a[1]; t.x = pa.x; t.y = pa.y;
       BURSTS.push({ x: u.x, y: u.y, t0: performance.now(), blue: true }, { x: t.x, y: t.y, t0: performance.now(), blue: true });
       await tween(220, p => { u.anim.die = 0.5 * (1 - p); t.anim.die = 0.5 * (1 - p); }); u.anim.die = 0; t.anim.die = 0; refreshReach(); ui(); return; }
+    if (id === 'meltshield') { u.sp = Math.max(0, (u.sp || 0) - SKILLS.meltshield.amt(L)); u.meltT0 = performance.now(); floatText(u.x, headY(u) - 22, '🛡 -' + SKILLS.meltshield.amt(L) + ' (' + u.sp + '/' + SKILLS.shieldpool.cap(L) + ')', '#ffe0a0', 20); await sleep(500); ui(); return; }
+    if (id === 'spikeshield') { const n = SKILLS.spikeshield.amt(L); u.sp -= n; SPIKES.push({ u, t, t0: performance.now() }); await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0;
+      await hurt(t, n, u); while (DYING.size) await sleep(50); await sleep(250); ui(); return; }
+    if (id === 'burnmelee') { const dot = t.burns.reduce((a, b) => a + b, 0); await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0;
+      t.burns = []; BURSTS.push({ x: t.x, y: t.y, t0: performance.now() }); floatText(t.x, headY(t) - 40, '🔥 ' + tr('All the burning at once!') + ' +' + dot, '#ffb040', 22);
+      await hurt(t, dmgOf(u) + dot, u); while (DYING.size) await sleep(50); ui(); return; }
+    if (id === 'fireshot') { await bolt(u, t, 'fire'); const S2 = SKILLS.fireshot; await hurt(t, S2.amt(L), u); while (DYING.size) await sleep(50);
+      if (!t.dead) { t.burns = [...(t.burns || []), S2.turns(L)]; t.burnBy = u.id; floatText(t.x, headY(t) - 18, '🔥 ' + tr('Burning') + (t.burns.length > 1 ? ' ×' + t.burns.length : ''), '#ffa040', 22); } ui(); return; }
+    if (id === 'jetflame') { const S2 = SKILLS.jetflame, a = cubeOf(u.col, u.row), b = cubeOf(t.col, t.row), d = [b[0] - a[0], b[1] - a[1]], line = [];
+      for (let k = 1; k <= S2.len(L); k++) { const [c, r] = fromCube(a[0] + d[0] * k, a[1] + d[1] * k); if (!inB(c, r) || isWall(c, r)) break; line.push([c, r]); }
+      faceTo(u, center(t.col, t.row).x, center(t.col, t.row).y); await tween(260, p => { u.anim.atk = p; }); u.anim.atk = 0;
+      const e = center(...(line.length ? line[line.length - 1] : [t.col, t.row])); JETS.push({ x1: u.x, y1: u.y - 45, x2: e.x, y2: e.y - 25, t0: performance.now() }); await sleep(450);
+      for (const [c, r] of line) { const o = unitAt(c, r); if (!o || o === u) continue; await hurt(o, S2.amt(L), u); while (DYING.size) await sleep(50);
+        if (!o.dead) { o.blueBurn = (o.blueBurn || 0) + 1; o.blueBy = u.id; floatText(o.x, headY(o) - 40, '🔥 ' + tr('Blue burning') + (o.blueBurn > 1 ? ' ×' + o.blueBurn : ''), '#80c0ff', 20); } }
+      await sleep(300); ui(); return; }
     if (id === 'goldarrow' || id === 'highrange') { const hi = id === 'highrange';
       await arrowFly(u, t.x, t.y - 40, hi ? 'harrow' : 'gfarrow', hi ? 0.3 : 0.06); BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), gold: true });
       await hurt(t, SKILLS[id].amt(L), u); while (DYING.size) await sleep(50); ui(); return; }
@@ -2815,7 +2936,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
           for (const x of living()) { const k = hexDist([x.col, x.row], [c, r]); if (k > 1) continue; const dm = Math.min(x.hp, k ? SKILLS.fireball.small(u.lvl) : SKILLS.fireball.big(u.lvl)); sc += x.side === u.side ? -2 * dm - (x === u ? 99 : 0) : dm + (dm >= x.hp ? 3 : 0); }
           if (!fb || sc > fb.sc) fb = { sc, c, r }; }
         if (fb && fb.sc > TYPES[u.type].atk + 1) { await castSkill(u, 'fireball', { col: fb.c, row: fb.r }); return; } }
-      if (u.mana >= SKILLS.heal.cost(u.lvl)) { const w = living().filter(a => SKILLS.heal.ok(u, a) && TYPES[a.type].hp - a.hp >= SKILLS.heal.amt(u.lvl) + 2).sort((a, b) => a.hp - b.hp)[0];
+      if (hasSkill(u, 'heal') && u.mana >= SKILLS.heal.cost(u.lvl)) { const w = living().filter(a => SKILLS.heal.ok(u, a) && TYPES[a.type].hp - a.hp >= SKILLS.heal.amt(u.lvl) + 2).sort((a, b) => a.hp - b.hp)[0];
         if (w) { await castSkill(u, 'heal', w); return; } } }
     if (T.noAttack) { if (!canMove(u)) return; const o = byId(u.owner), R = reach(u); let best = null;   // the bird: stays by Aymola, away from the enemy
       for (const [k, v] of R) { if (v.noStop) continue; const p = unkey(k), fd = Math.min(6, ...foes.map(e => hexDist(p, [e.col, e.row]))), sc = (o ? Math.abs(hexDist(p, [o.col, o.row]) - 1) * 10 : 0) - fd * 3 + v.cost * 0.1;
@@ -2823,6 +2944,20 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (best && best.k !== key(u.col, u.row)) await walk(u, pathTo(R, best.k)); return; }
     if (T.passive === 'mindlink') { await mysticAI(u, foes); return; }
     if (hasSkill(u, 'coldtaunt') && canAct(u) && u.mana >= MANA_MAX && !u.taunt && foes.filter(e => hexDist([e.col, e.row], [u.col, u.row]) <= 3).length >= 2 && living().some(a => a.side === u.side && a !== u && a.hp < TYPES[a.type].hp * 0.6)) { await castSkill(u, 'coldtaunt', null); return; }   // Big Brother: draw the hits off a hurt friend
+    if (hasSkill(u, 'spikeshield') && canAct(u)) {   // Davina: spikes when the shield holds enough, melt it when it is nearly full and nothing is next to her
+      const adj = foes.filter(e => hexDist([e.col, e.row], [u.col, u.row]) === 1).sort((a, b) => a.hp - b.hp);
+      if (adj.length && u.mana >= 4 && (u.sp || 0) >= 2) { await castSkill(u, 'spikeshield', adj[0]); return; }
+      if (!adj.length && u.mana >= MANA_MAX && (u.sp || 0) >= 10 && !foes.some(e => hexDist([e.col, e.row], [u.col, u.row]) <= 3)) { await castSkill(u, 'meltshield', null); return; } }
+    if (hasSkill(u, 'jetflame') && canAct(u) && !u.moved) {   // Madorin: burn out a burning neighbour, a blue jet through a line of enemies, fire shots on the rest
+      const adjB = foes.filter(e => SKILLS.burnmelee.ok(u, e)).map(e => ({ e, v: e.burns.reduce((a, b) => a + b, 0) })).sort((a, b) => b.v - a.v)[0];
+      if (adjB && (adjB.v >= 2 || adjB.e.hp <= dmgOf(u) + adjB.v)) { await castSkill(u, 'burnmelee', adjB.e); return; }
+      if (u.mana >= 3) { let bj = null;
+        for (const [c, r] of nbrs(u.col, u.row)) { if (isWall(c, r)) continue; const a = cubeOf(u.col, u.row), b = cubeOf(c, r); let n = 0;
+          for (let k = 1; k <= 5; k++) { const [cc, rr] = fromCube(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k); if (!inB(cc, rr) || isWall(cc, rr)) break; const o = unitAt(cc, rr); if (o) n += o.side !== u.side ? 1 : -3; }
+          if (n >= 2 && (!bj || n > bj.n)) bj = { n, c, r }; }
+        if (bj) { await castSkill(u, 'jetflame', { col: bj.c, row: bj.r }); return; } }
+      if (u.mana >= 2) { const inR = foes.filter(e => canHit(u, [u.col, u.row], e)).sort((a, b) => (a.burns || []).length - (b.burns || []).length || TYPES[b.type].atk - TYPES[a.type].atk);
+        if (inR.length && (u.mana >= 3 || inR[0].hp > dmgOf(u))) { await castSkill(u, 'fireshot', inR[0]); return; } } }
     if (hasSkill(u, 'goldarrow') && canAct(u) && !u.moved) {   // Golbur: a heavy arrow on the best target in range, the long arrow on anything out of reach
       const big = (a, b) => TYPES[b.type].atk - TYPES[a.type].atk, inR = foes.filter(e => canHit(u, [u.col, u.row], e));
       if (u.mana >= 3 && inR.length) { const t = inR.filter(e => e.hp > dmgOf(u) && e.hp <= 4).sort(big)[0] || (u.mana >= MANA_MAX ? inR.sort(big)[0] : null); if (t) { await castSkill(u, 'goldarrow', t); return; } }
@@ -3056,7 +3191,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     items.sort((a, b) => a.y - b.y);
     for (const it of items) { if (it.wall) { drawWall(ctx, ...it.wall); continue; } if (it.ice) { drawIce(it.ice, t); continue; } drawUnit(it.u, t, it.u === u); }
     for (const s of SHOTS) drawShot(s);
-    drawZaps(); drawLinks(t); drawSpins();
+    drawZaps(); drawLinks(t); drawSpins(); drawJets(); drawSpikes();
     for (const l of TLABELS.splice(0)) drawTLabel(l);
     for (let i = HEALFX.length - 1; i >= 0; i--) { const f = HEALFX[i], a = (performance.now() - f.t0) / 1100; if (a >= 1) { HEALFX.splice(i, 1); continue; }   // the golden healing circle with rising light
       const m = center(f.c, f.r), x = m.x + OX, y = m.y + OY, k = 1 - a; hexFill(ctx, f.c, f.r, `rgba(255,225,90,${0.32 * k})`, `rgba(255,240,150,${0.95 * k})`, 3);
@@ -3090,6 +3225,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (x.wet) { ctx.save(); ctx.translate(bx + 4, by + 3); ctx.scale(1, SQ); ctx.fillStyle = 'rgba(40,110,190,0.35)'; ctx.beginPath(); ctx.ellipse(0, 0, U * 0.62, U * 0.5, 0.3, 0, 7); ctx.fill();
         for (let i = 0; i < 2; i++) { const a = (t * 0.7 + i * 0.5 + hash(i, 3)) % 1; ctx.strokeStyle = `rgba(190,230,255,${0.6 * (1 - a)})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(U * 0.25 * (hash(i, 4) - 0.5), 0, 4 + a * U * 0.45, 0, 7); ctx.stroke(); }
         ctx.restore(); }
+      if (TYPES[x.type].fireGlow) { const R = U * 1.25 * (1 + 0.05 * Math.sin(t * 7) + 0.03 * Math.sin(t * 17)), g = ctx.createRadialGradient(bx, by, 0, bx, by, R);   // Madorin's fire lights the floor
+        g.addColorStop(0, 'rgba(255,150,60,0.42)'); g.addColorStop(0.6, 'rgba(230,100,30,0.2)'); g.addColorStop(1, 'rgba(200,70,10,0)'); ctx.save(); ctx.translate(bx, by); ctx.scale(1, SQ); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.restore(); }
+      if (x.blueBurn) { const R = U * 0.85 * (1 + 0.06 * Math.sin(t * 8)), g = ctx.createRadialGradient(bx, by, 0, bx, by, R); g.addColorStop(0, 'rgba(90,170,255,0.5)'); g.addColorStop(1, 'rgba(20,60,255,0)');
+        ctx.save(); ctx.translate(bx, by); ctx.scale(1, SQ); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.restore(); }
       if (burn) { const R = U * (0.8 + 0.08 * burn) * (1 + 0.06 * Math.sin(t * 9)), g = ctx.createRadialGradient(bx, by, 0, bx, by, R); g.addColorStop(0, 'rgba(255,170,60,0.55)'); g.addColorStop(1, 'rgba(255,80,0,0)');
         ctx.save(); ctx.translate(bx, by); ctx.scale(1, SQ); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.restore(); }
     }
@@ -3106,15 +3245,35 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (x.wet && front) for (let i = 0; i < 6; i++) {                                  // wet: drops running off him
       const a = (t * 0.9 + hash(i, 12)) % 1, px = bx + (hash(i, 13) - 0.5) * U * 0.9, py = by - H * (0.75 - 0.75 * a * a), r = 2.2 + hash(i, 14);
       ctx.fillStyle = `rgba(150,210,255,${0.85 * (1 - a * 0.6)})`; ctx.beginPath(); ctx.moveTo(px, py - r * 2.4); ctx.quadraticCurveTo(px + r, py - r * 0.4, px, py + r); ctx.quadraticCurveTo(px - r, py - r * 0.4, px, py - r * 2.4); ctx.fill(); }
-    if (burn) {                                                                         // burning: flickering flames around him, more for every stack
+    for (const [burn, blue] of [[(x.burns || []).length, false], [x.blueBurn || 0, true]]) if (burn) {                                                                         // burning: flickering flames around him, more for every stack
       const n = Math.min(10, 3 + 2 * burn); ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < n; i++) { const a = i / n * 6.283 + hash(i, 15), s = Math.sin(a); if ((s > 0) !== front) continue;
         const px = bx + Math.cos(a) * rr * 0.7, py = by + s * rr * 0.7 * SQ - H * 0.05, fl = 0.75 + 0.25 * Math.sin(t * (11 + i) + i * 2) + 0.12 * Math.sin(t * 23 + i), h = H * (0.32 + 0.25 * hash(i, 16)) * fl, w = 7 + 4 * hash(i, 17), sw = Math.sin(t * 6 + i * 1.7) * w * 0.8;
-        const g = ctx.createLinearGradient(px, py, px, py - h); g.addColorStop(0, 'rgba(255,80,10,0.85)'); g.addColorStop(0.45, 'rgba(255,160,30,0.75)'); g.addColorStop(1, 'rgba(255,240,150,0)');
+        const g = ctx.createLinearGradient(px, py, px, py - h); g.addColorStop(0, blue ? 'rgba(30,90,255,0.85)' : 'rgba(255,80,10,0.85)'); g.addColorStop(0.45, blue ? 'rgba(80,170,255,0.75)' : 'rgba(255,160,30,0.75)'); g.addColorStop(1, blue ? 'rgba(200,240,255,0)' : 'rgba(255,240,150,0)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(px - w, py); ctx.bezierCurveTo(px - w, py - h * 0.5, px + sw - w * 0.3, py - h * 0.7, px + sw, py - h); ctx.bezierCurveTo(px + sw + w * 0.2, py - h * 0.6, px + w, py - h * 0.4, px + w, py); ctx.closePath(); ctx.fill(); }
       if (front) for (let i = 0; i < 4 + burn; i++) { const a = (t * 0.8 + hash(i, 18)) % 1, px = bx + (hash(i, 19) - 0.5) * U + Math.sin(t * 3 + i) * 5, py = by - H * 0.2 - a * H * 0.9;
-        ctx.fillStyle = `rgba(255,${180 + 60 * hash(i, 20) | 0},80,${1 - a})`; ctx.beginPath(); ctx.arc(px, py, 1.8, 0, 7); ctx.fill(); }
+        ctx.fillStyle = blue ? `rgba(150,${200 + 50 * hash(i, 20) | 0},255,${1 - a})` : `rgba(255,${180 + 60 * hash(i, 20) | 0},80,${1 - a})`; ctx.beginPath(); ctx.arc(px, py, 1.8, 0, 7); ctx.fill(); }
       ctx.restore(); }
+    if (front && TYPES[x.type].fireGlow) { const [fx, fy] = meshPt(x, [3.0, 19.4, 1.9], bx, by);   // the fire held in the trident, and its smoke
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 6; i++) { const fl = 0.75 + 0.25 * Math.sin(t * (12 + i) + i), h = (16 + 10 * hash(i, 30)) * fl, w = 5 + 3 * hash(i, 31), px = fx + (i - 2.5) * 2.2, sw = Math.sin(t * 7 + i * 1.9) * 4;
+        const g = ctx.createLinearGradient(px, fy, px, fy - h); g.addColorStop(0, 'rgba(255,90,10,0.9)'); g.addColorStop(0.5, 'rgba(255,190,60,0.8)'); g.addColorStop(1, 'rgba(255,250,200,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(px - w, fy + 3); ctx.bezierCurveTo(px - w, fy - h * 0.5, px + sw, fy - h * 0.7, px + sw, fy - h); ctx.bezierCurveTo(px + sw + 2, fy - h * 0.6, px + w, fy - h * 0.4, px + w, fy + 3); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      for (let i = 0; i < 5; i++) { const a = (t * 0.45 + i / 5) % 1, px = fx + Math.sin(t * 1.3 + i * 2) * 6 * a + a * 6, py = fy - 22 - a * 70, r = 3 + a * 7;
+        ctx.fillStyle = `rgba(230,205,170,${0.5 * (1 - a)})`; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); } }
+    if (front && hasSkill(x, 'shieldpool')) { const cap = SKILLS.shieldpool.cap(x.lvl), f = (x.sp || 0) / cap, hit = x.shT0 ? Math.max(0, 1 - (performance.now() - x.shT0) / 600) : 0,   // Davina's shield: a shimmering barrier, redder as it fills
+        melt = x.meltT0 ? Math.max(0, 1 - (performance.now() - x.meltT0) / 900) : 0, R = U * 0.72, Hh = H * 1.08;
+      if (f < 1 || hit) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const cr = 255, cg = 210 - 150 * f | 0, cb = 140 - 110 * f | 0, al = (0.12 + 0.1 * Math.sin(t * 3)) * (1 - f * 0.6) + hit * 0.45 + melt * 0.3;
+        ctx.beginPath(); ctx.ellipse(bx, by - Hh * 0.45, R, Hh * 0.62, 0, 0, 7); const g = ctx.createRadialGradient(bx, by - Hh * 0.45, R * 0.3, bx, by - Hh * 0.45, Hh * 0.65);
+        g.addColorStop(0, `rgba(${cr},${cg},${cb},0)`); g.addColorStop(0.85, `rgba(${cr},${cg},${cb},${al * 0.6})`); g.addColorStop(1, `rgba(${cr},${cg},${cb},${al * 1.5})`); ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = `rgba(${cr},${cg + 30},${cb + 40},${Math.min(1, al * 2.2)})`; ctx.lineWidth = 1.5; ctx.stroke();
+        for (let k = 0; k < 3; k++) { const yy = by - Hh * 0.45 + Math.sin(t * 1.5 + k * 2.1) * Hh * 0.5; const ww = R * Math.sqrt(Math.max(0, 1 - ((yy - (by - Hh * 0.45)) / (Hh * 0.62)) ** 2));   // shimmer bands
+          ctx.strokeStyle = `rgba(255,240,220,${al * 0.9})`; ctx.beginPath(); ctx.ellipse(bx, yy, ww, ww * 0.25, 0, 0, Math.PI); ctx.stroke(); }
+        if (f > 0.4) { ctx.strokeStyle = `rgba(255,120,90,${0.25 + f * 0.4})`; ctx.lineWidth = 1.2; ctx.beginPath();   // cracks as the damage builds up
+          for (let k = 0; k < Math.round(f * 7); k++) { const a0 = hash(k, 40) * 6.283, px = bx + Math.cos(a0) * R * 0.75, py = by - Hh * 0.45 + Math.sin(a0) * Hh * 0.5; ctx.moveTo(px, py); ctx.lineTo(px + (hash(k, 41) - 0.5) * 16, py + (hash(k, 42) - 0.5) * 16); ctx.lineTo(px + (hash(k, 43) - 0.5) * 24, py + (hash(k, 44) - 0.5) * 22); }
+          ctx.stroke(); }
+        ctx.restore(); } }
     if (x.linkBy && byId(x.linkBy) && front) { const cy = by - H * 0.88;          // blinded by the mind link: a purple mist swirling round the eyes
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 14; i++) { const a = t * 2.2 + i * 0.449, px = bx + Math.cos(a) * 15, py = cy + Math.sin(a) * 5 + Math.sin(t * 3 + i) * 1.5, r = 2.6 + 1.6 * Math.sin(i * 1.3 + t * 4);
@@ -3146,6 +3305,28 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       const g = ctx.createRadialGradient(px, py, 0, px, py, 9); g.addColorStop(0, 'rgba(255,220,255,0.95)'); g.addColorStop(1, 'rgba(160,60,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 9, 0, 7); ctx.fill();
       ctx.restore(); } }
   const SPINS = [];
+  const JETS = [], SPIKES = [];
+  function drawJets() {                               // Jet Flame: a roaring stream of blue fire along the line
+    const now = performance.now();
+    for (let i = JETS.length - 1; i >= 0; i--) { const j = JETS[i], a = (now - j.t0) / 1100; if (a >= 1) { JETS.splice(i, 1); continue; }
+      const L = Math.hypot(j.x2 - j.x1, j.y2 - j.y1), ux = (j.x2 - j.x1) / L, uy = (j.y2 - j.y1) / L, grow = Math.min(1, a * 3.5), fade = a > 0.7 ? (1 - a) / 0.3 : 1;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 70; k++) { const h = Math.sin(k * 91.7) * 43758.5453, r1 = h - Math.floor(h), q = ((r1 + now / 380) % 1) * grow, w = 6 + q * 22, px = j.x1 + ux * L * q - uy * Math.sin(k * 3.1 + now / 70) * w * 0.6 + OX, py = j.y1 + uy * L * q + ux * Math.sin(k * 3.1 + now / 70) * w * 0.35 + OY;
+        const R = 5 + q * 13, g = ctx.createRadialGradient(px, py, 0, px, py, R); g.addColorStop(0, `rgba(235,250,255,${0.85 * fade})`); g.addColorStop(0.35, `rgba(90,170,255,${0.6 * fade})`); g.addColorStop(1, 'rgba(20,60,220,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, R, 0, 7); ctx.fill(); }
+      ctx.restore(); } }
+  function drawSpikes() {                             // Spikey Shield: steel spikes burst out of her shield into the enemy
+    const now = performance.now();
+    for (let i = SPIKES.length - 1; i >= 0; i--) { const sp = SPIKES[i], a = (now - sp.t0) / 650; if (a >= 1) { SPIKES.splice(i, 1); continue; }
+      const u = sp.u, t = sp.t, x1 = u.x + OX, y1 = u.y - 32 + OY, x2 = t.x + OX, y2 = t.y - 30 + OY, L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, ext = a < 0.35 ? a / 0.35 : a < 0.7 ? 1 : (1 - a) / 0.3;
+      for (let k = -3; k <= 3; k++) { const ang = k * 0.16, cx = ux * Math.cos(ang) - uy * Math.sin(ang), cy = ux * Math.sin(ang) + uy * Math.cos(ang), len = (L * 0.85 - Math.abs(k) * 6) * ext, bx = x1 + ux * 10, by = y1 + uy * 10;
+        ctx.beginPath(); ctx.moveTo(bx - cy * 4, by + cx * 4); ctx.lineTo(bx + cx * len, by + cy * len); ctx.lineTo(bx + cy * 4, by - cx * 4); ctx.closePath();
+        const g = ctx.createLinearGradient(bx, by, bx + cx * len, by + cy * len); g.addColorStop(0, '#7a1a1a'); g.addColorStop(0.5, '#d8dce4'); g.addColorStop(1, '#ffffff'); ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = 'rgba(40,20,20,0.7)'; ctx.lineWidth = 1; ctx.stroke(); }
+      if (a > 0.3 && a < 0.6) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x2, y2, 0, x2, y2, 26); g.addColorStop(0, 'rgba(255,220,200,0.8)'); g.addColorStop(1, 'rgba(255,60,40,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x2, y2, 26, 0, 7); ctx.fill(); ctx.restore(); } } }
+  function meshPt(x, q, bx, by) {                    // where a point of a unit's model lands on the screen (16 facings, like the sprite)
+    const TAU = Math.PI * 2, th = Math.round((((x.face % TAU) + TAU) % TAU) / TAU * 16) % 16 / 16 * TAU, c = Math.cos(th), s = Math.sin(th), ds = drawScale;
+    return [bx + (q[0] * c + q[2] * s) * ds * K, by + ((-q[0] * s + q[2] * c) * ds * SQ - q[1] * ds * CE) * K]; }
   function drawSpins() {                              // Blade Dance: silver slashes sweeping round her
     for (let i = SPINS.length - 1; i >= 0; i--) { const f = SPINS[i], a = (performance.now() - f.t0) / 600; if (a >= 1) { SPINS.splice(i, 1); continue; }
       const bx = f.u.x + OX, by = f.u.y + OY - 30; ctx.save(); ctx.translate(bx, by); ctx.scale(1, 0.55);
@@ -3194,6 +3375,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const m = meshOf(x.type), top = by - m.hMax * K * CE - 12 - (T.orbs ? U * 0.78 : 0), w = 46, f = x.hp / T.hp;     // health bar over the head
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(bx - w / 2 - 1.5, top - 1.5, w + 3, 8);
     ctx.fillStyle = f > 0.5 ? '#6fbf4f' : f > 0.25 ? '#d9b040' : '#d0483c'; ctx.fillRect(bx - w / 2, top, w * f, 5);
+    if (hasSkill(x, 'shieldpool')) { const sx = bx - w / 2 - 14, sy = top + 2, cap = SKILLS.shieldpool.cap(x.lvl);   // Davina: the red shield token with the damage it holds
+      ctx.beginPath(); ctx.moveTo(sx - 10, sy - 10); ctx.quadraticCurveTo(sx, sy - 14, sx + 10, sy - 10); ctx.lineTo(sx + 9, sy + 1); ctx.quadraticCurveTo(sx + 7, sy + 10, sx, sy + 13); ctx.quadraticCurveTo(sx - 7, sy + 10, sx - 9, sy + 1); ctx.closePath();
+      ctx.fillStyle = (x.sp || 0) >= cap ? '#7a1010' : '#e02020'; ctx.fill(); ctx.strokeStyle = '#1a0505'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.font = 'bold 11px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(String(x.sp || 0), sx, sy + 3); }
     if (x.taunt > 0) { const sx = bx, sy = top - 22 - Math.sin(t * 3) * 2;   // Cold Taunt: a frosty blue shield over him, and a cold pulse
       const k = (t * 0.6) % 1; ctx.beginPath(); ctx.ellipse(bx, by, U * (0.7 + k * 1.4), U * (0.7 + k * 1.4) * SQ, 0, 0, 7); ctx.strokeStyle = `rgba(150,215,255,${0.55 * (1 - k)})`; ctx.lineWidth = 3; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(sx - 11, sy - 9); ctx.quadraticCurveTo(sx, sy - 13, sx + 11, sy - 9); ctx.lineTo(sx + 10, sy + 1); ctx.quadraticCurveTo(sx + 8, sy + 10, sx, sy + 14); ctx.quadraticCurveTo(sx - 8, sy + 10, sx - 10, sy + 1); ctx.closePath();
@@ -3305,6 +3490,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (u.fleeing) h += `<div class="warn" style="color:#ffd0a0">😱 ${tr('Running away to the edge of the room.')}</div>`;
     if (u.ctrlBy) h += `<div class="state" style="color:#e0a0ff">🌀 ${tr('Mind Control: play its move now. It is paralyzed afterwards.')}</div>`;
     if (u.wet) h += `<div class="warn" style="color:#8fd0ff">💧 ${tr('Wet: Electric Current stuns it. Fire dries it.')}</div>`;
+    if (hasSkill(u, 'shieldpool')) h += `<div class="state" style="color:#ff9a8a">🛡 ${tr('Shield')}: <b>${u.sp || 0}</b> / ${SKILLS.shieldpool.cap(u.lvl)} ${tr('damage stored (takes the damage first, loses 1 every turn).')}</div>`;
+    if (u.blueBurn) h += `<div class="warn" style="color:#80c0ff">🔥 ${tr('Blue burning')} ×${u.blueBurn}: ${tr('takes {n} at the start of its turn, it never goes out.', { n: u.blueBurn })}</div>`;
     if ((u.burns || []).length) h += `<div class="warn" style="color:#ffa040">🔥 ${tr('Burning')} ×${u.burns.length}: ${tr('takes {n} at the start of its turn.', { n: u.burns.length })}</div>`;
     if (!(u.rooted || u.rootLeft) && chilled(u)) h += `<div class="warn" style="color:#9fe0ff">❄ ${tr('Glacial Arrow')}: ${tr(u.slowNext ? '-1 move on its next turn.' : 'Frozen Solid can be used on it.')}</div>`;
     if (T.noAttack) h += `<div class="state">${tr('It can not attack. It lights up its tile and 1 tile around it (fog of war, later).')}</div>`;
