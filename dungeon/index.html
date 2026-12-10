@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.18-preview</div>
+<div id="ver">MY Dungeon Run v0.19-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -828,6 +828,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'You can do a backflip from 1 range of a unit. The backflip push target gets stunned. The backflip moves Archer {n} tiles away in a direct line. The tile Archer lands has to be empty.': '1 menzildeki bir birimden geriye takla atabilirsin. Taklanın ittiği hedef sersemler. Takla Okçuyu düz bir çizgide {n} kare uzağa taşır. Okçunun indiği kare boş olmalı.',
     'In a direct line within 5 range, pushes a target {n} tile with 3 damage. If the tile behind is occupied, the unit there and the unit whose been pushed gets stunned.': '5 menzilde düz bir çizgide hedefi 3 hasarla {n} kare iter. Arkadaki kare doluysa oradaki birim ve itilen birim sersemler.',
     'Pick tiles within 5 range.': '5 menzil içinde kare seç.', 'Arrow Rain: pick {k} more tile(s) (Esc: cancel).': 'Ok Yağmuru: {k} kare daha seç (Esc: iptal).',
+    'Vampire Countess': 'Vampir Kontes', 'Have Some Blood': 'Biraz Kan Al', 'Blood Bath': 'Kan Banyosu', 'Sucking': 'Emme', 'Blood orbs': 'Kan küreleri', 'orbs': 'küre',
+    'Not enough blood orbs.': 'Yeterli kan küresi yok.', 'No lifesteal': 'Can çalma yok', 'Lifesteal': 'Can çalma',
+    'You have max amount of 6 blood orb around you which you will spawn with 3 of them as blood, 3 of them as empty to a dungeon.': 'Etrafında en fazla 6 kan küresi olur; zindana 3 tanesi kanla dolu, 3 tanesi boş başlarsın.',
+    "Lifesteal: her basic attacks heal her by the damage dealt. Can't lifesteal on undeads and robots. But can still damage them.": 'Can çalma: normal saldırıları verdiği hasar kadar onu iyileştirir. Ölümsüzlerden ve robotlardan can çalamaz ama yine de onlara hasar verebilir.',
+    'You can use your filled blood orbs to damage a target. 1 blood orb = {n} damage.': 'Dolu kan kürelerini bir hedefe hasar vermek için kullanabilirsin. 1 kan küresi = {n} hasar.',
+    'You can heal yourself or an ally with blood orbs. 1 blood orb = {n} hp.': 'Kan küreleriyle kendini veya bir müttefiki iyileştirebilirsin. 1 kan küresi = {n} can.',
+    'Basic attacks can fill one blood orb if 10D is {list}.': 'Normal saldırılar 10D {list} gelirse bir kan küresi doldurur.', 'Basic attacks will fill one blood orb.': 'Normal saldırılar bir kan küresi doldurur.',
     '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
@@ -1309,6 +1316,42 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  function buildVampire(team) {               // Vampire Countess: floating, big tattered bat wings, red gown, silver spiked collar, green gems
+    const m = { v: [], f: [] }, SKIN = [150, 168, 178], RED = [150, 30, 38], DRED = [84, 16, 24], DARK = [44, 30, 34], SIL = [196, 200, 204], DSIL = [130, 134, 140],
+          GEM = [120, 214, 40], WING = [46, 78, 82], DWING = [26, 46, 50], HAIR = [38, 24, 28];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    part(m, boxG(0.9, 7.2, 0.8, 2.9, 2.3), RED, { p: [0, 1.6, 0] });                                     // the gown narrows to a point: she floats
+    part(m, boxG(0.5, 6.6, 0.2, 2.6), DRED, { p: [0, 2.0, 0.95], bias: 1 });                             // dark front panel
+    for (const y of [4.4, 6.6]) part(m, boxG(0.6, 0.8, 0.3), GEM, { p: [0, y, 1.15], bias: 2 });
+    part(m, boxG(2.7, 3.8, 1.7, 1.15, 1.05), DRED, { p: [0, 8.6, 0] });                                  // bodice
+    part(m, boxG(1.0, 2.0, 0.2), RED, { p: [0, 9.4, 0.88], bias: 1 });
+    part(m, boxG(0.6, 0.8, 0.3), GEM, { p: [0, 10.2, 0.98], bias: 2 });
+    part(m, boxG(3.0, 0.5, 1.9), SIL, { p: [0, 8.6, 0] });                                               // silver belt
+    for (const sx of [-1, 1]) { part(m, boxG(1.3, 1.0, 1.6, 0.8, 0.9), SIL, { p: [sx * 1.75, 11.6, 0] });   // spiked pauldrons
+      seg([sx * 2.0, 12.4, 0], [sx * 2.9, 13.6, -0.2], 0.3, SIL);
+      seg([sx * 1.7, 11.6, 0.1], [sx * 2.3, 9.0, 0.4], 0.75, SKIN); seg([sx * 2.3, 9.0, 0.4], [sx * 2.2, 6.8, 0.9], 0.65, DARK);   // thin arms, dark gloves
+      for (const dz of [-0.2, 0.2]) seg([sx * 2.2, 6.8, 0.9 + dz], [sx * 2.3, 5.9, 1.1 + dz], 0.14, SIL); }   // claws
+    part(m, boxG(0.7, 0.7, 0.7), SKIN, { p: [0, 12.3, 0] });
+    part(m, boxG(1.3, 1.6, 1.35), SKIN, { p: [0, 12.8, 0.05] });                                         // pale face
+    part(m, boxG(1.5, 1.5, 1.2, 0.9, 0.9), HAIR, { p: [0, 13.4, -0.35] });                               // dark hair
+    part(m, boxG(1.2, 2.6, 0.6, 0.8), HAIR, { p: [0, 10.8, -0.75] });
+    part(m, boxG(0.4, 0.5, 0.2), GEM, { p: [0, 14.0, 0.75], bias: 2 });                                  // circlet gem
+    for (const sx of [-1, 1]) seg([sx * 0.5, 14.3, 0.4], [sx * 0.9, 15.8, 0.2], 0.22, SIL);               // little silver horns
+    part(m, prismG([[-1.4, 0], [1.4, 0], [3.4, 1.8], [3.7, 3.7], [2.1, 2.7], [1.0, 3.5], [0, 2.9], [-1.0, 3.5], [-2.1, 2.7], [-3.7, 3.7], [-3.4, 1.8]], 0.3), SIL, { p: [0, 11.4, -1.4] });   // high collar: silver rim
+    part(m, prismG([[-1.2, 0.3], [1.2, 0.3], [3.0, 1.9], [3.1, 3.1], [2.0, 2.4], [1.0, 3.1], [0, 2.6], [-1.0, 3.1], [-2.0, 2.4], [-3.1, 3.1], [-3.0, 1.9]], 0.3), RED, { p: [0, 11.4, -1.13] });     // its red inside
+    for (const sx of [-1, 1]) {                                                                          // the wings, swept back
+      const r = [0, sx * 0.4, 0], P = q => add(rot([sx * q[0], q[1], 0], r), [0, 0, -1.3]);
+      const out = [[0.9, 11.6], [4.6, 15.8], [8.8, 14.3], [9.6, 9.8], [8.8, 5.6], [7.5, 7.9], [6.1, 4.8], [4.8, 7.4], [3.4, 5.4], [2.2, 8.2], [1.2, 9.4]];
+      part(m, prismG(out.map(([x, y]) => [sx * x, y]), 0.22), WING, { r, p: [0, 0, -1.3] });
+      seg(P([0.9, 11.6]), P([4.6, 15.8]), 0.55, DWING); seg(P([4.6, 15.8]), P([8.8, 14.3]), 0.45, DWING);           // wing arm
+      for (const q of [[9.6, 9.8], [8.8, 5.6], [6.1, 4.8], [3.4, 5.4]]) seg(P([4.6, 15.8]), P(q), 0.24, DWING);      // finger bones
+      part(m, boxG(1.0, 1.0, 0.9), SIL, { p: add(P([4.6, 15.8]), [0, -0.5, 0]) }); part(m, boxG(0.45, 0.6, 0.5), GEM, { p: add(P([4.6, 15.8]), [0, -0.3, 0.4]), bias: 2 });   // silver cuff, green gem
+      for (const q of [[8.8, 5.6], [6.1, 4.8], [3.4, 5.4]]) seg(P(q), P([q[0] + 0.2, q[1] - 1.4]), 0.22, DSIL);      // claws at the wing tips
+    }
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1324,11 +1367,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     aulmer:       { name: 'Aulmer', side: 'hero', hp: 25, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildAulmer, skills: ['agile', 'myblade', 'noescape'], passive: 'reaper' },
     arnold:       { name: 'Arnold', side: 'hero', hp: 45, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildArnold, skills: ['duelist', 'parry', 'anger'], passive: 'glass' },
     archer:       { name: 'Archer', side: 'hero', hp: 25, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildArcherHero, shot: 'arrow', skills: ['arrowrain', 'backflip', 'pusharrow'], passive: 'archdice' },
+    vampire:      { name: 'Vampire Countess', side: 'hero', hp: 20, atk: 1, mv: 2, rng: 5, orbs: 6, lifesteal: true, build: buildVampire, shot: 'blood', skills: ['blood', 'bloodbath', 'sucking'], passive: 'bloodorbs' },
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
-    skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
-    skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
-    brute:   { name: 'Ghoul Brute', side: 'monster', hp: 14, atk: 4, mv: 2, rng: 1, build: t => bleach(buildWarrior(t, 'battleaxe')) },
-    lord:    { name: 'Bone Lord', side: 'monster', hp: 24, atk: 5, mv: 3, rng: 1, build: t => { const m = bleach(buildKnight([160, 170, 190])); part(m, cylG(1.6, 1.6, 8, 1.9), [150, 200, 240], { p: [0, 17.2, 0] }); return m; } },
+    skeleton:{ name: 'Skeleton', side: 'monster', undead: true, hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
+    skarcher:{ name: 'Skeleton Archer', side: 'monster', undead: true, hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
+    brute:   { name: 'Ghoul Brute', side: 'monster', undead: true, hp: 14, atk: 4, mv: 2, rng: 1, build: t => bleach(buildWarrior(t, 'battleaxe')) },
+    lord:    { name: 'Bone Lord', side: 'monster', undead: true, hp: 24, atk: 5, mv: 3, rng: 1, build: t => { const m = bleach(buildKnight([160, 170, 190])); part(m, cylG(1.6, 1.6, 8, 1.9), [150, 200, 240], { p: [0, 17.2, 0] }); return m; } },
   };
   const MESH = {};
   const meshOf = type => MESH[type] || (MESH[type] = TYPES[type].build(TYPES[type].side === 'hero' ? HERO_COL : MON_COL));
@@ -1425,6 +1469,14 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     pusharrow: { name: 'Pushing Arrow', cost: () => 4, free: true, tiles: l => l, amt: () => 3, target: 'enemy',
       text: l => tr("(This skill doesn't cost turn)") + ' ' + tr('In a direct line within 5 range, pushes a target {n} tile with 3 damage. If the tile behind is occupied, the unit there and the unit whose been pushed gets stunned.', { n: SKILLS.pusharrow.tiles(l) }),
       ok: (u, t) => t && t.side !== u.side && !!straightTo(u, t, 5) },
+    blood: { name: 'Have Some Blood', orbs: true, cost: () => 0, pick: [1, 2, 3, 4, 5, 6], per: l => l, target: 'enemy',
+      text: l => tr('You can use your filled blood orbs to damage a target. 1 blood orb = {n} damage.', { n: SKILLS.blood.per(l) }),
+      ok: (u, t) => t && t.side !== u.side && hexDist([u.col, u.row], [t.col, t.row]) <= 5 },
+    bloodbath: { name: 'Blood Bath', orbs: true, cost: () => 0, pick: [1, 2, 3, 4, 5, 6], per: l => l, target: 'friend',
+      text: l => tr('You can heal yourself or an ally with blood orbs. 1 blood orb = {n} hp.', { n: SKILLS.bloodbath.per(l) }),
+      ok: (u, t) => t && t.side === u.side && hexDist([u.col, u.row], [t.col, t.row]) <= 5 && t.hp < TYPES[t.type].hp },
+    sucking: { name: 'Sucking', cost: () => 0, kind: 'passive', need: l => [6, 7, 8, 9, 10][l - 1],
+      text: l => l >= 5 ? tr('Basic attacks will fill one blood orb.') : tr('Basic attacks can fill one blood orb if 10D is {list}.', { list: rollList(SKILLS.sucking.need(l)) }) },
     giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
@@ -1432,6 +1484,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    bloodorbs: { name: 'Vampire Countess', text: () => tr('You have max amount of 6 blood orb around you which you will spawn with 3 of them as blood, 3 of them as empty to a dungeon.') + ' ' + tr("Lifesteal: her basic attacks heal her by the damage dealt. Can't lifesteal on undeads and robots. But can still damage them.") },
     archdice: { name: 'Archer', text: () => tr("Roll the Archer's dice when you do a basic attack. If it is arrow symbol -> it is normal damage. If it is arrow in the knee symbol -> normal damage + stun. If it is headshot symbol -> double of normal damage.") },
     glass: { name: 'Arnold', text: () => tr('Takes double damage from ranged attacks.') },
     reaper: { name: 'Aulmer', text: () => tr('For every unit you kill, you get "x" without passing max amount. If the unit you killed is stun immune unit, you get "xx". If the unit you killed is a hero you get "xxx". (a hero who is also stun immune still gives "xxx")') },
@@ -1460,7 +1513,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const masterOf = u => u && TYPES[u.type].tether ? byId(u.owner) : null;
   function makeUnit(type, c, r) {
     const T = TYPES[type], m = center(c, r);
-    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mana: T.mana || 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0, chain: false, undying: 0, stun: false, stunNow: false, guard: null,
+    return { id: nextId++, type, side: T.side, col: c, row: r, hp: T.hp, mana: T.mana || 0, blood: T.orbs ? 3 : 0, lvl: 1, mv: 0, moved: false, acted: false, bonus: 0, chain: false, undying: 0, stun: false, stunNow: false, guard: null,
       x: m.x, y: m.y, face: T.side === 'hero' ? Math.PI / 2 : -Math.PI / 2, anim: { walk: null, atk: 0, die: 0, quad: !!T.quad }, flash: 0, dead: false };
   }
   function addUnit(type, c, r) {                     // a hero with a companion brings it along on a free tile next to him
@@ -1492,6 +1545,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('aulmer', 3, 3);
       addUnit('arnold', 2, 3);
       addUnit('archer', 1, 9);
+      addUnit('vampire', 3, 10);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -1623,6 +1677,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         for (const a of living().filter(a => a !== u && a.side === u.side && hexDist([a.col, a.row], [u.col, u.row]) <= 1)) { const n = Math.min(dmg, TYPES[a.type].hp - a.hp); if (n > 0) { a.hp += n; floatText(a.x, headY(a) - 18, '+' + n, '#7fe07a'); } } }
     }
     while (DYING.size) await sleep(50);
+    if (hasSkill(u, 'sucking') && !u.dead && u.blood < TYPES[u.type].orbs) {         // Sucking: a basic attack may fill one blood orb
+      const need = SKILLS.sucking.need(u.lvl), r = 1 + Math.floor(Math.random() * 10), ok = r <= need;
+      floatText(u.x, headY(u) - 22, '🎲 ' + r + (ok ? '  +1 🩸' : ''), ok ? '#ff6070' : '#c8b8a0', 22); if (ok) u.blood++; await sleep(200); }
     if (T.rng === 1 && !t.dead && hasSkill(t, 'hardshield')) {               // Hard Shield: a melee attacker may get stunned
       const need = SKILLS.hardshield.need(t.lvl), r = d20(), ok = r <= need;
       floatText(t.x, headY(t) - 22, '🎲 ' + r, ok ? '#ffd060' : '#c8b8a0', 26);
@@ -1648,16 +1705,20 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if ((v.duelTo || 0) > G.turn && ++v.duelHits > 1) dmg = Math.max(0, dmg - SKILLS.duelist.red(v.lvl));    // Duelist Advance: every attack after the first is weaker
     if (ranged(u) && TYPES[v.type].passive === 'ironwall' && normalUnit(u)) { floatText(v.x, headY(v), '🛡 ' + tr('Blocked'), '#c8d8ff', 22); toast(tr('Ranged damage of normal units does nothing to Iron Shield.')); await sleep(200); return v; }
     if (TYPES[v.type].passive === 'holyblock' && Math.random() < 0.5) { floatText(v.x, headY(v), '🛡 ' + tr('Blocked'), '#ffe9a0', 24); toast(tr('Paladin blocks the attack.')); await sleep(200); return v; }
-    await hurt(v, dmg, u); return v; }
+    const h0 = v.hp; await hurt(v, dmg, u);
+    if (TYPES[u.type].lifesteal && !u.dead && h0 > v.hp) { const V = TYPES[v.type];          // Vampire Countess: her basic attacks heal her, but not from undead or robots
+      if (V.undead || V.robot) floatText(u.x, headY(u) - 40, tr('No lifesteal'), '#c8b8a0', 18);
+      else { const n = Math.min(h0 - v.hp, TYPES[u.type].hp - u.hp); if (n > 0) { u.hp += n; floatText(u.x, headY(u) - 40, '+' + n + ' ' + tr('Lifesteal').toLowerCase(), '#ff6070', 20); } } }
+    return v; }
   async function killedBy(u, t) {                      // Aulmer: mana for every kill, and a whole new turn
-    if (TYPES[u.type].passive === 'reaper') { const T = TYPES[t.type], n = T.mana ? 3 : T.stunImmune ? 2 : 1, g = Math.min(n, TYPES[u.type].mana - u.mana);
+    if (TYPES[u.type].passive === 'reaper') { const T = TYPES[t.type], n = T.mana || T.orbs ? 3 : T.stunImmune ? 2 : 1, g = Math.min(n, TYPES[u.type].mana - u.mana);
       if (g > 0) { u.mana += g; floatText(u.x, headY(u) - 40, '+' + g + ' ' + tr('Mana').toLowerCase(), '#8fb8ff', 22); } }
     if (hasSkill(u, 'agile') && u.side === G.side) { u.mv = TYPES[u.type].mv + SKILLS.agile.mv(u.lvl); u.moved = false; u.acted = false;
       floatText(u.x, headY(u) - 18, tr('Extra turn!'), '#ffd060', 24); toast(tr('Aulmer killed a unit: he gets one more turn.')); } }
   const bladeSpot = (u, t) => nbrs(t.col, t.row).filter(([c, r]) => !isWall(c, r) && (!unitAt(c, r) || unitAt(c, r) === u)).sort((a, b) => hexDist(a, [u.col, u.row]) - hexDist(b, [u.col, u.row]))[0] || null;
   const pullSpot = (u, t) => nbrs(u.col, u.row).filter(([c, r]) => !isWall(c, r) && !unitAt(c, r)).sort((a, b) => hexDist(a, [t.col, t.row]) - hexDist(b, [t.col, t.row]))[0] || null;
   const blessed = u => living().filter(a => a !== u && a.side === u.side && hexDist([u.col, u.row], [a.col, a.row]) <= SKILLS.blessing.range(u.lvl));
-  const normalUnit = u => !TYPES[u.type].mana && !TYPES[u.type].boss;      // not a hero (and later, not a boss)
+  const normalUnit = u => !TYPES[u.type].mana && !TYPES[u.type].orbs && !TYPES[u.type].boss;      // not a hero (and later, not a boss)
   function stun(x) {                                   // a stunned unit loses its next turn; stunned on its own turn, it also stops now
     if (TYPES[x.type].stunImmune) { floatText(x.x, headY(x) - 18, tr('immune to stun'), '#c8d8ff', 20); return; }
     x.stun = true; floatText(x.x, headY(x) - 18, '💫 ' + tr('Stunned'), '#ffd060', 24);
@@ -1757,10 +1818,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     await Promise.all(all); t.dead = true; DYING.delete(t);
   }
   async function castSkill(u, id, t, amt) {
-    const S = SKILLS[id], L = u.lvl, cost = amt || (S.costNow ? S.costNow(u) : S.cost(L));
+    const S = SKILLS[id], L = u.lvl, cost = S.orbs ? 0 : amt || (S.costNow ? S.costNow(u) : S.cost(L));
     if (u.mana < cost) { toast(tr('Not enough mana.')); return; }
+    if (S.orbs && !(amt > 0 && u.blood >= amt)) { toast(tr('Not enough blood orbs.')); return; }
     if (silenced(u)) { toast(tr('Silenced: can not use skills this turn.')); return; }
-    if (!S.payLater) u.mana -= cost; if (!freeOf(S, u)) spend(u); G.aim = null;   // Iron giant's range is paid for the giant: it is not his attack
+    if (!S.payLater) u.mana -= cost; if (S.orbs) u.blood -= amt; if (!freeOf(S, u)) spend(u); G.aim = null;   // Iron giant's range is paid for the giant: it is not his attack
     if (t) faceTo(u, t.x, t.y);
     floatText(u.x, headY(u) - 18, tr(S.name), '#9fd0ff', 22);
     if (id === 'healaura') { u.healAura = G.turn; floatText(u.x, headY(u) - 40, tr('Starts next turn'), '#c8e8c8', 18); ui(); return; }
@@ -1773,6 +1835,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (id === 'arrowrain') { for (const [c, r] of t.tiles) G.marks.push({ c, r, side: u.side, by: u.id, amt: SKILLS.arrowrain.amt(L), at: G.turn + 2 }); G.aimTiles = []; ui(); return; }
     if (id === 'backflip') { await backflip(u, t); ui(); return; }
     if (id === 'pusharrow') { await pushArrow(u, t); ui(); return; }
+    if (id === 'blood') { await tween(240, p => { u.anim.atk = p; }); u.anim.atk = 0;
+      const sx = u.x, sy = u.y - 60, ex = t.x, ey = t.y - 40, sh = { kind: 'blood', x: sx, y: sy, ang: 0 }; SHOTS.push(sh);
+      await tween(Math.max(180, Math.hypot(ex - sx, ey - sy) * 0.55), p => { sh.x = sx + (ex - sx) * p; sh.y = sy + (ey - sy) * p - Math.sin(Math.PI * p) * 30; }); SHOTS.splice(SHOTS.indexOf(sh), 1);
+      await hurt(t, amt * SKILLS.blood.per(L), u); while (DYING.size) await sleep(50); ui(); return; }
+    if (id === 'bloodbath') { const n = Math.min(amt * SKILLS.bloodbath.per(L), TYPES[t.type].hp - t.hp); t.hp += n; floatText(t.x, headY(t), '+' + n, '#7fe07a');
+      BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), blood: true }); await sleep(350); ui(); return; }
     if (id === 'raaa') { await jump(u, t.col, t.row); ui(); return; }
     if (id === 'fireball') { await fireball(u, t.col, t.row); ui(); return; }
     if (id === 'flash') { await flash(u, t.col, t.row); ui(); return; }
@@ -1816,9 +1884,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         toast(tr('Arrow Rain: pick {k} more tile(s) (Esc: cancel).', { k: G.aimN - G.aimTiles.length })); ui(); return; }
       if (S.target === 'tile') { const [tc, tr2] = o ? [o.col, o.row] : [c, r];
         if ((S.anyTile || !o) && S.okTile(u, tc, tr2)) { act(() => castSkill(u, G.aim, { col: tc, row: tr2 })); return; } G.aim = null; toast(tr('Pick an empty tile in range.')); refreshReach(); ui(); return; }
-      if (o && S.ok(u, o)) { act(() => castSkill(u, G.aim, o)); return; }
+      if (o && S.ok(u, o)) { const n = S.pick ? G.aimN : undefined; act(() => castSkill(u, G.aim, o, n)); return; }
       if (o && S.target === 'any' && o !== u) { G.aim = null; toast(tr('No empty tile next to him to pull it to.')); refreshReach(); ui(); return; }
-      G.aim = null; toast(tr(S.target === 'enemy' ? 'Out of reach.' : 'Nothing to repair there.')); refreshReach(); ui(); return;
+      G.aim = null; toast(tr(S.target === 'enemy' ? 'Out of reach.' : S === SKILLS.repair ? 'Nothing to repair there.' : 'Nobody to heal there.')); refreshReach(); ui(); return;
     }
     if (o && o.side === G.side) { select(o); return; }
     if (!u) return;
@@ -1840,7 +1908,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const u = selUnit(), S = SKILLS[id]; if (!u || G.busy || !playerTurn()) return;
     if (id === 'healaura' && u.healAura) { u.healAura = 0; floatText(u.x, headY(u) - 18, tr('Aura off'), '#c8b8a0', 20); ui(); return; }   // switching it off is free
     if (!(freeOf(S, u) || canAct(u))) return;
-    if (u.mana < (amt || (S.costNow ? S.costNow(u) ?? S.cost(u.lvl) : S.cost(u.lvl)))) { toast(tr('Not enough mana.')); return; }
+    if (S.orbs ? u.blood < amt : u.mana < (amt || (S.costNow ? S.costNow(u) ?? S.cost(u.lvl) : S.cost(u.lvl)))) { toast(tr(S.orbs ? 'Not enough blood orbs.' : 'Not enough mana.')); return; }
     if (S.target === 'none') { if (S.ok(u)) act(() => castSkill(u, id, null, amt)); else toast(tr(id === 'convert' ? 'Needs more than 15 health and some mana missing.' : 'Nobody to heal there.')); return; }
     G.aim = G.aim === id && !amt ? null : id; G.aimN = amt || 1; G.aimTiles = [];
     if (G.aim) toast(tr(S.target === 'tiles' ? 'Arrow Rain: pick {k} more tile(s) (Esc: cancel).' : 'Pick a target (Esc: cancel).', { k: G.aimN })); refreshReach(); ui();
@@ -1881,6 +1949,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (pa) await castSkill(u, 'pusharrow', pa); }
     if (hasSkill(u, 'backflip') && canAct(u) && !u.moved && u.mana >= SKILLS.backflip.cost(u.lvl)) {
       const nb = foes.find(e => SKILLS.backflip.ok(u, e)); if (nb) { await castSkill(u, 'backflip', nb); return; } }
+    if (hasSkill(u, 'blood') && canAct(u) && !u.moved && u.blood > 0) {   // Countess: finish an enemy with blood, heal a hurt friend, or spend a full set of orbs
+      const per = SKILLS.blood.per(u.lvl), inR = foes.filter(e => SKILLS.blood.ok(u, e));
+      const kl = inR.filter(e => Math.ceil(e.hp / per) <= u.blood && !(canHit(u, [u.col, u.row], e) && e.hp <= dmgOf(u))).sort((a, b) => TYPES[b.type].atk - TYPES[a.type].atk)[0];
+      if (kl) { await castSkill(u, 'blood', kl, Math.ceil(kl.hp / per)); return; }
+      const bp = SKILLS.bloodbath.per(u.lvl), w = living().filter(a => SKILLS.bloodbath.ok(u, a) && TYPES[a.type].hp - a.hp >= 4).sort((a, b) => a.hp / TYPES[a.type].hp - b.hp / TYPES[b.type].hp)[0];
+      if (w && u.blood >= 2) { await castSkill(u, 'bloodbath', w, Math.min(u.blood, Math.ceil((TYPES[w.type].hp - w.hp) / bp))); return; }
+      if (u.blood >= TYPES[u.type].orbs && inR.length) { await castSkill(u, 'blood', inR.sort((a, b) => a.hp - b.hp)[0], 3); return; } }
     if (hasSkill(u, 'fireball') && canAct(u) && !u.moved) {
       if (hasSkill(u, 'convert') && u.mana < SKILLS.fireball.cost(u.lvl) && u.hp >= 15 + 5 && SKILLS.convert.ok(u)) await castSkill(u, 'convert', null);
       if (u.mana >= SKILLS.fireball.cost(u.lvl)) { let fb = null;           // the blast that hurts enemies most, never worth less than his plain attack, friends count double against it
@@ -2066,7 +2141,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     for (const s of SHOTS) drawShot(s);
     for (let i = BURSTS.length - 1; i >= 0; i--) { const b = BURSTS[i], a = (performance.now() - b.t0) / (b.blue ? 450 : 650); if (a >= 1) { BURSTS.splice(i, 1); continue; }
       const R = (b.blue ? 30 : 30 + S * 1.6 * a), g = ctx.createRadialGradient(b.x + OX, b.y + OY - 10, 0, b.x + OX, b.y + OY - 10, R);
-      g.addColorStop(0, b.blue ? `rgba(200,230,255,${1 - a})` : `rgba(255,240,170,${1 - a})`); g.addColorStop(0.5, b.blue ? `rgba(90,150,255,${0.7 * (1 - a)})` : `rgba(255,120,30,${0.8 * (1 - a)})`); g.addColorStop(1, 'rgba(255,60,0,0)');
+      g.addColorStop(0, b.blood ? `rgba(255,170,170,${1 - a})` : b.blue ? `rgba(200,230,255,${1 - a})` : `rgba(255,240,170,${1 - a})`); g.addColorStop(0.5, b.blood ? `rgba(220,20,40,${0.7 * (1 - a)})` : b.blue ? `rgba(90,150,255,${0.7 * (1 - a)})` : `rgba(255,120,30,${0.8 * (1 - a)})`); g.addColorStop(1, 'rgba(255,60,0,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(b.x + OX, b.y + OY - 10, R, R * (b.blue ? 1.6 : 0.8), 0, 0, 7); ctx.fill(); }
     for (let i = FLOATS.length - 1; i >= 0; i--) { const f = FLOATS[i], a = (performance.now() - f.t0) / 1100; if (a >= 1) { FLOATS.splice(i, 1); continue; }
       ctx.font = `bold ${f.size || 30}px Georgia`; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = `rgba(0,0,0,${1 - a})`; ctx.fillStyle = f.col; ctx.globalAlpha = 1 - a * a;
@@ -2086,11 +2161,14 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const a = x.anim, alpha = a.die ? 1 - Math.max(0, a.die - 0.6) / 0.4 : 1;
     const off = TYPES[x.type].tether && !a.die && !tetherOk(x);           // the giant out of range: switched off like a robot with no signal
     if (off) ctx.filter = 'grayscale(1) brightness(0.55)';
+    const orbs = T.orbs && !a.die ? orbSpots(x, bx, by, t) : null;
+    if (orbs) for (const o of orbs) if (o.back) drawOrb(o);
     ctx.globalAlpha = alpha; drawMesh(ctx, meshOf(x.type), bx, by, x.face, t, x.flash, x.stun || x.stunNow ? 1 : 0, a); ctx.globalAlpha = 1; ctx.filter = 'none';
+    if (orbs) for (const o of orbs) if (!o.back) drawOrb(o);
     if (off) { ctx.font = 'bold 15px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.75)'; const ty = by - meshOf(x.type).hMax * K * CE - 30;
       ctx.fillRect(bx - 26, ty - 14, 52, 19); ctx.fillStyle = '#ff9a7a'; ctx.fillText('📶✕ ' + tr('OFF'), bx, ty); }
     if (a.die) return;
-    const m = meshOf(x.type), top = by - m.hMax * K * CE - 12, w = 46, f = x.hp / T.hp;     // health bar over the head
+    const m = meshOf(x.type), top = by - m.hMax * K * CE - 12 - (T.orbs ? U * 0.32 : 0), w = 46, f = x.hp / T.hp;     // health bar over the head
     ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(bx - w / 2 - 1.5, top - 1.5, w + 3, 8);
     ctx.fillStyle = f > 0.5 ? '#6fbf4f' : f > 0.25 ? '#d9b040' : '#d0483c'; ctx.fillRect(bx - w / 2, top, w * f, 5);
     if (x.parry) { const px = bx + w / 2 + 12, py = top - 2; ctx.beginPath(); ctx.arc(px, py, 7, Math.PI, 0); ctx.lineTo(px + 7, py + 6); ctx.strokeStyle = '#f4d020'; ctx.lineWidth = 4; ctx.stroke();   // the yellow U-turn arrow
@@ -2102,10 +2180,23 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ctx.fillStyle = '#22c21a'; ctx.fill(); ctx.strokeStyle = '#061'; ctx.lineWidth = 2; ctx.stroke(); }
     if (x.done && !active) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(bx - w / 2, top, w, 5); }
   }
+  function orbSpots(x, bx, by, t) {                 // 6 blood orbs floating in a ring over her: the filled ones in front
+    const T = TYPES[x.type], ms = meshOf(x.type); if (ms.hMax === undefined) ms.hMax = Math.max(1, ...ms.v.map(v => v[1]));
+    const R = U * 0.6, cy = by - ms.hMax * K * CE * 1.07, out = [];
+    for (let i = 0; i < T.orbs; i++) { const ang = (i < 3 ? Math.PI / 2 : -Math.PI / 2) + ((i % 3) - 1) * 0.8 + Math.sin(t * 0.6) * 0.12, s = Math.sin(ang);
+      out.push({ x: bx + Math.cos(ang) * R, y: cy + s * R * 0.28 + Math.sin(t * 2 + i) * 2, full: i < x.blood, back: s < 0, r: U * 0.115 * (1 + 0.12 * s) }); }
+    return out.sort((a, b) => a.y - b.y); }
+  function drawOrb(o) {
+    const g = ctx.createRadialGradient(o.x - o.r * 0.35, o.y - o.r * 0.4, o.r * 0.1, o.x, o.y, o.r);
+    if (o.full) { g.addColorStop(0, '#ffb0b0'); g.addColorStop(0.3, '#e02028'); g.addColorStop(1, '#700810'); }
+    else { g.addColorStop(0, 'rgba(255,255,255,0.85)'); g.addColorStop(0.3, 'rgba(200,180,180,0.4)'); g.addColorStop(1, 'rgba(90,70,70,0.55)'); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 7); ctx.fill(); ctx.strokeStyle = o.full ? 'rgba(60,0,0,0.6)' : 'rgba(230,220,220,0.5)'; ctx.lineWidth = 1; ctx.stroke(); }
   function drawShot(s) {
     const x = s.x + OX, y = s.y + OY;
     if (s.kind === 'fire') { const g = ctx.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, 'rgba(255,250,200,1)'); g.addColorStop(0.4, 'rgba(255,150,40,0.9)'); g.addColorStop(1, 'rgba(255,60,0,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, 7); ctx.fill(); return; }
+    if (s.kind === 'blood') { const g = ctx.createRadialGradient(x - 3, y - 3, 1, x, y, 11); g.addColorStop(0, '#ffb0b0'); g.addColorStop(0.35, '#e02028'); g.addColorStop(1, 'rgba(110,0,10,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); return; }
     if (s.kind === 'bolt') { const g = ctx.createRadialGradient(x, y, 0, x, y, 16); g.addColorStop(0, 'rgba(220,250,255,1)'); g.addColorStop(0.4, 'rgba(120,210,255,0.8)'); g.addColorStop(1, 'rgba(60,140,255,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill(); return; }
     ctx.save(); ctx.translate(x, y); ctx.rotate(s.ang); ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(10, 0); ctx.stroke();
@@ -2130,7 +2221,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const T = TYPES[u.type], mine = u === sel && u.side === G.side && playerTurn();
     let h = `<h3>${esc(tr(T.name))}${T.placeholder ? ' <small>(placeholder)</small>' : ''}</h3><div class="sub" style="color:${u.side === 'hero' ? '#8fb4ff' : '#ff8a80'}">${tr(u.side === 'hero' ? 'Hero' : 'Monster')} · ${tr(T.rng > 1 ? 'ranged' : 'melee')}${T.stunImmune ? ' · ' + tr('immune to stun') : ''}</div>
       <div class="st"><span>${tr('HP')}</span><b>${u.hp} / ${T.hp}</b><span>${tr('Damage')}</span><b>${dmgOf(u)}${u.bonus ? ` <small>(+${u.bonus})</small>` : ''}</b><span>${tr('Move')}</span><b>${T.mv}</b>
-      <span>${tr('Range')}</span><b>${T.rng}</b>${T.mana ? `<span>${tr('Mana')}</span><b>${pips(u.mana, T.mana)}</b>` : ''}</div>`;
+      <span>${tr('Range')}</span><b>${T.rng}</b>${T.mana ? `<span>${tr('Mana')}</span><b>${pips(u.mana, T.mana)}</b>` : ''}${T.orbs ? `<span>${tr('Blood orbs')}</span><b><span class="pips" style="color:#e03040">${'●'.repeat(u.blood)}<i>${'○'.repeat(T.orbs - u.blood)}</i></span></b>` : ''}</div>`;
     if (T.tether) { const m = masterOf(u);
       if (!m) h += `<div class="warn">${tr('(no Iron giant)')}</div>`;
       else { const d = hexDist([u.col, u.row], [m.col, m.row]), ok = tetherOk(u);
@@ -2152,7 +2243,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (T.passive) h += `<div class="card"><b>${tr('Passive')}</b> ${esc(PASSIVES[T.passive].text())}</div>`;
     if (T.skills) { h += `<div class="cards">`;
       for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && !silenced(u) && (freeOf(S, u) || canAct(u)) && u.mana >= (S.costNow ? S.costNow(u) ?? cost : cost) && !S.kind && (S.target !== 'none' || S.ok(u));
-        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${S.kind === 'passive' ? `<small>${tr('Passive')}</small>` : S.pick ? '◆ ' + S.pick.join('/') : S.hpCost ? `<small>${S.hpCost} ${tr('HP')}</small>` : pips(cost, cost)}</span>${S.kind === 'passive' ? '' : S.kind === 'auto' ? ` <small>${tr('automatic')}</small>` : S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : S.kind === 'items' ? ` <small>(${tr('needs the inventory: comes with loot')})</small>` : !mine ? '' : S.pick ? ' ' + S.pick.map(n => `<button class="use" data-skill="${id}" data-amt="${n}" ${can && u.mana >= n ? '' : 'disabled'}>${n}</button>`).join('') : id === 'healaura' && u.healAura ? ` <button class="use" data-skill="${id}" ${!G.busy ? '' : 'disabled'}>${tr('Stop')}</button>` : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
+        h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${S.kind === 'passive' ? `<small>${tr('Passive')}</small>` : S.orbs ? '🩸 ' + tr('orbs') : S.pick ? '◆ ' + S.pick.join('/') : S.hpCost ? `<small>${S.hpCost} ${tr('HP')}</small>` : pips(cost, cost)}</span>${S.kind === 'passive' ? '' : S.kind === 'auto' ? ` <small>${tr('automatic')}</small>` : S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : S.kind === 'items' ? ` <small>(${tr('needs the inventory: comes with loot')})</small>` : !mine ? '' : S.pick ? ' ' + S.pick.map(n => `<button class="use" data-skill="${id}" data-amt="${n}" ${can && (S.orbs ? u.blood : u.mana) >= n ? '' : 'disabled'}>${n}</button>`).join('') : id === 'healaura' && u.healAura ? ` <button class="use" data-skill="${id}" ${!G.busy ? '' : 'disabled'}>${tr('Stop')}</button>` : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
       h += `</div>`; }
     if (mine || (playerTurn() && !hoverUnit)) h += `<div class="hint">${tr(ranged(u) ? 'Ranged: move OR attack OR use a skill.' : 'Melee: move, then attack or use a skill (that ends its move).')}<br>${tr('Click a lit tile to move, click an enemy to attack. Tab: next unit.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>`;
     if (playerTurn()) h += `<button id="endTurn" ${G.busy ? 'disabled' : ''}>${tr('End turn (Space)')}</button>`;
