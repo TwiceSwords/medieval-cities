@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.20-preview</div>
+<div id="ver">MY Dungeon Run v0.21-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -835,6 +835,13 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'You can use your filled blood orbs to damage a target. 1 blood orb = {n} damage.': 'Dolu kan kürelerini bir hedefe hasar vermek için kullanabilirsin. 1 kan küresi = {n} hasar.',
     'You can heal yourself or an ally with blood orbs. 1 blood orb = {n} hp.': 'Kan küreleriyle kendini veya bir müttefiki iyileştirebilirsin. 1 kan küresi = {n} can.',
     'Basic attacks can fill one blood orb if 10D is {list}.': 'Normal saldırılar 10D {list} gelirse bir kan küresi doldurur.', 'Basic attacks will fill one blood orb.': 'Normal saldırılar bir kan küresi doldurur.',
+    'Mori': 'Mori', 'Illusion Copy': 'İllüzyon Kopyası', 'Glow': 'Parıltı', 'Dark Poison': 'Kara Zehir', 'Curse of Order': 'Düzen Laneti', 'Rooted': 'Köklendi', 'Illusion': 'İllüzyon',
+    "You can create an illusion copy of yourself or an ally to 1 tile range. This illusion copy has the same basic attack of the original but can't use skills and has only 1 hp.": 'Kendinin veya bir müttefikinin 1 kare menzile bir illüzyon kopyasını yaratabilirsin. Bu kopya aslıyla aynı normal saldırıya sahiptir ama yetenek kullanamaz ve sadece 1 canı vardır.',
+    '(Illusion Copy button: it uses her action; one copy of hers at a time; it acts from the next turn.)': '(İllüzyon Kopyası düğmesi: hamlesini harcar; aynı anda onun tek bir kopyası olur; kopya bir sonraki turdan itibaren oynar.)',
+    'For every unit you killed, they will drop a glow token. You can pick gather them by standing on top of them without wasting a turn. At every 11 glow, you can apply this glow token to an ally or yourself to increase their damage +1.': 'Öldürdüğün her birim bir parıltı jetonu düşürür. Üzerlerine basarak, tur harcamadan onları toplayabilirsin. Her 11 parıltıda bu jetonu bir müttefike veya kendine uygulayıp hasarını +1 artırabilirsin.',
+    'Choose a tile within 5 range and apply poison to that tile and surrounding tiles. The poison stays for 5 turns and applies 1 damage.': '5 menzil içinde bir kare seç; o kareye ve çevresindeki karelere zehir uygula. Zehir 5 tur kalır ve 1 hasar verir.',
+    '1 damage and roots the target for 3 turns.': '1 hasar verir ve hedefi 3 tur köklendirir.', 'Rooted: it can not move.': 'Köklendi: hareket edemez.',
+    'Glow: {n} / 11': 'Parıltı: {n} / 11', 'Needs 11 glow.': '11 parıltı gerekir.', 'No empty tile next to it.': 'Yanında boş kare yok.', 'Illusion copy: 1 hp, basic attack only.': 'İllüzyon kopyası: 1 can, sadece normal saldırı.',
     '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
@@ -1352,6 +1359,41 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  function buildMori(team) {                  // Mori: pale sorceress, purple gown, dark green corset, magenta feather crests, feathered wings and a long black feather train
+    const m = { v: [], f: [] }, PURP = [84, 48, 136], DPURP = [52, 30, 92], SKIN = [236, 212, 220], HAIR = [46, 26, 56], MAG = [180, 40, 150], DMAG = [104, 24, 92],
+          BLK = [28, 30, 36], DTEAL = [30, 46, 50], GOLD = [198, 160, 70], GRN = [38, 60, 56], FUR = [70, 66, 56];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    const tr0 = [[0, 0.35, -1.6], [-1.2, 0.35, -4.2], [-3.0, 0.4, -6.4], [-5.0, 0.9, -7.6], [-6.6, 2.0, -7.9]];   // the long feather train behind her
+    for (let i = 0; i < tr0.length - 1; i++) seg(tr0[i], tr0[i + 1], 3.0 - i * 0.6, i % 2 ? DTEAL : BLK, 0.6 - i * 0.08);
+    part(m, boxG(4.6, 0.6, 4.2), BLK, { p: [0, 0, 0] });                                                  // dark hem
+    part(m, boxG(4.4, 8.4, 4.0, 0.6, 0.58), PURP, { p: [0, 0.3, 0] });                                   // long gown
+    part(m, boxG(1.3, 7.6, 0.2, 0.6), DPURP, { r: [-0.1, 0, 0], p: [0, 0.6, 1.95], bias: 1 });          // front panel
+    for (const [y, x] of [[3.0, -0.9], [4.6, 0.6], [6.2, -0.4]]) part(m, boxG(0.7, 0.7, 0.25), GOLD, { r: [-0.1, 0, 0], p: [x, y, 2.0 - 0.8 * y / 8.4 + 0.1], bias: 2 });   // gold rings
+    part(m, boxG(2.6, 3.0, 1.8, 1.15, 1.05), GRN, { p: [0, 8.2, 0] });                                   // corset
+    part(m, boxG(2.9, 0.45, 2.0), GOLD, { p: [0, 8.2, 0] });
+    part(m, boxG(0.5, 2.4, 0.2, 0.4), GOLD, { p: [0, 8.5, 0.95], bias: 1 });
+    part(m, boxG(2.8, 1.4, 1.6), SKIN, { p: [0, 10.9, 0] });                                             // bare shoulders
+    part(m, boxG(3.1, 0.6, 2.0), FUR, { p: [0, 10.8, 0] });                                              // fur trim
+    part(m, boxG(0.7, 0.9, 0.7), SKIN, { p: [0, 12.2, 0] }); part(m, boxG(0.85, 0.35, 0.85), GOLD, { p: [0, 12.4, 0] });
+    part(m, boxG(1.35, 1.65, 1.4), SKIN, { p: [0, 12.9, 0.05] });                                        // face
+    part(m, boxG(1.6, 1.5, 1.3, 0.9, 0.9), HAIR, { p: [0, 13.6, -0.3] });                                // long dark hair
+    part(m, boxG(1.8, 3.8, 0.7, 1.1), HAIR, { p: [0, 10.2, -0.75] });
+    for (const sx of [-1, 1]) {
+      part(m, boxG(0.45, 3.0, 0.5), HAIR, { p: [sx * 0.75, 11.0, 0.25] });                                // side locks
+      seg([sx * 0.6, 14.3, -0.2], [sx * 1.7, 17.6, -0.7], 0.95, MAG, 0.3); seg([sx * 0.5, 14.5, 0], [sx * 1.15, 16.9, -0.2], 0.5, DMAG, 0.34);   // magenta feather crests
+      const sh = [sx * 1.5, 11.4, 0], el = [sx * 2.6, 9.8, 0.6], hd = [sx * 2.9, 11.9, 1.4];              // arms raised, hands casting
+      seg(sh, el, 0.7, SKIN); seg(el, hd, 0.6, SKIN); part(m, boxG(0.75, 0.5, 0.75), GOLD, { p: add(hd, [0, -0.7, 0]) });
+      part(m, boxG(0.7, 0.8, 0.5), SKIN, { p: hd });
+      for (const dx of [-0.25, 0.25]) seg(add(hd, [dx, 0.8, 0]), add(hd, [dx * 1.6, 1.5, 0.2]), 0.14, DMAG);   // dark claws
+      const root = [sx * 0.8, 10.6, -1.0];                                                                 // small feathered wings
+      seg(root, [sx * 3.4, 12.6, -1.8], 0.45, BLK); 
+      [[sx * 4.8, 12.0, -2.2], [sx * 5.0, 9.8, -2.4], [sx * 4.6, 7.8, -2.2], [sx * 3.8, 6.4, -2.0]].forEach((q, i) => seg([sx * 3.4 - sx * i * 0.6, 12.4 - i * 0.6, -1.8], q, 0.95, [MAG, DMAG, BLK, DTEAL][i], 0.25));
+    }
+    part(m, boxG(0.5, 1.8, 0.4), HAIR, { r: [-0.4, 0, 0.1], p: [0, 14.7, -0.3] });                       // a dark spike of hair
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1367,6 +1409,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     aulmer:       { name: 'Aulmer', side: 'hero', hp: 25, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildAulmer, skills: ['agile', 'myblade', 'noescape'], passive: 'reaper' },
     arnold:       { name: 'Arnold', side: 'hero', hp: 45, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildArnold, skills: ['duelist', 'parry', 'anger'], passive: 'glass' },
     archer:       { name: 'Archer', side: 'hero', hp: 25, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildArcherHero, shot: 'arrow', skills: ['arrowrain', 'backflip', 'pusharrow'], passive: 'archdice' },
+    mori:         { name: 'Mori', side: 'hero', hp: 20, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildMori, shot: 'dark', skills: ['illusion', 'glow', 'darkpoison', 'curse'], passive: 'illusioncopy' },
     vampire:      { name: 'Vampire Countess', side: 'hero', hp: 20, atk: 1, mv: 2, rng: 5, orbs: 6, lifesteal: true, build: buildVampire, shot: 'blood', skills: ['blood', 'bloodbath', 'sucking'], passive: 'bloodorbs' },
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', undead: true, hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
@@ -1477,6 +1520,18 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: (u, t) => t && t.side === u.side && hexDist([u.col, u.row], [t.col, t.row]) <= 5 && t.hp < TYPES[t.type].hp },
     sucking: { name: 'Sucking', cost: () => 0, kind: 'passive', need: l => [6, 7, 8, 9, 10][l - 1],
       text: l => l >= 5 ? tr('Basic attacks will fill one blood orb.') : tr('Basic attacks can fill one blood orb if 10D is {list}.', { list: rollList(SKILLS.sucking.need(l)) }) },
+    illusion: { name: 'Illusion Copy', cost: () => 0, target: 'friend',
+      text: () => tr("You can create an illusion copy of yourself or an ally to 1 tile range. This illusion copy has the same basic attack of the original but can't use skills and has only 1 hp."),
+      ok: (u, t) => t && t.side === u.side && !TYPES[t.type].illusion && hexDist([u.col, u.row], [t.col, t.row]) <= 1 && !!illusionSpot(t) },
+    glow: { name: 'Glow', cost: () => 0, free: true, need: () => 11, target: 'friend', ready: u => (u.glow || 0) >= 11,
+      text: () => tr('For every unit you killed, they will drop a glow token. You can pick gather them by standing on top of them without wasting a turn. At every 11 glow, you can apply this glow token to an ally or yourself to increase their damage +1.'),
+      ok: (u, t) => t && t.side === u.side && (u.glow || 0) >= 11 && !TYPES[t.type].illusion && hexDist([u.col, u.row], [t.col, t.row]) <= 5 },
+    darkpoison: { name: 'Dark Poison', cost: () => 3, range: () => 5, turns: () => 5, amt: () => 1, target: 'tile', anyTile: true, blast: 1,
+      text: () => tr('Choose a tile within 5 range and apply poison to that tile and surrounding tiles. The poison stays for 5 turns and applies 1 damage.'),
+      okTile: (u, c, r) => !isWall(c, r) && hexDist([u.col, u.row], [c, r]) <= 5 },
+    curse: { name: 'Curse of Order', cost: () => 2, amt: () => 1, turns: () => 3, target: 'enemy',
+      text: () => tr('1 damage and roots the target for 3 turns.'),
+      ok: (u, t) => t && t.side !== u.side && hexDist([u.col, u.row], [t.col, t.row]) <= 5 },
     giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
@@ -1484,6 +1539,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    illusioncopy: { name: 'Mori', text: () => tr("You can create an illusion copy of yourself or an ally to 1 tile range. This illusion copy has the same basic attack of the original but can't use skills and has only 1 hp.") + ' ' + tr('(Illusion Copy button: it uses her action; one copy of hers at a time; it acts from the next turn.)') },
     bloodorbs: { name: 'Vampire Countess', text: () => tr('You have max amount of 6 blood orb around you which you will spawn with 3 of them as blood, 3 of them as empty to a dungeon.') + ' ' + tr("Lifesteal: her basic attacks heal her by the damage dealt. Can't lifesteal on undeads and robots. But can still damage them.") },
     archdice: { name: 'Archer', text: () => tr("Roll the Archer's dice when you do a basic attack. If it is arrow symbol -> it is normal damage. If it is arrow in the knee symbol -> normal damage + stun. If it is headshot symbol -> double of normal damage.") },
     glass: { name: 'Arnold', text: () => tr('Takes double damage from ranged attacks.') },
@@ -1531,7 +1587,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   function newRoom(empty) {
     setDims(ROOM_C, ROOM_R);
-    G = { units: [], walls: roomWalls(empty), round: 0, side: 'monster', sel: null, aim: null, busy: false, over: null, marks: [],
+    G = { units: [], walls: roomWalls(empty), round: 0, side: 'monster', sel: null, aim: null, busy: false, over: null, marks: [], poison: [], glows: [],
       aiM: G ? G.aiM : true, aiH: G ? G.aiH : false, fast: G ? G.fast : false, tool: null };
     if (!empty) {
       addUnit('goldenhammer', 3, 6);
@@ -1546,6 +1602,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('arnold', 2, 3);
       addUnit('archer', 1, 9);
       addUnit('vampire', 3, 10);
+      addUnit('mori', 1, 7);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -1562,8 +1619,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (u.stun) { u.stun = false; u.stunNow = true; u.mv = 0; u.acted = true; floatText(u.x, headY(u) - 18, '💫 ' + tr('Stunned'), '#ffd060', 22); }   // a stunned unit loses this turn
     }
     for (const u of living()) { if (u.side !== side) u.stunNow = false; if (u.side === side) u.fast = 0; }
+    for (const u of living()) if (u.side === side) { u.rooted = (u.rootLeft || 0) > 0; if (u.rooted) { u.rootLeft--; floatText(u.x, headY(u) - 40, tr('Rooted'), '#e070ff', 18); } }   // Curse of Order
     for (const b of living().filter(x => x.side === side && x.type === 'bard')) bardAuras(b);
     if (G.marks.some(k => k.side === side && k.at <= G.turn)) rainFalls(side);
+    if (G.poison.length) poisonTick(side);
     if (checkEnd()) return;
     if (sideAI(side)) { if (!G.tool) runSideAI(); }
     else { G.sel = (nextReady() || {}).id || null; }
@@ -1590,7 +1649,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     floatText(m.x, headY(m), '-' + c + ' ' + tr('Mana').toLowerCase(), '#8fb8ff', 22); floatText(g.x, headY(g) - 18, tr("Iron giant's range"), '#9fd0ff', 20);
     toast(tr("Iron giant's range: Goldenhammer pays {c} mana so the giant can work on the 4th tile this turn.", { c })); }
   function tetherOk(u) { const m = masterOf(u); if (!TYPES[u.type].tether) return true; if (!m) return false; return hexDist([u.col, u.row], [m.col, m.row]) <= tetherLimit(u); }
-  const canMove = u => u && !u.dead && !u.acted && u.mv > 0 && !(ranged(u) && u.moved) && tetherOk(u);
+  const canMove = u => u && !u.dead && !u.acted && u.mv > 0 && !u.rooted && !(ranged(u) && u.moved) && tetherOk(u);
   const canAct = u => u && !u.dead && !u.acted && !(ranged(u) && u.moved) && tetherOk(u);
   const isDone = u => !canMove(u) && !canAct(u);
   function nextReady(after) {
@@ -1622,7 +1681,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   const freeOf = (S, u) => !!(S.free || (S.freeAt && S.freeAt(u.lvl)));
   const hasSkill = (u, id) => (TYPES[u.type].skills || []).includes(id) && !(silenced(u) && !SKILLS[id].kind);   // silenced: active cards can't be used
   const riseBonus = u => hasSkill(u, 'rise') && u.hp < SKILLS.rise.below(u.lvl) ? SKILLS.rise.amt(u.lvl) : 0;
-  const dmgOf = u => TYPES[u.type].atk + (u.bonus || 0) + riseBonus(u) + (u.anger || 0);
+  const dmgOf = u => TYPES[u.type].atk + (u.bonus || 0) + riseBonus(u) + (u.anger || 0) + (u.glowAtk || 0);
   const rollList = n => Array.from({ length: n }, (_, i) => i + 1).join(',');
   const d20 = () => 1 + Math.floor(Math.random() * 20);
   let REACH = null;
@@ -1647,6 +1706,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       const w0 = u.anim.walk || 0;
       await tween(190, p => { u.x = a.x + (b.x - a.x) * p; u.y = a.y + (b.y - a.y) * p; u.anim.walk = w0 + p * Math.PI; });
       u.col = c; u.row = r;
+      if (TYPES[u.type].passive === 'illusioncopy') { const gi = G.glows.findIndex(g => g.c === c && g.r === r);         // Glow: Mori gathers the tokens she walks over
+        if (gi >= 0) { G.glows.splice(gi, 1); u.glow = (u.glow || 0) + 1; floatText(u.x, headY(u) - 22, '✦ ' + tr('Glow') + ' ' + u.glow + '/11', '#e0a0ff', 20); } }
     }
     u.anim.walk = null; const m = center(u.col, u.row); u.x = m.x; u.y = m.y;
   }
@@ -1711,6 +1772,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       else { const n = Math.min(h0 - v.hp, TYPES[u.type].hp - u.hp); if (n > 0) { u.hp += n; floatText(u.x, headY(u) - 40, '+' + n + ' ' + tr('Lifesteal').toLowerCase(), '#ff6070', 20); } } }
     return v; }
   async function killedBy(u, t) {                      // Aulmer: mana for every kill, and a whole new turn
+    if (TYPES[u.type].passive === 'illusioncopy') G.glows.push({ c: t.col, r: t.row });   // Mori: every unit she kills drops a glow token
     if (TYPES[u.type].passive === 'reaper') { const T = TYPES[t.type], n = T.mana || T.orbs ? 3 : T.stunImmune ? 2 : 1, g = Math.min(n, TYPES[u.type].mana - u.mana);
       if (g > 0) { u.mana += g; floatText(u.x, headY(u) - 40, '+' + g + ' ' + tr('Mana').toLowerCase(), '#8fb8ff', 22); } }
     if (hasSkill(u, 'agile') && u.side === G.side) { u.mv = TYPES[u.type].mv + SKILLS.agile.mv(u.lvl); u.moved = false; u.acted = false;
@@ -1797,6 +1859,22 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     for (const k of due) { const o = unitAt(k.c, k.r), by = byId(k.by); BURSTS.push({ x: center(k.c, k.r).x, y: center(k.c, k.r).y, t0: performance.now(), blue: true });
       if (o) await hurt(o, k.amt, by); }
     while (DYING.size) await sleep(50); checkEnd(); ui(); }
+  const illusionSpot = t => nbrs(t.col, t.row).filter(([c, r]) => !isWall(c, r) && !unitAt(c, r)).sort((a, b) => {
+    const fd = p => Math.min(99, ...enemiesOf(t).map(e => hexDist(p, [e.col, e.row]))); return fd(a) - fd(b); })[0] || null;
+  function illusionType(type) {                       // a copy of any unit: 1 hp, the same basic attack, no skills
+    const k = 'ill_' + type, T = TYPES[type];
+    if (!TYPES[k]) TYPES[k] = { name: T.name, side: T.side, hp: 1, atk: T.atk, mv: T.mv, rng: T.rng, shot: T.shot, quad: T.quad, build: T.build, illusion: true, spawnOnly: true, undead: T.undead, robot: T.robot };
+    return k; }
+  async function makeIllusion(u, t) {
+    for (const x of G.units.filter(x => x.madeBy === u.id && !x.dead)) { BURSTS.push({ x: x.x, y: x.y, t0: performance.now(), blue: true }); G.units = G.units.filter(y => y !== x); }   // one copy of hers at a time
+    const [c, r] = illusionSpot(t), k = illusionType(t.type), x = makeUnit(k, c, r); x.madeBy = u.id; x.face = t.face; x.acted = true; x.mv = 0;
+    if (t.glowAtk) x.glowAtk = t.glowAtk;
+    G.units.push(x); BURSTS.push({ x: x.x, y: x.y, t0: performance.now(), blue: true }); await sleep(300); }
+  async function poisonTick(side) {                   // Dark Poison: units standing in it take 1 at the start of their side's turn; it fades after 5 of Mori's turns
+    for (const p of G.poison) if (p.side === side) p.left--;
+    G.poison = G.poison.filter(p => p.left > 0);
+    for (const p of G.poison) { const o = unitAt(p.c, p.r); if (o && o.side === side) await hurt(o, p.amt, byId(p.by)); }
+    while (DYING.size) await sleep(50); checkEnd(); ui(); }
   const DYING = new Set();
   async function hurt(t, dmg, by) {
     let nh = t.hp - dmg;
@@ -1821,6 +1899,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const S = SKILLS[id], L = u.lvl, cost = S.orbs ? 0 : amt || (S.costNow ? S.costNow(u) : S.cost(L));
     if (u.mana < cost) { toast(tr('Not enough mana.')); return; }
     if (S.orbs && !(amt > 0 && u.blood >= amt)) { toast(tr('Not enough blood orbs.')); return; }
+    if (S.ready && !S.ready(u)) { toast(tr('Needs 11 glow.')); return; }
     if (silenced(u)) { toast(tr('Silenced: can not use skills this turn.')); return; }
     if (!S.payLater) u.mana -= cost; if (S.orbs) u.blood -= amt; if (!freeOf(S, u)) spend(u); G.aim = null;   // Iron giant's range is paid for the giant: it is not his attack
     if (t) faceTo(u, t.x, t.y);
@@ -1839,6 +1918,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       const sx = u.x, sy = u.y - 60, ex = t.x, ey = t.y - 40, sh = { kind: 'blood', x: sx, y: sy, ang: 0 }; SHOTS.push(sh);
       await tween(Math.max(180, Math.hypot(ex - sx, ey - sy) * 0.55), p => { sh.x = sx + (ex - sx) * p; sh.y = sy + (ey - sy) * p - Math.sin(Math.PI * p) * 30; }); SHOTS.splice(SHOTS.indexOf(sh), 1);
       await hurt(t, amt * SKILLS.blood.per(L), u); while (DYING.size) await sleep(50); ui(); return; }
+    if (id === 'illusion') { await makeIllusion(u, t); ui(); return; }
+    if (id === 'glow') { u.glow -= 11; t.glowAtk = (t.glowAtk || 0) + 1; BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), blue: true }); floatText(t.x, headY(t) - 18, '✦ +1 ' + tr('Damage').toLowerCase(), '#e0a0ff', 22); await sleep(300); ui(); return; }
+    if (id === 'darkpoison') { const e = center(t.col, t.row), sx = u.x, sy = u.y - 50; await tween(240, p => { u.anim.atk = p; }); u.anim.atk = 0;
+      const sh = { kind: 'dark', x: sx, y: sy, ang: 0 }; SHOTS.push(sh); await tween(Math.max(200, Math.hypot(e.x - sx, e.y - sy) * 0.55), p => { sh.x = sx + (e.x - sx) * p; sh.y = sy + (e.y - 20 - sy) * p - Math.sin(Math.PI * p) * 40; }); SHOTS.splice(SHOTS.indexOf(sh), 1);
+      for (const [c, r] of [[t.col, t.row], ...nbrs(t.col, t.row)]) if (!isWall(c, r)) { G.poison = G.poison.filter(p => p.c !== c || p.r !== r);
+        G.poison.push({ c, r, side: u.side, by: u.id, left: SKILLS.darkpoison.turns(L), amt: SKILLS.darkpoison.amt(L), mid: c === t.col && r === t.row }); }
+      BURSTS.push({ x: e.x, y: e.y, t0: performance.now(), dark: true }); await sleep(300); ui(); return; }
+    if (id === 'curse') { await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), dark: true });
+      await hurt(t, SKILLS.curse.amt(L), u); while (DYING.size) await sleep(50); if (!t.dead) { t.rootLeft = SKILLS.curse.turns(L); t.rooted = false; floatText(t.x, headY(t) - 18, tr('Rooted'), '#e070ff', 22); } ui(); return; }
     if (id === 'bloodbath') { const n = Math.min(amt * SKILLS.bloodbath.per(L), TYPES[t.type].hp - t.hp); t.hp += n; floatText(t.x, headY(t), '+' + n, '#7fe07a');
       BURSTS.push({ x: t.x, y: t.y, t0: performance.now(), blood: true }); await sleep(350); ui(); return; }
     if (id === 'raaa') { await jump(u, t.col, t.row); ui(); return; }
@@ -1886,7 +1974,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
         if ((S.anyTile || !o) && S.okTile(u, tc, tr2)) { act(() => castSkill(u, G.aim, { col: tc, row: tr2 })); return; } G.aim = null; toast(tr('Pick an empty tile in range.')); refreshReach(); ui(); return; }
       if (o && S.ok(u, o)) { const n = S.pick ? G.aimN : undefined; act(() => castSkill(u, G.aim, o, n)); return; }
       if (o && S.target === 'any' && o !== u) { G.aim = null; toast(tr('No empty tile next to him to pull it to.')); refreshReach(); ui(); return; }
-      G.aim = null; toast(tr(S.target === 'enemy' ? 'Out of reach.' : S === SKILLS.repair ? 'Nothing to repair there.' : 'Nobody to heal there.')); refreshReach(); ui(); return;
+      G.aim = null; toast(tr(S.target === 'enemy' ? 'Out of reach.' : S === SKILLS.repair ? 'Nothing to repair there.' : S === SKILLS.illusion ? (o && !illusionSpot(o) ? 'No empty tile next to it.' : 'Out of reach.') : S === SKILLS.glow ? 'Out of reach.' : 'Nobody to heal there.')); refreshReach(); ui(); return;
     }
     if (o && o.side === G.side) { select(o); return; }
     if (!u) return;
@@ -1908,6 +1996,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const u = selUnit(), S = SKILLS[id]; if (!u || G.busy || !playerTurn()) return;
     if (id === 'healaura' && u.healAura) { u.healAura = 0; floatText(u.x, headY(u) - 18, tr('Aura off'), '#c8b8a0', 20); ui(); return; }   // switching it off is free
     if (!(freeOf(S, u) || canAct(u))) return;
+    if (S.ready && !S.ready(u)) { toast(tr('Needs 11 glow.')); return; }
     if (S.orbs ? u.blood < amt : u.mana < (amt || (S.costNow ? S.costNow(u) ?? S.cost(u.lvl) : S.cost(u.lvl)))) { toast(tr(S.orbs ? 'Not enough blood orbs.' : 'Not enough mana.')); return; }
     if (S.target === 'none') { if (S.ok(u)) act(() => castSkill(u, id, null, amt)); else toast(tr(id === 'convert' ? 'Needs more than 15 health and some mana missing.' : 'Nobody to heal there.')); return; }
     G.aim = G.aim === id && !amt ? null : id; G.aimN = amt || 1; G.aimTiles = [];
@@ -1949,6 +2038,19 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (pa) await castSkill(u, 'pusharrow', pa); }
     if (hasSkill(u, 'backflip') && canAct(u) && !u.moved && u.mana >= SKILLS.backflip.cost(u.lvl)) {
       const nb = foes.find(e => SKILLS.backflip.ok(u, e)); if (nb) { await castSkill(u, 'backflip', nb); return; } }
+    if (hasSkill(u, 'glow') && (u.glow || 0) >= 11) { const b = living().filter(a => SKILLS.glow.ok(u, a)).sort((a, b) => dmgOf(b) - dmgOf(a))[0]; if (b) await castSkill(u, 'glow', b); }
+    if (hasSkill(u, 'darkpoison') && canAct(u) && !u.moved && u.mana >= SKILLS.darkpoison.cost(u.lvl)) {   // Mori: poison where it catches 2+ enemies and no friends
+      let best = null; for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { if (!SKILLS.darkpoison.okTile(u, c, r)) continue; let n = 0, bad = false;
+        for (const x of living()) if (hexDist([x.col, x.row], [c, r]) <= 1) { if (x.side === u.side) bad = true; else n++; }
+        if (!bad && n >= 2 && (!best || n > best.n)) best = { n, c, r }; }
+      if (best) { await castSkill(u, 'darkpoison', { col: best.c, row: best.r }); return; } }
+    if (hasSkill(u, 'curse') && canAct(u) && !u.moved && u.mana >= SKILLS.curse.cost(u.lvl) + 1) {    // root the melee enemy closest to a friend
+      const fr = living().filter(a => a.side === u.side), cl = e => Math.min(99, ...fr.map(a => hexDist([a.col, a.row], [e.col, e.row])));
+      const c = foes.filter(e => SKILLS.curse.ok(u, e) && !e.rootLeft && !ranged(e) && cl(e) <= TYPES[e.type].mv + 1).sort((a, b) => cl(a) - cl(b))[0];
+      if (c) { await castSkill(u, 'curse', c); return; } }
+    if (hasSkill(u, 'illusion') && canAct(u) && !u.moved && !G.units.some(x => x.madeBy === u.id && !x.dead)) {
+      const b = living().filter(a => SKILLS.illusion.ok(u, a) && TYPES[a.type].atk >= 3).sort((a, b) => TYPES[b.type].atk - TYPES[a.type].atk)[0];
+      if (b) { await castSkill(u, 'illusion', b); return; } }
     if (hasSkill(u, 'blood') && canAct(u) && !u.moved && u.blood > 0) {   // Countess: finish an enemy with blood, heal a hurt friend, or spend a full set of orbs
       const per = SKILLS.blood.per(u.lvl), inR = foes.filter(e => SKILLS.blood.ok(u, e));
       const kl = inR.filter(e => Math.ceil(e.hp / per) <= u.blood && !(canHit(u, [u.col, u.row], e) && e.hp <= dmgOf(u))).sort((a, b) => TYPES[b.type].atk - TYPES[a.type].atk)[0];
@@ -2099,12 +2201,24 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   let hover = null, hoverUnit = null;
 
   // ---------- drawing ----------
+  const TEX = {}; for (const n of ['universal', 'illusion', 'rooted', 'poison', 'glow']) { const im = new Image(); im.src = 'tex/' + n + '.jpg'; TEX[n] = im; }   // Mori's tile tokens from the table (universal: kept for later)
+  function texTile(c, r, name, alpha, label) {
+    const im = TEX[name], m = center(c, r), x = m.x + OX, y = m.y + OY;
+    ctx.save(); ctx.beginPath(); hexPath(c, r, ctx); ctx.clip(); ctx.globalAlpha = alpha;
+    if (im.complete && im.naturalWidth) ctx.drawImage(im, x - S, y - S, 2 * S, 2 * S); else { ctx.fillStyle = '#7a2aa0'; ctx.fill(); }
+    ctx.restore();
+    if (label) TLABELS.push([x, y, label]); }
+  const TLABELS = [];
+  function drawTLabel([x, y, label]) { { ctx.font = 'bold 11px Georgia'; ctx.textAlign = 'center'; const w = ctx.measureText(label).width + 8; ctx.fillStyle = 'rgba(20,16,24,0.8)'; ctx.fillRect(x + S * 0.45 - w / 2, y + S * 0.25, w, 15); ctx.fillStyle = '#f0e8ff'; ctx.fillText(label, x + S * 0.45, y + S * 0.25 + 11.5); } }
   function hexFill(g, c, r, fill, stroke, lw) { g.beginPath(); hexPath(c, r, g); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 2; g.stroke(); } }
   function render(now) {
     const t = now / 1000;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0b0908'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.setTransform(dpr * z, 0, 0, dpr * z, off.x * dpr, off.y * dpr);
     ctx.drawImage(floorCv, 0, 0);
+    for (const p of G.poison) texTile(p.c, p.r, 'poison', 0.78, p.mid && !unitAt(p.c, p.r) ? `(${p.left}/5) ${tr('Dark Poison')}` : p.mid ? `(${p.left}/5)` : '');
+    for (const g of G.glows) texTile(g.c, g.r, 'glow', 0.92, tr('Glow'));
+    for (const x of living()) { if (x.rooted || x.rootLeft) texTile(x.col, x.row, 'rooted', 0.85, `(${(x.rootLeft || 0) + (x.rooted ? 1 : 0)}/3) ${tr('Rooted')}`); else if (TYPES[x.type].illusion) texTile(x.col, x.row, 'illusion', 0.7, ''); }
     const u = selUnit(), mine = u && playerTurn() && u.side === G.side && !G.busy;
     if (mine && TYPES[u.type].tether && masterOf(u)) { const m = masterOf(u), L = tetherLimit(u);   // the giant's leash: tiles it may stand on
       for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (!isWall(c, r) && hexDist([c, r], [m.col, m.row]) <= L) hexFill(ctx, c, r, hexDist([c, r], [m.col, m.row]) === 4 && !u.rangeUp ? 'rgba(255,170,60,0.13)' : 'rgba(110,170,255,0.07)', null); }
@@ -2139,9 +2253,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     items.sort((a, b) => a.y - b.y);
     for (const it of items) { if (it.wall) { drawWall(ctx, ...it.wall); continue; } drawUnit(it.u, t, it.u === u); }
     for (const s of SHOTS) drawShot(s);
+    for (const l of TLABELS.splice(0)) drawTLabel(l);
     for (let i = BURSTS.length - 1; i >= 0; i--) { const b = BURSTS[i], a = (performance.now() - b.t0) / (b.blue ? 450 : 650); if (a >= 1) { BURSTS.splice(i, 1); continue; }
       const R = (b.blue ? 30 : 30 + S * 1.6 * a), g = ctx.createRadialGradient(b.x + OX, b.y + OY - 10, 0, b.x + OX, b.y + OY - 10, R);
-      g.addColorStop(0, b.blood ? `rgba(255,170,170,${1 - a})` : b.blue ? `rgba(200,230,255,${1 - a})` : `rgba(255,240,170,${1 - a})`); g.addColorStop(0.5, b.blood ? `rgba(220,20,40,${0.7 * (1 - a)})` : b.blue ? `rgba(90,150,255,${0.7 * (1 - a)})` : `rgba(255,120,30,${0.8 * (1 - a)})`); g.addColorStop(1, 'rgba(255,60,0,0)');
+      g.addColorStop(0, b.dark ? `rgba(240,170,255,${1 - a})` : b.blood ? `rgba(255,170,170,${1 - a})` : b.blue ? `rgba(200,230,255,${1 - a})` : `rgba(255,240,170,${1 - a})`); g.addColorStop(0.5, b.dark ? `rgba(150,40,200,${0.75 * (1 - a)})` : b.blood ? `rgba(220,20,40,${0.7 * (1 - a)})` : b.blue ? `rgba(90,150,255,${0.7 * (1 - a)})` : `rgba(255,120,30,${0.8 * (1 - a)})`); g.addColorStop(1, 'rgba(255,60,0,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(b.x + OX, b.y + OY - 10, R, R * (b.blue ? 1.6 : 0.8), 0, 0, 7); ctx.fill(); }
     for (let i = FLOATS.length - 1; i >= 0; i--) { const f = FLOATS[i], a = (performance.now() - f.t0) / 1100; if (a >= 1) { FLOATS.splice(i, 1); continue; }
       ctx.font = `bold ${f.size || 30}px Georgia`; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = `rgba(0,0,0,${1 - a})`; ctx.fillStyle = f.col; ctx.globalAlpha = 1 - a * a;
@@ -2161,9 +2276,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const a = x.anim, alpha = a.die ? 1 - Math.max(0, a.die - 0.6) / 0.4 : 1;
     const off = TYPES[x.type].tether && !a.die && !tetherOk(x);           // the giant out of range: switched off like a robot with no signal
     if (off) ctx.filter = 'grayscale(1) brightness(0.55)';
+    else if (T.illusion) ctx.filter = 'sepia(1) hue-rotate(235deg) saturate(2.2) brightness(1.1)';
     const orbs = T.orbs && !a.die ? orbSpots(x, bx, by, t) : null;
     if (orbs) for (const o of orbs) if (o.back) drawOrb(o);
-    ctx.globalAlpha = alpha; drawMesh(ctx, meshOf(x.type), bx, by, x.face, t, x.flash, x.stun || x.stunNow ? 1 : 0, a); ctx.globalAlpha = 1; ctx.filter = 'none';
+    ctx.globalAlpha = alpha * (T.illusion ? 0.72 : 1); drawMesh(ctx, meshOf(x.type), bx, by, x.face, t, x.flash, x.stun || x.stunNow ? 1 : 0, a); ctx.globalAlpha = 1; ctx.filter = 'none';
     if (orbs) for (const o of orbs) if (!o.back) drawOrb(o);
     if (off) { ctx.font = 'bold 15px Georgia'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,0.75)'; const ty = by - meshOf(x.type).hMax * K * CE - 30;
       ctx.fillRect(bx - 26, ty - 14, 52, 19); ctx.fillStyle = '#ff9a7a'; ctx.fillText('📶✕ ' + tr('OFF'), bx, ty); }
@@ -2195,6 +2311,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const x = s.x + OX, y = s.y + OY;
     if (s.kind === 'fire') { const g = ctx.createRadialGradient(x, y, 0, x, y, 20); g.addColorStop(0, 'rgba(255,250,200,1)'); g.addColorStop(0.4, 'rgba(255,150,40,0.9)'); g.addColorStop(1, 'rgba(255,60,0,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 20, 0, 7); ctx.fill(); return; }
+    if (s.kind === 'dark') { const g = ctx.createRadialGradient(x, y, 0, x, y, 15); g.addColorStop(0, 'rgba(255,200,255,1)'); g.addColorStop(0.4, 'rgba(190,60,230,0.85)'); g.addColorStop(1, 'rgba(90,0,140,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill(); return; }
     if (s.kind === 'blood') { const g = ctx.createRadialGradient(x - 3, y - 3, 1, x, y, 11); g.addColorStop(0, '#ffb0b0'); g.addColorStop(0.35, '#e02028'); g.addColorStop(1, 'rgba(110,0,10,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); return; }
     if (s.kind === 'bolt') { const g = ctx.createRadialGradient(x, y, 0, x, y, 16); g.addColorStop(0, 'rgba(220,250,255,1)'); g.addColorStop(0.4, 'rgba(120,210,255,0.8)'); g.addColorStop(1, 'rgba(60,140,255,0)');
@@ -2212,14 +2330,14 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   function order() {
     let h = `<span class="rnd">${tr('Round')} ${G.round} · <b class="${G.side}">${tr(G.side === 'hero' ? "Heroes' turn" : "Monsters' turn")}</b></span>`;
     for (const x of living().filter(u => u.side === G.side)) { const T = TYPES[x.type];
-      h += `<div class="chip ${x.side}${x.id === G.sel ? ' cur' : ''}${isDone(x) ? ' done' : ''}" data-id="${x.id}">${esc(tr(T.name))}<div class="hpb"><i style="width:${100 * x.hp / T.hp}%"></i></div></div>`; }
+      h += `<div class="chip ${x.side}${x.id === G.sel ? ' cur' : ''}${isDone(x) ? ' done' : ''}" data-id="${x.id}">${T.illusion ? '✧ ' : ''}${esc(tr(T.name))}<div class="hpb"><i style="width:${100 * x.hp / T.hp}%"></i></div></div>`; }
     $('order').innerHTML = h;
   }
   function info() {
     const sel = selUnit(), u = hoverUnit || sel;
     if (!u) { $('info').innerHTML = `<div class="state">${tr(playerTurn() ? 'Tab: next unit' : 'Waiting…')}</div>${playerTurn() ? `<button id="endTurn" ${G.busy ? 'disabled' : ''}>${tr('End turn (Space)')}</button>` : ''}`; const b = $('endTurn'); if (b) b.onclick = endSide; return; }
     const T = TYPES[u.type], mine = u === sel && u.side === G.side && playerTurn();
-    let h = `<h3>${esc(tr(T.name))}${T.placeholder ? ' <small>(placeholder)</small>' : ''}</h3><div class="sub" style="color:${u.side === 'hero' ? '#8fb4ff' : '#ff8a80'}">${tr(u.side === 'hero' ? 'Hero' : 'Monster')} · ${tr(T.rng > 1 ? 'ranged' : 'melee')}${T.stunImmune ? ' · ' + tr('immune to stun') : ''}</div>
+    let h = `<h3>${T.illusion ? '✧ ' + tr('Illusion') + ': ' : ''}${esc(tr(T.name))}${T.placeholder ? ' <small>(placeholder)</small>' : ''}</h3><div class="sub" style="color:${u.side === 'hero' ? '#8fb4ff' : '#ff8a80'}">${tr(u.side === 'hero' ? 'Hero' : 'Monster')} · ${tr(T.rng > 1 ? 'ranged' : 'melee')}${T.stunImmune ? ' · ' + tr('immune to stun') : ''}</div>
       <div class="st"><span>${tr('HP')}</span><b>${u.hp} / ${T.hp}</b><span>${tr('Damage')}</span><b>${dmgOf(u)}${u.bonus ? ` <small>(+${u.bonus})</small>` : ''}</b><span>${tr('Move')}</span><b>${T.mv}</b>
       <span>${tr('Range')}</span><b>${T.rng}</b>${T.mana ? `<span>${tr('Mana')}</span><b>${pips(u.mana, T.mana)}</b>` : ''}${T.orbs ? `<span>${tr('Blood orbs')}</span><b><span class="pips" style="color:#e03040">${'●'.repeat(u.blood)}<i>${'○'.repeat(T.orbs - u.blood)}</i></span></b>` : ''}</div>`;
     if (T.tether) { const m = masterOf(u);
@@ -2235,6 +2353,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (u.fast) h += `<div class="state" style="color:#8fb8ff">${tr('Speed Aura')}: +${u.fast} ${tr('Move').toLowerCase()}</div>`;
     if (u.healAura) h += `<div class="state" style="color:#7fe07a">${tr('Healing Aura')}: ${tr(u.healAura < G.turn ? 'on' : 'starts next turn')}</div>`;
     for (const pz of u.pend || []) h += `<div class="state" style="color:${SKILLS[pz.kind].col}">${tr(SKILLS[pz.kind].name)}: ${tr('starts next turn')}</div>`;
+    if (T.illusion) h += `<div class="state" style="color:#e0a0ff">✧ ${tr('Illusion copy: 1 hp, basic attack only.')}</div>`;
+    if (hasSkill(u, 'glow') || u.glow) h += `<div class="state" style="color:#e0a0ff">✦ ${tr('Glow: {n} / 11', { n: u.glow || 0 })}</div>`;
+    if (u.glowAtk) h += `<div class="state" style="color:#e0a0ff">✦ ${tr('Glow')}: +${u.glowAtk} ${tr('Damage').toLowerCase()}</div>`;
+    if (u.rooted || u.rootLeft) h += `<div class="warn" style="color:#e070ff">${tr('Rooted: it can not move.')} (${(u.rootLeft || 0) + (u.rooted ? 1 : 0)}/3)</div>`;
     if (u.stun || u.stunNow) h += `<div class="warn">💫 ${tr(u.stunNow ? 'Stunned: it loses this turn.' : 'Stunned: it loses its next turn.')}</div>`;
     if (u.guard && byId(u.guard.by)) h += `<div class="state" style="color:#7fe07a">🛡 ${tr('Guarded by {a}: the next {n} direct damage hits him instead.', { a: tr(TYPES[byId(u.guard.by).type].name), n: u.guard.left })}</div>`;
     if (u.chain) h += `<div class="state" style="color:#ffd060">🪓 ${tr('Go Berserk: attack again!')}</div>`;
@@ -2242,7 +2364,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (u.undying >= G.round) h += `<div class="state" style="color:#ffd060">${tr('Can not be killed until the end of round {n}.', { n: u.undying })}</div>`;
     if (T.passive) h += `<div class="card"><b>${tr('Passive')}</b> ${esc(PASSIVES[T.passive].text())}</div>`;
     if (T.skills) { h += `<div class="cards">`;
-      for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && !silenced(u) && (freeOf(S, u) || canAct(u)) && u.mana >= (S.costNow ? S.costNow(u) ?? cost : cost) && !S.kind && (S.target !== 'none' || S.ok(u));
+      for (const id of T.skills) { const S = SKILLS[id], cost = S.cost(u.lvl), can = mine && !G.busy && !silenced(u) && (freeOf(S, u) || canAct(u)) && u.mana >= (S.costNow ? S.costNow(u) ?? cost : cost) && !S.kind && (!S.ready || S.ready(u)) && (S.target !== 'none' || S.ok(u));
         h += `<div class="card${G.aim === id ? ' aim' : ''}"><div class="ch"><b>${esc(tr(S.name))}</b> <span class="cost">${S.kind === 'passive' ? `<small>${tr('Passive')}</small>` : S.orbs ? '🩸 ' + tr('orbs') : S.pick ? '◆ ' + S.pick.join('/') : S.hpCost ? `<small>${S.hpCost} ${tr('HP')}</small>` : pips(cost, cost)}</span>${S.kind === 'passive' ? '' : S.kind === 'auto' ? ` <small>${tr('automatic')}</small>` : S.kind === 'support' ? ` <small>(${tr('not in use yet: waiting for how this card works')})</small>` : S.kind === 'items' ? ` <small>(${tr('needs the inventory: comes with loot')})</small>` : !mine ? '' : S.pick ? ' ' + S.pick.map(n => `<button class="use" data-skill="${id}" data-amt="${n}" ${can && (S.orbs ? u.blood : u.mana) >= n ? '' : 'disabled'}>${n}</button>`).join('') : id === 'healaura' && u.healAura ? ` <button class="use" data-skill="${id}" ${!G.busy ? '' : 'disabled'}>${tr('Stop')}</button>` : ` <button class="use" data-skill="${id}" ${can ? '' : 'disabled'}>${tr('Use')}</button>`}</div>${esc(S.text(u.lvl))}</div>`; }
       h += `</div>`; }
     if (mine || (playerTurn() && !hoverUnit)) h += `<div class="hint">${tr(ranged(u) ? 'Ranged: move OR attack OR use a skill.' : 'Melee: move, then attack or use a skill (that ends its move).')}<br>${tr('Click a lit tile to move, click an enemy to attack. Tab: next unit.')}<br>${tr('Right-drag / wheel: move & zoom the view.')}</div>`;
