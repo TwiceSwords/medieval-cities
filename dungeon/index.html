@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.15-preview</div>
+<div id="ver">MY Dungeon Run v0.16-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -822,6 +822,12 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'With every melee attack you get, you will increase your next attack by 1. (This stacks for {n} at max)': 'Aldığın her yakın dövüş saldırısıyla bir sonraki saldırın 1 artar. (En fazla {n} kez birikir)',
     '{a} parries the blow.': '{a} darbeyi savuşturdu.', 'Parry: the next melee attack on him is stopped and its attacker stunned.': 'Savuşturma: ona gelen ilk yakın dövüş saldırısı durdurulur ve saldıran sersemler.',
     'Duelist Advance: attacks after the first are reduced by {n}.': 'Düellocu İlerleyişi: ilkinden sonraki saldırılar {n} azalır.',
+    'Archer': 'Okçu', 'Arrow Rain': 'Ok Yağmuru', 'Back Flip': 'Geri Takla', 'Pushing Arrow': 'İten Ok', 'Arrow in the knee!': 'Dizine ok!', 'Headshot!': 'Kafadan vuruş!',
+    "Roll the Archer's dice when you do a basic attack. If it is arrow symbol -> it is normal damage. If it is arrow in the knee symbol -> normal damage + stun. If it is headshot symbol -> double of normal damage.": 'Normal saldırı yaptığında Okçu zarını at. Ok sembolü -> normal hasar. Dizde ok sembolü -> normal hasar + sersemletme. Kafadan vuruş sembolü -> normal hasarın iki katı.',
+    'Fire 1 to 4 amount of arrow by consuming corresponding amount of "x" to tiles within 5 range which places the red token to those tiles. When the turn comes to Archer again, the arrows hit the targets for {n} damage.': 'Karşılığı kadar "x" harcayarak 5 menzildeki karelere 1-4 ok at; o karelere kırmızı işaret konur. Sıra Okçuya tekrar geldiğinde oklar hedeflere {n} hasar verir.',
+    'You can do a backflip from 1 range of a unit. The backflip push target gets stunned. The backflip moves Archer {n} tiles away in a direct line. The tile Archer lands has to be empty.': '1 menzildeki bir birimden geriye takla atabilirsin. Taklanın ittiği hedef sersemler. Takla Okçuyu düz bir çizgide {n} kare uzağa taşır. Okçunun indiği kare boş olmalı.',
+    'In a direct line within 5 range, pushes a target {n} tile with 3 damage. If the tile behind is occupied, the unit there and the unit whose been pushed gets stunned.': '5 menzilde düz bir çizgide hedefi 3 hasarla {n} kare iter. Arkadaki kare doluysa oradaki birim ve itilen birim sersemler.',
+    'Pick tiles within 5 range.': '5 menzil içinde kare seç.', 'Arrow Rain: pick {k} more tile(s) (Esc: cancel).': 'Ok Yağmuru: {k} kare daha seç (Esc: iptal).',
     '(no Iron giant)': '(Demir dev yok)', 'Crushing Iron: +{n} damage this turn': 'Ezici Demir: bu sıra +{n} hasar', 'Tab: next unit': 'Tab: sıradaki birim',
   };
   let LANG = (() => { try { return localStorage.getItem('dr-lang') || 'en'; } catch (e) { return 'en'; } })();
@@ -1256,6 +1262,43 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     return m;
   }
 
+  // Archer (hero 11): a woman in silver plate with blue cloth, white ponytail from a crested helm, a brown quiver on her back, a long golden bow
+  function buildArcherHero(team) {
+    const m = { v: [], f: [] }, SIL = [168, 172, 180], DSIL = [112, 116, 126], BLUE = [40, 100, 170], DBLUE = [28, 66, 120], SKIN = [230, 186, 160], HAIR = [236, 236, 230],
+          LEATH = [110, 66, 38], DLEATH = [74, 44, 26], GOLD = [214, 182, 70], DGOLD = [160, 130, 40], WOOD = [120, 90, 60];
+    const dirR = (A, B) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...d), n = d.map(x => x / L); return { L, n, r: [Math.asin(n[2]), 0, Math.atan2(-n[0], n[1])] }; };
+    const seg = (A, B, w, col, d = w) => { const { L, r } = dirR(A, B); part(m, boxG(w, L, d), col, { r, p: A }); };
+    for (const [sx, fz] of [[-1, 0.9], [1, -0.7]]) {                                                    // archer's stance, one leg forward
+      part(m, boxG(1.0, 1.0, 2.0), DSIL, { p: [sx * 1.1, 0, fz + 0.3] });
+      seg([sx * 1.1, 0.8, fz], [sx * 1.0, 4.8, fz * 0.5], 1.15, SIL);                                    // plated greaves
+      seg([sx * 1.0, 4.8, fz * 0.5], [sx * 0.8, 7.4, 0], 1.25, SIL);
+      part(m, boxG(1.3, 1.1, 1.1), DSIL, { p: [sx * 1.0, 4.4, fz * 0.5 + 0.55] });                       // knee cops
+    }
+    part(m, boxG(3.0, 1.8, 2.0, 0.95, 0.95), BLUE, { p: [0, 6.8, 0] });                                  // blue shorts
+    part(m, boxG(3.0, 4.2, 2.0, 1.1, 1.0), SIL, { p: [0, 8.3, 0] });                                     // silver cuirass
+    part(m, boxG(0.8, 3.6, 0.2), BLUE, { p: [0, 8.6, 1.06], bias: 1 });                                  // blue panel
+    part(m, boxG(3.4, 0.6, 2.3), LEATH, { p: [0, 8.0, 0] });                                             // belt and pouch
+    part(m, boxG(1.0, 1.0, 0.7), DLEATH, { p: [-1.2, 7.4, 1.0] });
+    for (const sx of [-1, 1]) part(m, boxG(1.7, 1.2, 2.1, 0.8, 0.9), DSIL, { p: [sx * 1.9, 11.8, 0] });  // pauldrons
+    part(m, boxG(0.8, 0.7, 0.8), SKIN, { p: [0, 12.4, 0] });
+    part(m, boxG(1.4, 1.7, 1.55), SKIN, { p: [0, 12.9, 0.05] });                                         // face
+    part(m, boxG(1.6, 1.3, 1.7, 0.85, 0.9), SIL, { p: [0, 13.9, -0.05] });                               // open silver helm
+    part(m, boxG(0.3, 1.0, 1.6, 0.6, 1), DBLUE, { p: [0, 14.9, -0.1] });                                 // crest
+    part(m, boxG(0.6, 3.6, 0.6, 0.6, 0.5), HAIR, { o: [0, -3.6, 0], r: [-0.3, 0, 0], p: [0, 14.6, -0.9] });   // long white ponytail
+    part(m, boxG(1.6, 5.4, 1.4, 0.9, 0.9), LEATH, { r: [0.2, 0, -0.35], p: [0.9, 7.6, -1.5] });          // quiver
+    for (const dx of [-0.3, 0.2, 0.6]) part(m, boxG(0.18, 1.6, 0.18), [230, 230, 220], { r: [0.2, 0, -0.35], p: [0.0 + dx - 0.9, 12.6, -2.6] });
+    // the long golden bow held out in the left hand (screen-right), the right hand by the string
+    const lH = [3.6, 9.6, 1.6], rH = [-0.6, 10.0, 1.2];
+    seg([1.9, 11.6, 0.2], [3.0, 10.6, 1.0], 1.0, DSIL); seg([3.0, 10.6, 1.0], lH, 0.9, SIL);
+    seg([-1.9, 11.6, 0.2], [-1.6, 9.8, 1.0], 1.0, DSIL); seg([-1.6, 9.8, 1.0], rH, 0.9, SIL);
+    for (const sy of [-1, 1]) { const mid = add(lH, [0.4, sy * 4.0, -0.2]), end = add(lH, [-0.4, sy * 7.2, -0.6]);
+      seg(lH, mid, 0.42, GOLD); seg(mid, end, 0.34, DGOLD); }
+    seg(add(lH, [-0.4, -7.2, -0.6]), add(lH, [-0.4, 7.2, -0.6]), 0.08, [240, 236, 220]);               // string
+    seg(rH, add(rH, [-1.0, -6.0, 0.6]), 0.16, WOOD);                                                     // an arrow in the right hand, pointing down
+    part(m, boxG(0.5, 0.8, 0.5, 0.05, 0.05), DSIL, { r: [Math.PI, 0, 0], p: add(rH, [-1.0, -6.0, 0.6]) });
+    return m;
+  }
+
   // ---------- unit types ----------
   // hp / dmg (the tabletop "10 / 1"), mv (">> 2"), rng 1 = melee (can move then attack), mana max 4 for heroes
   const HERO_COL = [52, 86, 146], MON_COL = [128, 34, 40], MANA_MAX = 4;
@@ -1270,6 +1313,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     sirknight:    { name: 'Sir Knight', side: 'hero', hp: 45, atk: 2, mv: 4, rng: 1, mana: MANA_MAX, quad: true, build: buildSirKnight, skills: ['charge', 'longlance', 'lanceitem'], passive: 'pierce' },
     aulmer:       { name: 'Aulmer', side: 'hero', hp: 25, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildAulmer, skills: ['agile', 'myblade', 'noescape'], passive: 'reaper' },
     arnold:       { name: 'Arnold', side: 'hero', hp: 45, atk: 4, mv: 2, rng: 1, mana: MANA_MAX, build: buildArnold, skills: ['duelist', 'parry', 'anger'], passive: 'glass' },
+    archer:       { name: 'Archer', side: 'hero', hp: 25, atk: 2, mv: 2, rng: 5, mana: MANA_MAX, build: buildArcherHero, shot: 'arrow', skills: ['arrowrain', 'backflip', 'pusharrow'], passive: 'archdice' },
     irongiant:    { name: 'Iron giant', side: 'hero', hp: 30, atk: 10, mv: 2, rng: 1, robot: true, stunImmune: true, tether: 'goldenhammer', build: buildIronGiant, spawnOnly: true },
     skeleton:{ name: 'Skeleton', side: 'monster', hp: 6, atk: 2, mv: 3, rng: 1, build: t => buildSkeleton(t) },
     skarcher:{ name: 'Skeleton Archer', side: 'monster', hp: 5, atk: 2, mv: 3, rng: 4, build: t => bleach(buildArcher(t)), shot: 'arrow' },
@@ -1362,6 +1406,15 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: u => !u.parry },
     anger: { name: 'Anger', cost: () => 0, kind: 'passive', max: l => l,
       text: l => tr('With every melee attack you get, you will increase your next attack by 1. (This stacks for {n} at max)', { n: SKILLS.anger.max(l) }) },
+    arrowrain: { name: 'Arrow Rain', cost: () => 1, pick: [1, 2, 3, 4], amt: l => l, target: 'tiles',
+      text: l => tr('Fire 1 to 4 amount of arrow by consuming corresponding amount of "x" to tiles within 5 range which places the red token to those tiles. When the turn comes to Archer again, the arrows hit the targets for {n} damage.', { n: SKILLS.arrowrain.amt(l) }),
+      okTile: (u, c, r) => !isWall(c, r) && hexDist([u.col, u.row], [c, r]) <= 5 },
+    backflip: { name: 'Back Flip', cost: l => [4, 4, 3, 3, 2][l - 1], dist: l => [2, 3, 3, 4, 4][l - 1], target: 'enemy',
+      text: l => tr('You can do a backflip from 1 range of a unit. The backflip push target gets stunned. The backflip moves Archer {n} tiles away in a direct line. The tile Archer lands has to be empty.', { n: SKILLS.backflip.dist(l) }),
+      ok: (u, t) => t && t.side !== u.side && hexDist([u.col, u.row], [t.col, t.row]) === 1 && !!flipSpot(u, t) },
+    pusharrow: { name: 'Pushing Arrow', cost: () => 4, free: true, tiles: l => l, amt: () => 3, target: 'enemy',
+      text: l => tr("(This skill doesn't cost turn)") + ' ' + tr('In a direct line within 5 range, pushes a target {n} tile with 3 damage. If the tile behind is occupied, the unit there and the unit whose been pushed gets stunned.', { n: SKILLS.pusharrow.tiles(l) }),
+      ok: (u, t) => t && t.side !== u.side && !!straightTo(u, t, 5) },
     giantrange: { name: "Iron giant's range", kind: 'auto',
       costs: l => [{ 4: 3 }, { 4: 2 }, { 4: 2, 5: 4 }, { 4: 2, 5: 3 }, { 4: 2, 5: 2 }][l - 1],          // distance at turn start -> mana needed
       cost: l => SKILLS.giantrange.costs(l)[4], costNow: u => SKILLS.giantrange.costs(u.lvl)[4],
@@ -1369,6 +1422,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       ok: () => false },
   };
   const PASSIVES = {
+    archdice: { name: 'Archer', text: () => tr("Roll the Archer's dice when you do a basic attack. If it is arrow symbol -> it is normal damage. If it is arrow in the knee symbol -> normal damage + stun. If it is headshot symbol -> double of normal damage.") },
     glass: { name: 'Arnold', text: () => tr('Takes double damage from ranged attacks.') },
     reaper: { name: 'Aulmer', text: () => tr('For every unit you kill, you get "x" without passing max amount. If the unit you killed is stun immune unit, you get "xx". If the unit you killed is a hero you get "xxx". (a hero who is also stun immune still gives "xxx")') },
     pierce: { name: 'Sir Knight', text: () => tr('Basic attacks hit the target behind as well of the main target.') },
@@ -1414,7 +1468,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   function newRoom(empty) {
     setDims(ROOM_C, ROOM_R);
-    G = { units: [], walls: roomWalls(empty), round: 0, side: 'monster', sel: null, aim: null, busy: false, over: null,
+    G = { units: [], walls: roomWalls(empty), round: 0, side: 'monster', sel: null, aim: null, busy: false, over: null, marks: [],
       aiM: G ? G.aiM : true, aiH: G ? G.aiH : false, fast: G ? G.fast : false, tool: null };
     if (!empty) {
       addUnit('goldenhammer', 3, 6);
@@ -1427,6 +1481,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       addUnit('sirknight', 1, 4);
       addUnit('aulmer', 3, 3);
       addUnit('arnold', 2, 3);
+      addUnit('archer', 1, 9);
       for (const [t, c, r] of [['skeleton', 12, 4], ['skeleton', 12, 7], ['skeleton', 13, 6], ['skarcher', 14, 3], ['skarcher', 14, 9], ['brute', 11, 6]]) addUnit(t, c, r);
     }
     buildFloor(); hideBanner(); startSide('hero');
@@ -1444,6 +1499,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     }
     for (const u of living()) { if (u.side !== side) u.stunNow = false; if (u.side === side) u.fast = 0; }
     for (const b of living().filter(x => x.side === side && x.type === 'bard')) bardAuras(b);
+    if (G.marks.some(k => k.side === side && k.at <= G.turn)) rainFalls(side);
     if (checkEnd()) return;
     if (sideAI(side)) { if (!G.tool) runSideAI(); }
     else { G.sel = (nextReady() || {}).id || null; }
@@ -1542,7 +1598,10 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       const s = { kind: T.shot, x: sx, y: sy, ang: Math.atan2(ey - sy, ex - sx) }; SHOTS.push(s);
       await tween(Math.max(160, d * 0.55), p => { s.x = sx + (ex - sx) * p; s.y = sy + (ey - sy) * p - Math.sin(Math.PI * p) * (T.shot === 'arrow' ? d * 0.08 : 0); });
       SHOTS.splice(SHOTS.indexOf(s), 1);
-      t = await land(u, t, dmg);
+      if (T.passive === 'archdice') { const face = ['arrow', 'arrow', 'knee', 'knee', 'head', 'head'][Math.floor(Math.random() * 6)], lbl = { arrow: '🎲 ➶', knee: '🎲 ' + tr('Arrow in the knee!'), head: '🎲 ' + tr('Headshot!') }[face];
+        floatText(u.x, headY(u) - 18, lbl, face === 'arrow' ? '#c8b8a0' : '#ffd060', 20);
+        t = await land(u, t, face === 'head' ? dmg * 2 : dmg); while (DYING.size) await sleep(50); if (face === 'knee' && !t.dead) stun(t); }
+      else t = await land(u, t, dmg);
     } else {
       let hit = null;
       await tween(340, p => { u.anim.atk = p; if (p >= 0.5 && !hit) hit = land(u, t, dmg); });
@@ -1643,6 +1702,30 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       await tween(110, p => { u.x = a.x + (b.x - a.x) * p; u.y = a.y + (b.y - a.y) * p; u.anim.walk = w0 + p * Math.PI; }); u.col = pc; u.row = pr; }
     u.anim.walk = null; const m = center(u.col, u.row); u.x = m.x; u.y = m.y;
     if (L.foe) { await tween(260, p => { u.anim.atk = p; }); u.anim.atk = 0; await hurt(L.foe, SKILLS.charge.amt(u.lvl)); while (DYING.size) await sleep(50); if (!L.foe.dead) stun(L.foe); } }
+  function straightTo(u, t, max) {                     // a clear straight hex line from u to t (nothing in between)
+    const a = cubeOf(u.col, u.row), b = cubeOf(t.col, t.row), dq = b[0] - a[0], dr = b[1] - a[1], ds = -dq - dr, n = hexDist([u.col, u.row], [t.col, t.row]);
+    if (!n || n > max || (dq && dr && ds)) return null;
+    for (let i = 1; i < n; i++) { const p = fromCube(a[0] + dq / n * i, a[1] + dr / n * i); if (isWall(...p) || unitAt(...p)) return null; }
+    return [dq / n, dr / n]; }
+  function flipSpot(u, t) { const a = cubeOf(t.col, t.row), b = cubeOf(u.col, u.row), d = SKILLS.backflip.dist(u.lvl), [c, r] = fromCube(b[0] + (b[0] - a[0]) * d, b[1] + (b[1] - a[1]) * d);
+    return inB(c, r) && !isWall(c, r) && !unitAt(c, r) ? [c, r] : null; }
+  async function backflip(u, t) {
+    const [c, r] = flipSpot(u, t), a = { x: u.x, y: u.y }, b = center(c, r); stun(t);
+    await tween(420, p => { u.x = a.x + (b.x - a.x) * p; u.y = a.y + (b.y - a.y) * p - Math.sin(Math.PI * p) * 60; u.anim.die = Math.sin(Math.PI * p) * 0.25; });
+    u.anim.die = 0; u.col = c; u.row = r; u.x = b.x; u.y = b.y; faceTo(u, t.x, t.y); }
+  async function pushArrow(u, t) {
+    const [dq, dr] = straightTo(u, t, 5), L = u.lvl; faceTo(u, t.x, t.y); await tween(240, p => { u.anim.atk = p; }); u.anim.atk = 0;
+    const sx = u.x, sy = u.y - 50, ex = t.x, ey = t.y - 40, s = { kind: 'arrow', x: sx, y: sy, ang: Math.atan2(ey - sy, ex - sx) }; SHOTS.push(s);
+    await tween(Math.max(160, Math.hypot(ex - sx, ey - sy) * 0.5), p => { s.x = sx + (ex - sx) * p; s.y = sy + (ey - sy) * p; }); SHOTS.splice(SHOTS.indexOf(s), 1);
+    await hurt(t, SKILLS.pusharrow.amt(L), u); while (DYING.size) await sleep(50); if (t.dead) return;
+    for (let i = 0; i < SKILLS.pusharrow.tiles(L); i++) { const b = cubeOf(t.col, t.row), [c, r] = fromCube(b[0] + dq, b[1] + dr), o = unitAt(c, r);
+      if (o) { stun(o); stun(t); break; } if (isWall(c, r)) break;
+      const a0 = { x: t.x, y: t.y }, e = center(c, r); await tween(150, p => { t.x = a0.x + (e.x - a0.x) * p; t.y = a0.y + (e.y - a0.y) * p; }); t.col = c; t.row = r; t.x = e.x; t.y = e.y; } }
+  async function rainFalls(side) {                     // Arrow Rain: the red tokens are hit when the Archer's turn comes again
+    const due = G.marks.filter(k => k.side === side && k.at <= G.turn); if (!due.length) return; G.marks = G.marks.filter(k => !due.includes(k));
+    for (const k of due) { const o = unitAt(k.c, k.r), by = byId(k.by); BURSTS.push({ x: center(k.c, k.r).x, y: center(k.c, k.r).y, t0: performance.now(), blue: true });
+      if (o) await hurt(o, k.amt, by); }
+    while (DYING.size) await sleep(50); checkEnd(); ui(); }
   const DYING = new Set();
   async function hurt(t, dmg, by) {
     let nh = t.hp - dmg;
@@ -1677,6 +1760,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       await tween(300, p => { u.anim.atk = p; }); u.anim.atk = 0; await hurt(t, SKILLS.myblade.amt(L), u); while (DYING.size) await sleep(50); if (!t.dead) stun(t); ui(); return; }
     if (id === 'duelist') { u.duelTo = G.turn + 2; u.duelHits = 0; ui(); return; }
     if (id === 'parry') { u.parry = true; ui(); return; }
+    if (id === 'arrowrain') { for (const [c, r] of t.tiles) G.marks.push({ c, r, side: u.side, by: u.id, amt: SKILLS.arrowrain.amt(L), at: G.turn + 2 }); G.aimTiles = []; ui(); return; }
+    if (id === 'backflip') { await backflip(u, t); ui(); return; }
+    if (id === 'pusharrow') { await pushArrow(u, t); ui(); return; }
     if (id === 'raaa') { await jump(u, t.col, t.row); ui(); return; }
     if (id === 'fireball') { await fireball(u, t.col, t.row); ui(); return; }
     if (id === 'flash') { await flash(u, t.col, t.row); ui(); return; }
@@ -1713,6 +1799,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const u = selUnit(), o = hitUnit || unitAt(c, r);
     if (G.aim && u) {                                  // a skill waiting for its target
       const S = SKILLS[G.aim];
+      if (S.target === 'tiles') { const [tc, tr2] = o ? [o.col, o.row] : [c, r];
+        if (!S.okTile(u, tc, tr2)) { toast(tr('Pick tiles within 5 range.')); return; }
+        const i = G.aimTiles.findIndex(([a, b]) => a === tc && b === tr2); if (i >= 0) G.aimTiles.splice(i, 1); else G.aimTiles.push([tc, tr2]);
+        if (G.aimTiles.length >= G.aimN) { const tiles = G.aimTiles.slice(), n = G.aimN; act(() => castSkill(u, G.aim, { tiles }, n)); return; }
+        toast(tr('Arrow Rain: pick {k} more tile(s) (Esc: cancel).', { k: G.aimN - G.aimTiles.length })); ui(); return; }
       if (S.target === 'tile') { const [tc, tr2] = o ? [o.col, o.row] : [c, r];
         if ((S.anyTile || !o) && S.okTile(u, tc, tr2)) { act(() => castSkill(u, G.aim, { col: tc, row: tr2 })); return; } G.aim = null; toast(tr('Pick an empty tile in range.')); refreshReach(); ui(); return; }
       if (o && S.ok(u, o)) { act(() => castSkill(u, G.aim, o)); return; }
@@ -1741,7 +1832,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (!(freeOf(S, u) || canAct(u))) return;
     if (u.mana < (amt || (S.costNow ? S.costNow(u) ?? S.cost(u.lvl) : S.cost(u.lvl)))) { toast(tr('Not enough mana.')); return; }
     if (S.target === 'none') { if (S.ok(u)) act(() => castSkill(u, id, null, amt)); else toast(tr(id === 'convert' ? 'Needs more than 15 health and some mana missing.' : 'Nobody to heal there.')); return; }
-    G.aim = G.aim === id ? null : id; if (G.aim) toast(tr('Pick a target (Esc: cancel).')); refreshReach(); ui();
+    G.aim = G.aim === id && !amt ? null : id; G.aimN = amt || 1; G.aimTiles = [];
+    if (G.aim) toast(tr(S.target === 'tiles' ? 'Arrow Rain: pick {k} more tile(s) (Esc: cancel).' : 'Pick a target (Esc: cancel).', { k: G.aimN })); refreshReach(); ui();
   }
 
   // ---------- AI: plays every unit of its side, one after another ----------
@@ -1774,6 +1866,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       if (w) { await castSkill(u, 'tank', w); return; } }
     if (hasSkill(u, 'blessing') && canAct(u)) { const need = blessed(u).reduce((n, a) => n + Math.min(4, TYPES[a.type].hp - a.hp), 0), amt = Math.min(u.mana, 4);
       if (amt >= 2 && need >= 2 * amt) { await castSkill(u, 'blessing', null, amt); return; } }
+    if (hasSkill(u, 'pusharrow') && u.mana >= SKILLS.pusharrow.cost(u.lvl)) {
+      const pa = foes.find(e => { const d = SKILLS.pusharrow.ok(u, e) && straightTo(u, e, 5); if (!d) return false; const b = cubeOf(e.col, e.row), [c, r] = fromCube(b[0] + d[0], b[1] + d[1]); return !!unitAt(c, r); });
+      if (pa) await castSkill(u, 'pusharrow', pa); }
+    if (hasSkill(u, 'backflip') && canAct(u) && !u.moved && u.mana >= SKILLS.backflip.cost(u.lvl)) {
+      const nb = foes.find(e => SKILLS.backflip.ok(u, e)); if (nb) { await castSkill(u, 'backflip', nb); return; } }
     if (hasSkill(u, 'fireball') && canAct(u) && !u.moved) {
       if (hasSkill(u, 'convert') && u.mana < SKILLS.fireball.cost(u.lvl) && u.hp >= 15 + 5 && SKILLS.convert.ok(u)) await castSkill(u, 'convert', null);
       if (u.mana >= SKILLS.fireball.cost(u.lvl)) { let fb = null;           // the blast that hurts enemies most, never worth less than his plain attack, friends count double against it
@@ -1930,7 +2027,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
       for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (S.okTile(u, c, r)) hexFill(ctx, c, r, 'rgba(255,170,60,0.16)', 'rgba(255,190,90,0.7)', 2);
       const hv = hoverUnit ? [hoverUnit.col, hoverUnit.row] : hover;
       if (S.blast && hv && S.okTile(u, ...hv)) for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const k = hexDist([c, r], hv); if (k <= S.blast && !isWall(c, r)) hexFill(ctx, c, r, k ? 'rgba(255,80,30,0.22)' : 'rgba(255,60,20,0.45)', 'rgba(255,120,60,0.9)', 2); } }
-    else if (mine && G.aim) { for (const o of living()) if (SKILLS[G.aim].ok(u, o)) hexFill(ctx, o.col, o.row, 'rgba(90,220,120,0.25)', 'rgba(120,255,150,0.95)', 3); }
+    else if (mine && G.aim && SKILLS[G.aim].ok) { for (const o of living()) if (SKILLS[G.aim].ok(u, o)) hexFill(ctx, o.col, o.row, 'rgba(90,220,120,0.25)', 'rgba(120,255,150,0.95)', 3); }
     // where the selected unit can go and whom it can hit
     if (mine && !G.aim) {
       if (REACH) {
@@ -1944,6 +2041,11 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
           ctx.strokeStyle = 'rgba(255,220,130,0.8)'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
         } }
     }
+    for (const k of [...G.marks, ...(G.aim && SKILLS[G.aim].target === 'tiles' ? (G.aimTiles || []).map(([c, r]) => ({ c, r, aim: 1 })) : [])]) {   // the red target token
+      const m = center(k.c, k.r), x = m.x + OX, y = m.y + OY; ctx.save(); ctx.translate(x, y); ctx.scale(1, SQ); ctx.globalAlpha = k.aim ? 0.6 : 0.95;
+      ctx.strokeStyle = '#d82a20'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, 0, 17, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-25, 0); ctx.lineTo(25, 0); ctx.moveTo(0, -25); ctx.lineTo(0, 25); ctx.stroke();
+      ctx.fillStyle = '#d82a20'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, 7); ctx.fill(); ctx.restore(); }
+    if (mine && G.aim && SKILLS[G.aim].target === 'tiles') for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) if (SKILLS[G.aim].okTile(u, c, r)) hexFill(ctx, c, r, 'rgba(255,90,60,0.10)', 'rgba(255,110,80,0.45)', 1.5);
     if (hover) hexFill(ctx, hover[0], hover[1], null, G.tool ? 'rgba(140,220,255,0.9)' : 'rgba(255,245,210,0.6)', 2.5);
     // walls and figures, back to front
     const items = [];
@@ -2115,7 +2217,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   addEventListener('keydown', e => {
     if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (playerTurn()) endSide(); }
     if (e.code === 'Tab') { e.preventDefault(); if (playerTurn() && !G.busy) { const n = nextReady(G.sel); if (n) select(n); } }
-    if (e.code === 'Escape') { if (G.tool) setTool(G.tool); else if (G.aim) { G.aim = null; refreshReach(); ui(); } }
+    if (e.code === 'Escape') { if (G.tool) setTool(G.tool); else if (G.aim) { G.aim = null; G.aimTiles = []; refreshReach(); ui(); } }
     const P = 60; if (e.code === 'ArrowLeft' || e.code === 'KeyA') off.x += P; if (e.code === 'ArrowRight' || e.code === 'KeyD') off.x -= P;
     if (e.code === 'ArrowUp' || e.code === 'KeyW') off.y += P; if (e.code === 'ArrowDown' || e.code === 'KeyS') off.y -= P;
   });
