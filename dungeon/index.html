@@ -55,7 +55,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.16-preview</div>
+<div id="ver">MY Dungeon Run v0.17-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -1287,15 +1287,25 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     part(m, boxG(0.6, 3.6, 0.6, 0.6, 0.5), HAIR, { o: [0, -3.6, 0], r: [-0.3, 0, 0], p: [0, 14.6, -0.9] });   // long white ponytail
     part(m, boxG(1.6, 5.4, 1.4, 0.9, 0.9), LEATH, { r: [0.2, 0, -0.35], p: [0.9, 7.6, -1.5] });          // quiver
     for (const dx of [-0.3, 0.2, 0.6]) part(m, boxG(0.18, 1.6, 0.18), [230, 230, 220], { r: [0.2, 0, -0.35], p: [0.0 + dx - 0.9, 12.6, -2.6] });
-    // the long golden bow held out in the left hand (screen-right), the right hand by the string
-    const lH = [3.6, 9.6, 1.6], rH = [-0.6, 10.0, 1.2];
-    seg([1.9, 11.6, 0.2], [3.0, 10.6, 1.0], 1.0, DSIL); seg([3.0, 10.6, 1.0], lH, 0.9, SIL);
-    seg([-1.9, 11.6, 0.2], [-1.6, 9.8, 1.0], 1.0, DSIL); seg([-1.6, 9.8, 1.0], rH, 0.9, SIL);
-    for (const sy of [-1, 1]) { const mid = add(lH, [0.4, sy * 4.0, -0.2]), end = add(lH, [-0.4, sy * 7.2, -0.6]);
-      seg(lH, mid, 0.42, GOLD); seg(mid, end, 0.34, DGOLD); }
-    seg(add(lH, [-0.4, -7.2, -0.6]), add(lH, [-0.4, 7.2, -0.6]), 0.08, [240, 236, 220]);               // string
-    seg(rH, add(rH, [-1.0, -6.0, 0.6]), 0.16, WOOD);                                                     // an arrow in the right hand, pointing down
-    part(m, boxG(0.5, 0.8, 0.5, 0.05, 0.05), DSIL, { r: [Math.PI, 0, 0], p: add(rH, [-1.0, -6.0, 0.6]) });
+    // drawing pose: the left hand holds the curved golden bow out to the side (screen-right), the right hand pulls the string back by her cheek
+    const G = [4.9, 10.9, 1.7], rH = [-0.3, 11.7, 1.7];
+    seg([1.9, 11.6, 0.2], [3.4, 11.3, 1.1], 1.0, DSIL); seg([3.4, 11.3, 1.1], G, 0.9, SIL);              // left arm straight out
+    seg([-1.9, 11.6, 0.2], [-3.0, 12.0, 0.9], 1.0, DSIL); seg([-3.0, 12.0, 0.9], rH, 0.9, SIL);          // right elbow high, hand at the string
+    part(m, boxG(0.75, 1.3, 0.75), LEATH, { p: add(G, [0, -0.65, 0]) });                                // leather grip
+    const tips = [];
+    for (const sy of [-1, 1]) {
+      let prev = G;
+      const N = 6;
+      for (let i = 1; i <= N; i++) { const t = i / N, pt = add(G, [-2.3 * t * t, sy * 7.0 * t, 0]);   // limbs bend back toward her
+        seg(prev, pt, 0.5 - 0.22 * t, i % 2 ? GOLD : DGOLD, 0.42 - 0.16 * t); prev = pt; }
+      const tip = add(prev, [0.75, sy * 0.7, 0]);                                                         // recurved tips flick forward
+      seg(prev, tip, 0.26, GOLD, 0.24); tips.push(tip);
+    }
+    const STR = [240, 236, 220];
+    seg(tips[0], rH, 0.08, STR); seg(rH, tips[1], 0.08, STR);                                            // string pulled back to her hand
+    seg(rH, add(G, [1.3, 0, 0]), 0.16, WOOD);                                                            // nocked arrow across the bow
+    part(m, boxG(0.5, 0.9, 0.5, 0.05, 0.05), DSIL, { r: [0, 0, -Math.PI / 2], p: add(G, [1.3, 0, 0]) });  // arrowhead
+    for (const dz of [-0.22, 0.22]) part(m, boxG(0.9, 0.08, 0.35), [200, 60, 50], { p: add(rH, [0.5, 0, dz]) });  // fletching
     return m;
   }
 
