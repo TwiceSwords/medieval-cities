@@ -44,6 +44,8 @@
   #tools .grid button { font-size: 12px; padding: 4px 5px; }
   #tools .row { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; } #tools .row button { flex: 1; font-size: 12px; padding: 4px 5px; }
   #tools a.dl { flex: 1; display: block; text-align: center; font-size: 12px; color: #f0d898; padding: 4px; border: 1px dashed #806240; border-radius: 6px; text-decoration: none; } #tools a.dl:hover { background: #3c2c18; }
+  #tools button.big { font-size: 17px; padding: 8px 6px; background: linear-gradient(#a0302a, #5a1410); border: 2px solid #ffcf60; color: #fff2d0; animation: tfPulse 1.6s ease-in-out infinite; } #tools button.big small { font-size: 11px; color: #ffe0a0; }
+  @keyframes tfPulse { 50% { box-shadow: 0 0 14px 3px rgba(255,190,80,0.75); } }
   #tools .head { display: flex; justify-content: space-between; align-items: center; }
   #tools.min .body { display: none; }
   #banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); text-align: center; padding: 18px 30px; display: none; }
@@ -61,7 +63,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.32-preview</div>
+<div id="ver">MY Dungeon Run v0.33-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
@@ -745,7 +747,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'Right-drag / wheel: move & zoom the view.': 'Sağ sürükle / tekerlek: görüşü kaydır ve yakınlaştır.',
     'Melee: move, then attack or use a skill (that ends its move).': 'Yakın dövüş: önce hareket, sonra saldırı veya beceri (hareket biter).',
     'Ranged: move OR attack OR use a skill.': 'Menzilli: ya hareket ya saldırı ya da beceri.',
-    'Test ground': 'Deneme alanı', 'Test fight': 'Deneme savaşı', 'Test fight: pick heroes and creatures': 'Deneme savaşı: kahraman ve yaratık seç', 'Heroes': 'Kahramanlar', 'Creatures': 'Yaratıklar',
+    'Test ground': 'Deneme alanı', 'Test fight': 'Deneme savaşı', 'Test fight: pick heroes and creatures': 'Deneme savaşı: kahraman ve yaratık seç', 'TEST FIGHT': 'DENEME SAVAŞI', 'pick heroes and creatures': 'kahraman ve yaratık seç', 'Heroes': 'Kahramanlar', 'Creatures': 'Yaratıklar',
     'Click to pick or drop a hero. Companions (Iron giant, Frozen bird) come along by themselves.': 'Kahraman seçmek ya da çıkarmak için tıkla. Yoldaşlar (Demir dev, Donmuş kuş) kendiliğinden gelir.',
     'Start the fight': 'Savaşı başlat', 'Cancel': 'Vazgeç', 'Wait for the current move to finish.': 'Şu anki hamlenin bitmesini bekle.', 'Add heroes': 'Kahraman ekle', 'Add monsters': 'Canavar ekle', 'Placeholders': 'Geçici kahramanlar', 'Edit room': 'Odayı düzenle',
     'Wall': 'Duvar', 'Erase': 'Sil', 'New room': 'Yeni oda', 'Empty room': 'Boş oda', 'Restart turn': 'Sırayı yeniden başlat', 'Heal all': 'Hepsini iyileştir', 'Fill mana': 'Manayı doldur',
@@ -3532,8 +3534,8 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   function tools() {
     const btn = (id, label, on) => `<button data-t="${id}" class="${on ? 'on' : ''}">${esc(label)}</button>`;
     const list = f => Object.keys(TYPES).filter(k => f(TYPES[k])).map(k => btn(k, tr(TYPES[k].name), G.tool === k)).join('');
-    let h = `<div class="head"><b>🧪 ${tr('Test ground')}</b><button data-t="min" style="padding:2px 8px">${tr(toolsMin ? 'Show' : 'Hide')}</button></div><div class="body">`;
-    h += `<div class="row" style="margin-top:6px">${btn('fight', '⚔ ' + tr('Test fight: pick heroes and creatures'), false)}</div>`;
+    let h = `<div class="head"><b>🧪 ${tr('Test ground')}</b><button data-t="min" style="padding:2px 8px">${tr(toolsMin ? 'Show' : 'Hide')}</button></div>`;
+    h += `<div class="row" style="margin-top:6px"><button data-t="fight" class="big">⚔ ${tr('TEST FIGHT')}<br><small>${tr('pick heroes and creatures')}</small></button></div><div class="body">`;   // always visible, even when the panel is folded
     h += `<h4>${tr('Add heroes')}</h4><div class="grid">${list(T => T.side === 'hero' && !T.placeholder && !T.spawnOnly)}</div>`;
     h += `<h4>${tr('Add monsters')}</h4><div class="grid">${list(T => T.side === 'monster')}</div>`;
     h += `<h4>${tr('Edit room')}</h4><div class="grid">${btn('wall', '🧱 ' + tr('Wall'), G.tool === 'wall')}${btn('erase', '✖ ' + tr('Erase'), G.tool === 'erase')}${btn('room', tr('New room'))}${btn('empty', tr('Empty room'))}${btn('heal', tr('Heal all'))}${btn('mana', tr('Fill mana'))}${btn('restart', tr('Restart turn'))}${btn('fit', tr('Fit view'))}</div>`;
@@ -3622,6 +3624,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
 
   // ---------- go ----------
   resize(); newRoom(false); fit(); tools(); ui();
+  if (/[?&]fight\b/.test(location.search)) openFight();   // ?fight opens the Test fight picker straight away
   const loop = now => { render(now); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   window.__dr = { G: () => G, clickTile, endSide, useSkillButton, select, hurt, strike, castSkill, unitAt, byId, center, OX: () => OX, OY: () => OY, z: () => z, off, view: (nz, cx, cy) => { z = nz; off.x = W / 2 - (cx + OX) * z; off.y = H / 2 - (cy + OY) * z; } };
 })();
