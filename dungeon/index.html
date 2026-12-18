@@ -47,6 +47,12 @@
   #tools .head { display: flex; justify-content: space-between; align-items: center; }
   #tools.min .body { display: none; }
   #banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); text-align: center; padding: 18px 30px; display: none; }
+  #fight { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(620px, calc(100vw - 20px)); max-height: calc(100vh - 30px); overflow-y: auto; display: none; z-index: 20; }
+  #fight h2 { margin: 0 0 6px; font-size: 22px; color: #f0d898; } #fight h4 { margin: 10px 0 4px; font-size: 12px; color: #c9b48a; text-transform: uppercase; letter-spacing: 1px; }
+  #fight .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 4px; } #fight .grid button { font-size: 12px; padding: 4px 5px; }
+  #fight .mon { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: 14px; } #fight .mon span { flex: 1; } #fight .mon b { min-width: 22px; text-align: center; color: #f3e6c8; }
+  #fight .mon button { padding: 2px 10px; } #fight .foot { display: flex; gap: 6px; margin-top: 12px; } #fight .foot button { flex: 1; font-size: 15px; padding: 7px; }
+  #fight .hint { font-size: 12px; color: #9c8a6c; margin-top: 4px; }
   #banner h2 { margin: 0 0 10px; font-size: 30px; color: #f0d898; }
   #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 6px 14px; display: none; pointer-events: none; }
   #err { position: fixed; inset: 0; background: #160e0a; color: #f0c0a0; padding: 30px; display: none; white-space: pre-wrap; font: 13px monospace; z-index: 99; }
@@ -55,11 +61,12 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
-<div id="ver">MY Dungeon Run v0.31-preview</div>
+<div id="ver">MY Dungeon Run v0.32-preview</div>
 <div id="order" class="panel"></div>
 <div id="info" class="panel"></div>
 <div id="tools" class="panel"></div>
 <div id="banner" class="panel"></div>
+<div id="fight" class="panel"></div>
 <div id="toast" class="panel"></div>
 <div id="err"></div>
 <script>
@@ -738,7 +745,9 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     'Right-drag / wheel: move & zoom the view.': 'Sağ sürükle / tekerlek: görüşü kaydır ve yakınlaştır.',
     'Melee: move, then attack or use a skill (that ends its move).': 'Yakın dövüş: önce hareket, sonra saldırı veya beceri (hareket biter).',
     'Ranged: move OR attack OR use a skill.': 'Menzilli: ya hareket ya saldırı ya da beceri.',
-    'Test ground': 'Deneme alanı', 'Add heroes': 'Kahraman ekle', 'Add monsters': 'Canavar ekle', 'Placeholders': 'Geçici kahramanlar', 'Edit room': 'Odayı düzenle',
+    'Test ground': 'Deneme alanı', 'Test fight': 'Deneme savaşı', 'Test fight: pick heroes and creatures': 'Deneme savaşı: kahraman ve yaratık seç', 'Heroes': 'Kahramanlar', 'Creatures': 'Yaratıklar',
+    'Click to pick or drop a hero. Companions (Iron giant, Frozen bird) come along by themselves.': 'Kahraman seçmek ya da çıkarmak için tıkla. Yoldaşlar (Demir dev, Donmuş kuş) kendiliğinden gelir.',
+    'Start the fight': 'Savaşı başlat', 'Cancel': 'Vazgeç', 'Wait for the current move to finish.': 'Şu anki hamlenin bitmesini bekle.', 'Add heroes': 'Kahraman ekle', 'Add monsters': 'Canavar ekle', 'Placeholders': 'Geçici kahramanlar', 'Edit room': 'Odayı düzenle',
     'Wall': 'Duvar', 'Erase': 'Sil', 'New room': 'Yeni oda', 'Empty room': 'Boş oda', 'Restart turn': 'Sırayı yeniden başlat', 'Heal all': 'Hepsini iyileştir', 'Fill mana': 'Manayı doldur',
     'Monsters: AI': 'Canavarlar: YZ', 'Monsters: you': 'Canavarlar: sen', 'Heroes: you': 'Kahramanlar: sen', 'Heroes: AI': 'Kahramanlar: YZ',
     'AI speed': 'YZ hızı', 'Normal': 'Normal', 'Fast': 'Hızlı', 'Fit view': 'Görüşü sığdır', 'Hide': 'Gizle', 'Show': 'Göster',
@@ -2229,11 +2238,16 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (!empty) for (const [c, r] of [[5, 3], [5, 4], [11, 8], [11, 9], [8, 6], [3, 9], [13, 3], [8, 2], [8, 10]]) w.add(key(c, r));
     return w;
   }
-  function newRoom(empty) {
+  function newRoom(empty, pick) {
     setDims(ROOM_C, ROOM_R);
     G = { units: [], walls: roomWalls(empty), round: 0, side: 'monster', sel: null, aim: null, busy: false, over: null, marks: [], poison: [], glows: [], ice: [],
-      aiM: G ? G.aiM : true, aiH: G ? G.aiH : false, fast: G ? G.fast : false, tool: null };
-    if (!empty) {
+      aiM: G ? G.aiM : true, aiH: G ? G.aiH : false, fast: G ? G.fast : false, tool: null, pick: pick ? JSON.parse(JSON.stringify(pick)) : null };
+    const free = (c0, r0) => { let best = null; for (let c = 1; c < COLS - 1; c++) for (let r = 1; r < ROWS - 1; r++) { if (isWall(c, r) || unitAt(c, r)) continue;
+        const d = hexDist([c, r], [c0, r0]) + (nbrs(c, r).some(([a, b]) => unitAt(a, b)) ? 0.4 : 0); if (!best || d < best.d) best = { d, c, r }; } return best; };
+    if (pick) {                                                   // Test fight: the chosen heroes on the left, the chosen creatures on the right
+      for (const h of pick.heroes) { const f = free(3, 6); if (f) addUnit(h, f.c, f.r); }
+      for (const [m, n] of Object.entries(pick.mons)) for (let i = 0; i < n; i++) { const f = free(13, 6); if (f) addUnit(m, f.c, f.r); }
+    } else if (!empty) {
       addUnit('goldenhammer', 3, 6);
       addUnit('berserker', 4, 8);
       addUnit('ironshield', 4, 5);
@@ -3121,7 +3135,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   let z = 1, dpr = Math.min(2, window.devicePixelRatio || 1); const off = { x: 0, y: 0 };
   let W = innerWidth, H = innerHeight;
   function resize() { W = innerWidth; H = innerHeight; dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = W * dpr | 0; cv.height = H * dpr | 0; }
-  function fit() { const side = W > 900 && !toolsMin ? 250 : 0, left = W >= 1500 ? 330 : 0, aw = W - side - left;   // room for the test panel (right) and the hero panel (left)
+  function fit() { const side = W > 900 && !toolsMin ? 250 : 0, left = W >= 1100 ? 340 : 0, aw = W - side - left;   // room for the test panel (right) and the hero panel (left)
     z = Math.min(aw / BW, (H - 70) / (BH + WALL_H)) * 0.97; off.x = left + (aw - BW * z) / 2; off.y = (H - BH * z) / 2 + WALL_H * z * 0.5 + 18; }
   const toBoard = (sx, sy) => ({ x: (sx - off.x) / z - OX, y: (sy - off.y) / z - OY });
   function hexAtScreen(sx, sy) {
@@ -3519,6 +3533,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     const btn = (id, label, on) => `<button data-t="${id}" class="${on ? 'on' : ''}">${esc(label)}</button>`;
     const list = f => Object.keys(TYPES).filter(k => f(TYPES[k])).map(k => btn(k, tr(TYPES[k].name), G.tool === k)).join('');
     let h = `<div class="head"><b>🧪 ${tr('Test ground')}</b><button data-t="min" style="padding:2px 8px">${tr(toolsMin ? 'Show' : 'Hide')}</button></div><div class="body">`;
+    h += `<div class="row" style="margin-top:6px">${btn('fight', '⚔ ' + tr('Test fight: pick heroes and creatures'), false)}</div>`;
     h += `<h4>${tr('Add heroes')}</h4><div class="grid">${list(T => T.side === 'hero' && !T.placeholder && !T.spawnOnly)}</div>`;
     h += `<h4>${tr('Add monsters')}</h4><div class="grid">${list(T => T.side === 'monster')}</div>`;
     h += `<h4>${tr('Edit room')}</h4><div class="grid">${btn('wall', '🧱 ' + tr('Wall'), G.tool === 'wall')}${btn('erase', '✖ ' + tr('Erase'), G.tool === 'erase')}${btn('room', tr('New room'))}${btn('empty', tr('Empty room'))}${btn('heal', tr('Heal all'))}${btn('mana', tr('Fill mana'))}${btn('restart', tr('Restart turn'))}${btn('fit', tr('Fit view'))}</div>`;
@@ -3530,6 +3545,7 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
   }
   $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.t;
     if (t === 'min') { toolsMin = !toolsMin; tools(); return; }
+    if (t === 'fight') { openFight(); return; }
     if (TYPES[t] || t === 'wall' || t === 'erase') { setTool(t); return; }
     if (t === 'room' || t === 'empty') { if (G.busy) return; newRoom(t === 'empty'); tools(); return; }
     if (t === 'heal') { for (const u of living()) u.hp = TYPES[u.type].hp; ui(); return; }
@@ -3544,8 +3560,27 @@ window.addEventListener('error', e => { const d = document.getElementById('err')
     if (playerTurn() && u.side === G.side && !G.busy) select(u);
     const m = center(u.col, u.row), sx = (m.x + OX) * z + off.x, sy = (m.y + OY) * z + off.y;
     if (sx < 60 || sx > W - 60 || sy < 80 || sy > H - 60) { off.x = W / 2 - (m.x + OX) * z; off.y = H / 2 - (m.y + OY) * z; } });
+  let FP = null;                                      // the Test fight choice, kept between visits
+  try { FP = JSON.parse(localStorage.getItem('dr-fight')); } catch (e) {}
+  if (!FP || !Array.isArray(FP.heroes)) FP = { heroes: ['davina', 'madorin', 'golbur', 'bigbrother'], mons: { skeleton: 3, skarcher: 2, brute: 1, lord: 0 } };
+  function openFight() {
+    const H = Object.keys(TYPES).filter(k => TYPES[k].side === 'hero' && !TYPES[k].placeholder && !TYPES[k].spawnOnly), M = Object.keys(TYPES).filter(k => TYPES[k].side === 'monster' && !TYPES[k].spawnOnly);
+    FP.heroes = FP.heroes.filter(k => H.includes(k));
+    let h = `<h2>⚔ ${tr('Test fight')}</h2><h4>${tr('Heroes')} (${FP.heroes.length})</h4><div class="grid">`;
+    for (const k of H) h += `<button data-h="${k}" class="${FP.heroes.includes(k) ? 'on' : ''}">${esc(tr(TYPES[k].name))}</button>`;
+    h += `</div><div class="hint">${tr('Click to pick or drop a hero. Companions (Iron giant, Frozen bird) come along by themselves.')}</div><h4>${tr('Creatures')}</h4>`;
+    for (const k of M) { const T = TYPES[k]; h += `<div class="mon"><span>${esc(tr(T.name))} <small style="color:#a89878">${T.hp} / ${T.atk}${T.rng > 1 ? ' · ' + tr('ranged') + ' ' + T.rng : ''}</small></span><button data-m="${k}" data-d="-1">−</button><b>${FP.mons[k] || 0}</b><button data-m="${k}" data-d="1">+</button></div>`; }
+    h += `<div class="foot"><button data-f="go" ${FP.heroes.length && Object.values(FP.mons).some(n => n > 0) ? '' : 'disabled'}>${tr('Start the fight')}</button><button data-f="x">${tr('Cancel')}</button></div>`;
+    $('fight').innerHTML = h; $('fight').style.display = 'block'; }
+  $('fight').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.h) { const k = b.dataset.h; FP.heroes = FP.heroes.includes(k) ? FP.heroes.filter(x => x !== k) : [...FP.heroes, k]; openFight(); return; }
+    if (b.dataset.m) { const k = b.dataset.m; FP.mons[k] = Math.max(0, Math.min(20, (FP.mons[k] || 0) + +b.dataset.d)); openFight(); return; }
+    if (b.dataset.f === 'x') { $('fight').style.display = 'none'; return; }
+    if (b.dataset.f === 'go') { if (G.busy) { toast(tr('Wait for the current move to finish.')); return; }
+      try { localStorage.setItem('dr-fight', JSON.stringify(FP)); } catch (e) {}
+      $('fight').style.display = 'none'; newRoom(false, FP); tools(); fit(); } });
   function showBanner(title) { const b = $('banner'); b.innerHTML = `<h2>${esc(title)}</h2><button id="again">${tr('Play again')}</button> <button id="keep">${tr('Keep testing')}</button>`; b.style.display = 'block';
-    $('again').onclick = () => { newRoom(false); tools(); }; $('keep').onclick = hideBanner; }
+    $('again').onclick = () => { newRoom(false, G.pick); tools(); }; $('keep').onclick = hideBanner; }
   function hideBanner() { $('banner').style.display = 'none'; }
   let toastT = 0;
   function toast(s) { const d = $('toast'); d.textContent = s; d.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => d.style.display = 'none', 2600); }
